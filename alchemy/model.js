@@ -134,6 +134,30 @@ function marketRisk(p,cost,prior,profit,gross){
  if(unsupportedSpike||(!p.sold&&p.listings===1))level=3
  return {level,reasons}
 }
+// Use elapsed market hours, independent of the viewer's display time zone.
+// The series is hourly and includes the current snapshot. A missing hour
+// must not shift the other samples or count as a zero-sale observation.
+function forecastDemand(series,time){
+ const end=Math.floor(time/3600000),sales=new Map()
+ series.t.forEach((t,i)=>{
+  const h=Math.floor(t/3600000),n=series.sold?.[i]
+  if(t<=time&&h>end-720&&Number.isFinite(n)&&n>=0)sales.set(h,n)
+ })
+ const latest=sales.get(end),prior=sales.get(end-1),third=sales.get(end-2)
+ if([latest,prior,third].some(n=>n==null))return null
+ const daily=[],weekly=[]
+ for(let days=1;days<=30;days++){
+  const n=sales.get(end+1-days*24)
+  if(n==null)continue
+  daily.push(n)
+  if(days%7===0)weekly.push(n)
+ }
+ const mean=a=>a.reduce((sum,n)=>sum+n,0)/a.length
+ let total=35*(latest+prior+third)/3+15*latest,weight=50
+ if(daily.length){total+=30*mean(daily);weight+=30}
+ if(weekly.length){total+=20*mean(weekly);weight+=20}
+ return Math.round(total/weight)
+}
 // Keep the same seven-day lookback for every chart range. Group by hour
 // so a missing observation never gets treated as zero demand.
 function marketHours(series,time){
@@ -219,11 +243,17 @@ function materialOrder(r,n,market,books){
 }
 function craftPlan(e,market,books,cut,budget=Infinity,forecast=e.p.forecast){
  if(!suggested(e))return null
- if(!forecast)return {waiting:true}
- if(!forecast.length)return null
- const target=Math.min(9999,Math.ceil(e.speed.rate/e.r.qty))
- const limit=Math.min(target,Math.ceil(forecast.map(f=>f.demand).sort((a,b)=>a-b)[Math.floor(forecast.length/2)]/e.r.qty))
- let count=0,cost=0,profit=0,best=0,reason='One-hour demand and competition'
+ if(forecast==null)return {waiting:true}
+ const target=Math.min(9999,Math.floor(forecast/e.r.qty))
+ let limit=Math.min(9999,Math.max(0,Math.floor((forecast-e.p.depth5)/e.r.qty)))
+ // Stock covering projected demand still leaves room for competing offers.
+ const similar=!limit&&target&&e.p.comparable?.length?e.p.comparable:null
+ if(similar){
+  const volumes=similar.map(f=>f.demand).sort((a,b)=>a-b)
+  limit=Math.min(target,Math.ceil(volumes[Math.floor(volumes.length/2)]/e.r.qty))
+ }
+ let count=0,cost=0,profit=0,best=0
+ let reason=similar?'Comparable hours and competition':'One-hour demand after nearby listings'
  for(let n=1;n<=limit;n++){
   const order=materialOrder(e.r,n,market,books)
   if(!order.verified)return {waiting:true}
@@ -232,16 +262,19 @@ function craftPlan(e,market,books,cut,budget=Infinity,forecast=e.p.forecast){
   const units=e.r.qty*n,gross=e.sale*units
   const net=gross-Math.floor(gross*cut/100)-order.cost
   if(net<=profit){reason='Next craft adds no profit';break}
-  // Estimate the share a new batch can clear. Carry unsold inventory
-  // at no more than cost or its recent after-fee value, whichever is less.
-  let expected=0
-  for(const f of forecast){
-   const sold=Math.min(units,f.demand)
-   const carry=Math.min(order.cost/units,f.paid*(1-cut/100))
-   expected+=sold*f.price*(1-cut/100)+(units-sold)*carry-order.cost
+  if(similar){
+   // Estimate the share a new batch can clear. Carry unsold inventory
+   // at no more than cost or its recent after-fee value, whichever is less.
+   let expected=0
+   for(const f of similar){
+    const sold=Math.min(units,f.demand)
+    const carry=Math.min(order.cost/units,f.paid*(1-cut/100))
+    expected+=sold*f.price*(1-cut/100)+(units-sold)*carry-order.cost
+   }
+   if(expected<=best+1e-7)break
+   best=expected;
   }
-  if(expected<=best+1e-7)break
-  best=expected;count=n;cost=order.cost;profit=net
+  count=n;cost=order.cost;profit=net
  }
  return {count,cost,profit,reason,target,limit}
 }

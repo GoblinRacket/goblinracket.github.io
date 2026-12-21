@@ -96,7 +96,7 @@ function clearHistory(){
  clearTimeout(hoverTimer);previewTarget=null
 }
 function remember(entry){
- const key='history2:'+entry.id
+ const key='history3:'+entry.id
  const keys=[key,...saved('recentBooks',[]).filter(k=>k!==key)]
  try{for(const old of keys.slice(24))localStorage.removeItem('gr:'+old)}catch{}
  save('recentBooks',keys.slice(0,24))
@@ -110,12 +110,12 @@ function install(entry){
  const previous=history.get(Math.floor(state.time/hour)-24)?.ask
  const p=state.prices.get(id)
  if(p&&previous>0){p.previous[24]=previous;p.windowStart=false}
- if(p&&entry.forecast)p.forecast=entry.forecast
+ if(p&&entry.forecast!=null){p.forecast=entry.forecast;p.comparable=entry.comparable}
  if(book?.length)state.books.set(id,book)
 }
 function prepare(id){
  if(!histories.has(id)){
-  const entry=saved('history2:'+id,null)
+  const entry=saved('history3:'+id,null)
   if(entry?.key===state.key&&entry.time===state.time&&entry.id===id&&entry.series?.t){
    install(entry)
   }else{
@@ -136,10 +136,11 @@ function inspect(r){
  const materials=catalog.dependencies?.(r)||r.r.map(a=>a[0])
  const ids=[...new Set([...(r.bop?[]:[r.item]),...materials])]
  ids.forEach(prepare)
- queueHistory(ids,range==='1M'?720:168,()=>token===historyToken)
+ queueHistory(ids,range==='1M'?720:168,()=>token===historyToken,r.item)
 }
-async function queueHistory(ids,size,active){
+async function queueHistory(ids,chartSize,active,output){
  for(const id of ids){
+  const size=id===output?720:chartSize
   if(!active())return
   if(loaded.get(id)>=size||pending.get(id)?.size>=size)continue
   while(requestAfter>Date.now()){
@@ -160,8 +161,9 @@ async function fetchSeries(id,task,key,time){
   if(pending.get(id)!==task||key!==state.key||time!==state.time)return
   if(d.house.key!==key||d.item.id!==id||!d.series?.t||d.bookT!==time)throw Error('Unmatched history')
   const {t,ask,sold}=d.series
-  const forecast=scenarios(marketHours(d.series,time))
-  const entry={id,key,time,size,series:{t,ask,sold},book:d.book,forecast}
+  const forecast=size===720?forecastDemand(d.series,time):null
+  const comparable=size===720?scenarios(marketHours(d.series,time)):null
+  const entry={id,key,time,size,series:{t,ask,sold},book:d.book,forecast,comparable}
   install(entry);remember(entry)
  }catch{
   if(pending.get(id)===task&&!(loaded.get(id)>0))loaded.set(id,-1)
@@ -187,7 +189,7 @@ document.addEventListener('pointerover',ev=>{
   const r=catalog.recipes.find(r=>r.id===+el.closest('tr').dataset.id)
   if(r.bop)return
   prepare(r.item)
-  queueHistory([r.item],168,()=>previewTarget===el)
+  queueHistory([r.item],720,()=>previewTarget===el)
  },350)
 })
 document.addEventListener('pointerout',ev=>{
