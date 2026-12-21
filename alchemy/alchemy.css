@@ -161,3 +161,49 @@ strong.gain,.tip strong{font:inherit;font-weight:700;letter-spacing:normal;displ
 @media(min-width:1490px){body::before,body::after{opacity:.54}}
 @media(min-width:1620px){body::before,body::after{opacity:.76}}
 @media(min-width:1780px){body::before,body::after{opacity:.96}}
+
+/* Shared guide and recipe-specific breakdown */
+dialog:has(.rGuide){width:min(520px,95vw);padding:0;background:linear-gradient(125deg,#09271b,#031811 62%,#051e16);border:1px solid #edbf65;max-height:94dvh;color:#f6f6e9}
+dialog:has(.rGuide) #close{color:#ffebae;z-index:2;top:6px;right:6px;height:32px}
+.rGuide{--ink:#ffdf96;--mint:#64efb1;font:16px/1.35 Arial,sans-serif}
+.guideHead,.guideTabs,.guideTabs button,.rGuide h3,.guideRule,.riskCard{display:flex;align-items:center}
+.guideHead{isolation:isolate;position:relative;gap:12px;padding:12px 18px}
+.guideHead:before{content:'';position:absolute;inset:0 22px 0 auto;width:35%;background:url(../assets/guide-merchant.webp) center/cover;mask-image:linear-gradient(90deg,transparent,#000 30%,#000 85%,transparent);z-index:-1}
+.guideHead img{width:84px;height:84px}
+.guideHead h2{font-size:29px;color:var(--ink);margin:0;text-shadow:1px 2px 4px #000}
+.guideTabs{border-block:1px solid #435748}
+.guideTabs button{flex:1;justify-content:center;gap:9px;position:relative;height:48px;font:800 17px Cinzel,Georgia,serif;color:#b7c7b9}
+.guideTabs button+button:before{position:absolute;content:'';left:0;height:55%;border-left:1px solid #586f5e}
+.guideTabs button[aria-selected=true],.guideTabs button:hover{color:#ffdf82}
+.guideTabs button[aria-selected=true]:after{content:'';position:absolute;bottom:0;left:9%;right:9%;height:3px;background:#ffda70;border-radius:4px}
+.rGuide section{padding:18px 22px 22px}
+.rGuide h3{justify-content:space-between;font:800 21px Cinzel,Georgia,serif;color:var(--ink);margin:0 0 12px}
+.rGuide h3 span{font:italic bold 19px Georgia,serif;text-transform:uppercase}
+#gp0 h3{padding-bottom:10px;border-bottom:1px solid #b29253}
+.guideItem{color:var(--mint);font-size:14px;margin-bottom:6px}
+.factor{display:grid;grid-template-columns:43% 1fr 60px;align-items:center;min-height:38px;cursor:help;font-variant-numeric:tabular-nums}
+.factor:hover,.factor:focus{color:var(--ink)}
+.factor i{display:block;height:11px;background:#223b32;border-radius:10px}
+.factor i i{background:linear-gradient(90deg,#40da9f,#74ffbf)}
+.factor b{color:var(--mint);text-align:right}
+.guideRule{gap:12px;margin:14px 0;color:#f7cc77;line-height:1}
+.guideRule:before,.guideRule:after{content:'';height:1px;flex:1;background:#ac8b4f}
+.rGuide ul{padding:0;list-style:none;margin:0;font-size:15px;line-height:1.85}
+.rGuide li:before{content:'◆';color:var(--ink);margin-right:14px;font-size:12px}
+.guideNote{text-align:center;font-size:14px;color:#d4e8db;line-height:1.55}
+.riskCard{gap:14px;min-height:76px;padding:6px 13px;border:1px solid var(--tone);border-radius:10px;margin-top:10px;background:linear-gradient(100deg,var(--shade),color-mix(in srgb,var(--shade),#000 27%));font-size:15px}
+.riskCard.isCurrent{box-shadow:0 0 0 2px var(--tone)}
+.riskCard b{display:block;color:var(--tone);font:800 18px Cinzel,Georgia,serif;margin-bottom:1px}
+.rc0{--tone:#71efac;--shade:#123623;--y:0%}
+.rc1{--tone:#ffe26b;--shade:#343313;--y:33.33%}
+.rc2{--tone:#ffa477;--shade:#452218;--y:66.67%}
+.rc3{--tone:#da95fe;--shade:#32243c;--y:100%}
+.riskCard i{flex:none;width:49px;aspect-ratio:82/103;background:url(../assets/guide-shields.webp) center var(--y)/100% auto;clip-path:polygon(50% 2%,76% 13%,97% 15%,94% 55%,81% 76%,50% 96%,19% 76%,6% 55%,3% 15%,24% 13%)}
+@media(max-width:540px),(max-height:690px){
+ .guideHead{padding:9px 12px;gap:8px}.guideHead img{width:52px;height:52px}.guideHead h2{font-size:clamp(18px,5vw,23px)}
+ .guideTabs button{height:42px;font-size:clamp(12px,3.6vw,15px);gap:5px}
+ .rGuide section{padding:14px}.rGuide h3{font-size:16px}.rGuide h3 span{font-size:15px}
+ .factor{font-size:13px;grid-template-columns:min(48%,160px) 1fr 49px;min-height:32px}
+ .factor i{height:8px}.rGuide ul,.guideNote{font-size:13px}.rGuide li:before{margin-right:7px}
+ .riskCard{font-size:13px;gap:9px;padding:6px 10px;min-height:66px}.riskCard i{width:39px}.riskCard b{font-size:15px}
+}

@@ -58,9 +58,9 @@ function trendLabel(e,expandedView=false){
  const points=d?Number(d.rank.toFixed(1)):null
  const change=d?(points>0?'+':'')+points.toFixed(1)+'%':missing
  const interval=a.approximate?'≈24h (23h available)':period+'h'
- if(expandedView)return `<div class="changes"><small>Per unit · ${interval}</small><span>Craft cost <b class="${cost===missing?'':tint(a.cost-e.cost)}">${cost}</b></span><span>AH price <b class="${sale===missing?'':tint(e.sale-a.sale)}">${sale}</b></span><span>ROI change <b class="${tint(points)}">${change}</b></span></div>`
+ if(expandedView)return `<div class="changes"><small>Per unit · ${interval}</small><span>Craft cost <b class="${cost===missing?'':tint(a.cost-e.cost)}">${cost}</b></span><span>AH price <b class="${sale===missing?'':tint(e.sale-a.sale)}">${sale}</b></span><span>Profit Trend <b class="${tint(points)}">${change}</b></span></div>`
  if(!d)return missing
- const hint=[interval+' · Per unit','Previous ROI   '+d.previous.toFixed(1)+'%','Current ROI   '+d.current.toFixed(1)+'%','ROI change   '+change.slice(0,-1)+' percentage points','Profit change   '+(d.delta>0?'+':'')+money(d.delta/e.r.qty,false),'Craft cost   '+cost,'AH price   '+sale,d.label].filter(Boolean).join('\n')
+ const hint=[interval+' · Per unit','Previous profit   '+money(a.profit/e.r.qty,false),'Current profit   '+money(e.profit/e.r.qty,false),'Profit change   '+(d.delta>0?'+':'')+money(d.delta/e.r.qty,false),'Baseline   '+money(d.base/e.r.qty,false),d.label].filter(Boolean).join('\n')
  return `<span class="profitTrend ${tint(points)}" tabindex="0" data-hint="${hint}">${a.approximate&&d.rank!=null?'≈ ':''}${change}</span>`
 }
 function riskLabel(e){
@@ -74,7 +74,7 @@ function headerHint(k){
   name:'Select an item for ingredients and price history.',
   cost:'Material cost per unit, rounded to the nearest copper. ≈ uses lowest asks until available stacks are checked.',
   sale:'Lowest buyout per unit.',
-  trend:'The % here shows the difference between current and previous ROI in percentage points. Hover over a value to compare both returns. A dash means insufficient data. ≈ uses the nearest available hour.',
+  trend:'Net profit change divided by the larger of previous craft cost and absolute previous profit. Hover to compare amounts. A dash means insufficient data. ≈ uses the nearest available hour.',
   risk:'Low to Extreme. Hover over a rating for its reasons. Independent of Racket Score.',
   profit:'Net profit per unit after the '+state.fee+'% AH cut, assuming all units sell.',
   sell:'Estimated market turnover based on recent sales and competing listings. Faster sorts first.',
@@ -276,33 +276,63 @@ function explainScore(id){
   plan?.count?(plan.cooldown?'One cooldown craft':(plan.estimated?'Snapshot estimate, ':'')+plan.count+' craft'+(plan.count===1?'':'s'))+' · '+money(plan.profit,false)+' net if all sell at current buyout.':
   'No profitable batch projected from available demand, supply and budget.'
  const rows=[
- ['Net profit per craft',15,'Up to 10g per craft after the AH cut. Smaller gains still earn points on a logarithmic scale.'],
- ['Return on investment',15,'Net profit divided by material cost. Full points at 100% ROI.'],
- ['Sell speed',15,'Fast earns 15, Medium 9, Slow 4 and Very Slow 0.'],
- ['Sales volume',15,'Recent 3h sales projected over a day count for 65%, 24h sales for 35%. Log scale up to 10,000 units.'],
- ['Profit momentum (3h)',20,'Each 5 percentage points of ROI gained in 3 hours earns one point, rounded to the nearest point. Flat or falling ROI earns zero.'],
- ['Estimated batch profit',20,batchInfo+' Log scale up to 50g. Snapshot estimates refine as demand history and material prices load.']
+  [5,'Estimated batch profit',30,batchInfo+' Log scale up to 50g. Estimates refine as market history and material prices load.'],
+  [4,'Profit momentum (3h)',20,'Each 5% of positive 3h Profit Trend earns one point, rounded to the nearest point.'],
+  [2,'Sell speed',15,'Fast earns 15, Medium 9, Slow 4 and Very Slow 0.'],
+  [0,'Net profit per craft',10,'After the AH cut. Log scale up to 10g per craft.'],
+  [1,'Return on investment',10,'Net profit divided by material cost. Full points at 100% ROI.'],
+  [3,'Sales volume',10,'Estimated sales in 24 hours. Log scale up to 10,000 units.'],
+  [6,'Demand acceleration',5,'Hourly sales in the last 3h compared with the previous 21h. Requires 10 recent and 7 earlier sales. Full bonus at triple speed with 30+ recent sales.']
  ]
- const message=!e?'Break-even or loss earns zero. Without estimated sales in 24h, the score is capped at 10. A dash means data is missing.':e.score==null?'Insufficient price, demand or 3h history.':e.profit<=0?'No positive net profit.':why.raw>e.score?'No estimated sales in 24h. Score capped at 10.':''
- $('help').innerHTML=`<div class="guide"><h2>${e?e.name:'Racket Score &amp; Risk Explained'}</h2>
- <small>${e?'Racket Score · '+num(e.score)+' / 100':'Racket Score · 0–100'} · Hover or tap a factor for details</small>
- ${!e||why.parts?'<ul>'+rows.map(([name,max,info],i)=>'<li tabindex="0" data-hint="'+info+'">'+name+'<b class="up">'+(e?why.parts[i]+' / ':'+')+max+'</b></li>').join('')+'</ul>':''}
- ${message?'<p>'+message+'</p>':''}
- <h3>Risk ${e?riskLabel(e):''}</h3>
- ${e?e.riskInfo?.reasons.length?'<ul>'+e.riskInfo.reasons.map(t=>'<li>• '+t+'</li>').join('')+'</ul>':'<small>'+(e.riskInfo?'No current warning signs.':'Insufficient market data.')+'</small>':`
- <ul class="riskLevels">
- <li><b class="risk0">Low</b>Relatively stable prices and demand</li>
- <li><b class="risk1">Medium</b>Thin margin or inconsistent demand</li>
- <li><b class="risk2">High</b>Sharp price changes, low supply or weak sales</li>
- <li><b class="risk3">Extreme</b>Severe price swings, supply collapse or very little trading</li>
- </ul>
- <details class="riskGuide"><summary>What raises risk?</summary>
- <ul><li>• Price swings, low supply or gaps between listings</li>
- <li>• Rising costs or a net margin of 5% or less</li>
- <li>• Few listings or little evidence of sales at this price</li>
- <li>• One listing with no sales in 24h, or a price that more than doubled in 3h with collapsed supply and little price support, can trigger Extreme.</li></ul></details>`}
- <small>Risk is separate from Racket Score. Suggested quantities use recent sales and up to 30 days of demand for the upcoming hour and weekday. Nearby listings, material prices and budget limit the batch.</small></div>`
+ const levels=['Stable prices and steady demand.','Thin margins or uneven demand.','Sharp price swings or limited sales.','Severe price spikes or very little trading.']
+ const note=!e?'':e.score==null?'Missing price, demand or 3h history.':e.profit<=0?'No positive net profit.':why.raw>e.score?'No estimated sales in 24h. Score capped at 10.':''
+ const risks=e?.riskInfo?.reasons||[]
+ const trophy='M7 3h10v6a5 5 0 0 1-10 0z M7 5H2q0 7 6 7 M17 5h5q0 7-6 7 M12 14v6 M7 21h10'
+ const caution='M12 3 1 21h22z M12 9v5 M12 17v.3'
+ const title=e?'<div class="guideItem">'+e.name+'</div>':''
+ $('help').innerHTML=`<div class="rGuide">
+ <div class="guideHead"><img src="../assets/logo.webp" alt=""><h2 id="guideTitle">Racket Guide</h2></div>
+ <div class="guideTabs" role="tablist" aria-label="Guide sections">
+ ${['Racket Score','Risk'].map((name,i)=>`<button role="tab" id="gt${i}" aria-controls="gp${i}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${i?caution:trophy}"/></svg>${name}</button>`).join('')}</div>
+ <section id="gp0" role="tabpanel" aria-labelledby="gt0">${title}
+ <h3>Score breakdown <span>${e?num(e.score)+' / 100':'100 pts'}</span></h3>
+ ${!e||why.parts?rows.map(([i,name,max,info])=>{
+  const pts=e?why.parts[i]:max
+  return `<div class="factor" tabindex="0" data-hint="${info}"><span>${name}</span><i aria-hidden="true"><i style="width:${100*pts/(e?max:30)}%"></i></i><b>${e?pts+' / ':''}${max}</b></div>`
+ }).join(''):''}
+ <div class="guideRule" aria-hidden="true">◇</div>
+ ${note?'<div class="guideNote">'+note+'</div>':!e?'<ul><li>Break-even or loss scores zero.</li><li>No sales in 24h caps the score at 10.</li><li>A dash means data is missing.</li></ul>':'<div class="guideNote">Hover or tap a factor to see how it’s scored.</div>'}
+ </section>
+ <section id="gp1" role="tabpanel" aria-labelledby="gt1">${title}<h3>Risk levels</h3>
+ ${levels.map((desc,i)=>`<div class="riskCard rc${i} ${e?.risk===i?'isCurrent':''}"><i aria-hidden="true"></i><div><b>${riskNames[i]}${e?.risk===i?' · Current':''}</b>${desc}</div></div>`).join('')}
+ <div class="guideRule" aria-hidden="true">◇</div>
+ ${risks.length?'<ul>'+risks.map(t=>'<li>'+t+'</li>').join('')+'</ul>':''}
+ <div class="guideNote">${e&&e.risk==null?'Insufficient risk data. ':''}Risk is independent of Racket Score.</div>
+ </section></div>`
+ const tabs=Array.from(modal.querySelectorAll('[role=tab]'))
+ function selectTab(i){
+  hideHint()
+  tabs.forEach((tab,j)=>{
+   tab.setAttribute('aria-selected',String(i===j))
+   tab.tabIndex=i===j?0:-1
+   $('gp'+j).hidden=i!==j
+  })
+ }
+ tabs.forEach((tab,i)=>{
+  tab.onclick=()=>selectTab(i)
+  tab.onkeydown=event=>{
+   const k=event.key
+   if(!['ArrowLeft','ArrowRight','Home','End'].includes(k))return
+   event.preventDefault()
+   const j=k==='Home'?0:k==='End'?1:1-i
+   selectTab(j);tabs[j].focus()
+  }
+ })
+ selectTab(0)
+ modal.setAttribute('aria-labelledby','guideTitle')
+ modal.addEventListener('close',()=>{modal.removeAttribute('aria-labelledby');hideHint()},{once:true})
  modal.showModal()
+ modal.scrollTop=0
 }
 $('sources').onclick=()=>{
  $('help').innerHTML=catalog.sources||'<h2>Recipe checks</h2><p>181 Alchemy recipes from the <a href="https://auctionhouse.tk.gg/data/">Battle.net-derived feed</a> reviewed December 20, 2026. Season of Discovery excluded. Changes require review before pricing.</p><p>26 material changes matched <a href="https://worldofwarcraft.blizzard.com/en-us/news/24315281/wow-forever-hotfixes-december-18-2026">Blizzard hotfixes</a> and <a href="https://www.method.gg/wow-forever/all-alchemy-recipes-and-best-alchemy-consumables-in-wow-forever">Method</a>. Remaining ingredients matched <a href="https://guildloot.de/en/beruf/forever/alchemy/">GuildLoot</a>. Profit assumes a sale at the current ask after the automatic AH fee (15% on Blackwater, 5% on Horde and Alliance). Deposits, cooldowns and extra procs are excluded. Estimated sales may include cancellations. Cooldown filter based on <a href="https://wow-forever.gg/professions/alchemy/">WoW Forever Alchemy</a>. Skill and source information is partial. Skill filters exclude unknown levels.</p><p>Unit vial prices assume packs of five. Costs use lowest asks until the expanded view can check stack depth. Estimated sales require complete periods. * RP market assignments are inferred by the provider.</p>'

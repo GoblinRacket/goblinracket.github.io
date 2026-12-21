@@ -86,12 +86,13 @@ function comparison(r,market,cut,h){
  const gross=sale*r.qty
  return {approximate,cost,sale:sale>0?sale:null,profit:sale>0&&cost!=null?gross-Math.floor(gross*cut/100)-cost:null}
 }
-// ROI is expressed as a percentage. Its difference is in percentage points.
+// Use the larger prior amount to avoid tiny profit or cost denominators.
 function profitTrend(now,old,cost,oldCost){
  if(now==null||old==null||!(cost>0)||!(oldCost>0))return null
  const current=now*100/cost,previous=old*100/oldCost
  const label=now>0&&old<=0?'Newly profitable':now<0&&old>=0?'Now unprofitable':null
- return {delta:now-old,rank:current-previous,current,previous,label}
+ const base=Math.max(Math.abs(old),oldCost)
+ return {delta:now-old,rank:100*(now-old)/base,base,current,previous,label}
 }
 // Use the same batch planner as the detail panel. Until history loads,
 // approximate near-ask material supply without fetching every item book.
@@ -127,15 +128,18 @@ function scoreFor(profit,roi,p,speed,momentum,plan){
  if(profit<=0)return {value:0}
  if(!speed||!Number.isFinite(roi)||!Number.isFinite(momentum))return {value:null}
  const cap=x=>Math.min(1,Math.max(0,x))
- // The rank reacts to recent demand independently of the sell-speed label.
- const daily=.35*p.sold+.65*p.recent*8
+ // Compare non-overlapping windows and taper the bonus below 30 recent sales.
+ const earlier=p.sold-p.recent
+ const acceleration=earlier>=7&&p.recent>=10?
+  cap((7*p.recent/earlier-1)/2)*cap(p.recent/30):0
  const logScale=(value,max)=>cap(Math.log1p(value)/Math.log1p(max))
  const parts=[
-  15*logScale(profit/100,1000),
-  15*cap(roi/100),speedBands[speed.band][2],
-  15*logScale(daily,10000),
+  10*logScale(profit/100,1000),
+  10*cap(roi/100),speedBands[speed.band][2],
+  10*logScale(p.sold,10000),
   20*cap(momentum/100),
-  20*logScale((plan?.profit||0)/100,5000)
+  30*logScale((plan?.profit||0)/100,5000),
+  5*acceleration
  ].map(Math.round)
  const raw=parts.reduce((a,b)=>a+b,0)
  return {value:Math.min(p.sold?100:10,raw),parts,raw,plan}
