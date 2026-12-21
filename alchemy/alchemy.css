@@ -207,3 +207,11 @@ dialog:has(.rGuide) #close{color:#ffebae;z-index:2;top:6px;right:6px;height:32px
  .factor i{height:8px}.rGuide ul,.guideNote{font-size:13px}.rGuide li:before{margin-right:7px}
  .riskCard{font-size:13px;gap:9px;padding:6px 10px;min-height:66px}.riskCard i{width:39px}.riskCard b{font-size:15px}
 }
+
+.rec{font-size:14px;line-height:1.5}
+.rec button,.rec .verdict{margin-left:4px;font-weight:700}
+.rec button{color:var(--green);text-decoration:underline dotted;text-underline-offset:4px}
+.rec button:hover{color:#abffda}
+.verdict{cursor:help;color:#b6cac2}
+.verdict.skip{color:#f4be72}.verdict.loss{color:#ff9380}.verdict.limited{color:#91c9ff}
+.recTotals{display:flex;flex-wrap:wrap;gap:2px 15px;margin-top:4px;color:#c4d4cd;font-size:13px}

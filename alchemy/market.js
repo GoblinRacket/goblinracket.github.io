@@ -31,6 +31,7 @@ function use(data){
  if(data.t!==state.time){state.books.clear();clearHistory()}
  state.prices=prices;state.time=data.t
  for(const k of saved('recentBooks',[])){
+  if(!k.startsWith('history4:'))continue
   const entry=saved(k,null)
   if(entry?.key===state.key&&entry.time===state.time&&entry.series?.t)install(entry)
  }
@@ -96,7 +97,7 @@ function clearHistory(){
  clearTimeout(hoverTimer);previewTarget=null
 }
 function remember(entry){
- const key='history3:'+entry.id
+ const key='history4:'+entry.id
  const keys=[key,...saved('recentBooks',[]).filter(k=>k!==key)]
  try{for(const old of keys.slice(24))localStorage.removeItem('gr:'+old)}catch{}
  save('recentBooks',keys.slice(0,24))
@@ -110,12 +111,12 @@ function install(entry){
  const previous=history.get(Math.floor(state.time/hour)-24)?.ask
  const p=state.prices.get(id)
  if(p&&previous>0){p.previous[24]=previous;p.windowStart=false}
- if(p&&entry.forecast!=null){p.forecast=entry.forecast;p.comparable=entry.comparable}
+ if(p&&entry.forecast!=null){p.forecast=entry.forecast;p.supply=entry.supply}
  if(book?.length)state.books.set(id,book)
 }
 function prepare(id){
  if(!histories.has(id)){
-  const entry=saved('history3:'+id,null)
+  const entry=saved('history4:'+id,null)
   if(entry?.key===state.key&&entry.time===state.time&&entry.id===id&&entry.series?.t){
    install(entry)
   }else{
@@ -162,8 +163,8 @@ async function fetchSeries(id,task,key,time){
   if(d.house.key!==key||d.item.id!==id||!d.series?.t||d.bookT!==time)throw Error('Unmatched history')
   const {t,ask,sold}=d.series
   const forecast=size===720?forecastDemand(d.series,time):null
-  const comparable=size===720?scenarios(marketHours(d.series,time)):null
-  const entry={id,key,time,size,series:{t,ask,sold},book:d.book,forecast,comparable}
+  const supply=size===720?supplySignals(d.series,time):null
+  const entry={id,key,time,size,series:{t,ask,sold},book:d.book,forecast,supply}
   install(entry);remember(entry)
  }catch{
   if(pending.get(id)===task&&!(loaded.get(id)>0))loaded.set(id,-1)

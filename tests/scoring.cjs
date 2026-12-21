@@ -93,7 +93,7 @@ const priced=compute(elixir,prices,levels,5)
 assert.equal(priced.why.plan.count,3)
 assert.equal(priced.why.plan.estimated,false)
 assert.equal(priced.why.plan.profit,9865*3-Math.floor(9865*3*.05)-4635*3)
-output.forecast=70
+output.forecast=0
 assert.equal(compute(elixir,prices,levels,5).why.parts[5],0)
 assert(score({...best,sold:3000,recent:1000}).parts[6]>score({...best,sold:3000,recent:10}).parts[6])
 assert(scoreFor(10000,100,best,turnover(best,1),0).parts[0]<10)

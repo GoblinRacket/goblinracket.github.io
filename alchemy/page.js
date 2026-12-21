@@ -100,18 +100,28 @@ function row(e){
  (expanded===e.id?'<tr><td colspan="9" class="detail" id="detail">'+details(e)+'</td></tr>':'')
 }
 function recommendation(e){
- if(!state.time||Date.now()-state.time>2*hour)return ''
- const budget=$('budget').value
+ if(e.r.bop)return ''
+ const status=(text,explanation,tone='neutral')=>`<div class="rec">Recommended crafts <span tabindex="0" class="verdict ${tone}" data-hint="${explanation}">${text}</span></div>`
+ const no=(reason,tone='skip')=>status('Not recommended',reason,tone)
+ const missing=reason=>status('Unavailable',reason)
+ if(cooldowns.has(e.id))return status('Cooldown limited','Check the cooldown in game before crafting.','limited')
+ if(e.blocked||!state.time||Date.now()-state.time>2*hour)return missing('A verified recipe and fresh market data are required.')
+ const ids=[e.r.item,...(catalog.dependencies?.(e.r)||e.r.r.map(([id])=>id))]
+ const checking=()=>ids.some(id=>!loaded.has(id)||pending.has(id))
+ const incomplete=()=>checking()?status('Checking…','Loading sales history and material prices.'):missing('Incomplete sales history or material prices.')
+ if(e.profit==null||!e.speed)return incomplete()
+ if(e.profit<=0)return no('No net profit after materials and the AH fee.','loss')
+ if(!e.sold||!e.p.recent)return no('No estimated sales in the last 3 hours.')
  const plan=craftPlan(e,state.prices,state.books,state.fee,goldBudget())
- if(!plan)return ''
- if(plan.waiting){
-  const ids=catalog.dependencies?.(e.r)||e.r.r.map(([id])=>id)
-  const checking=[e.r.item,...ids].some(id=>!loaded.has(id)||pending.has(id))
-  return '<div class="rec pendingPlan">'+(checking?'Checking market prices…':'Market data incomplete')+'</div>'
- }
- if(!plan.count)return ''
- const hint=[plan.reason,'Batch cost   '+money(plan.cost,false),'Net if all sell at buyout   '+money(plan.profit,false),budget!==''?'Budget   '+money(+budget*10000,false):null,'Next-hour demand less nearby stock. When stock covers demand, similar hours estimate your share. Deposits excluded.'].filter(Boolean).join('\n')
- return `<div class="rec">Recommended crafting amount: <button data-count="${plan.count}" aria-label="Use ${plan.count} crafts" data-hint="${hint}">${fmt(plan.count)}</button></div>`
+ if(!plan||plan.waiting)return incomplete()
+ if(!plan.count)return no(plan.reason)
+ if(!plan.worthwhile)return no(fmt(plan.count)+' crafts would earn '+money(plan.profit,false)+' at buyout, below the 1g minimum.\n'+plan.reason)
+ const hint=['Next 3 hours · '+fmt(e.p.forecast)+' estimated market sales',
+  'Target share '+(plan.share*100).toFixed(1)+'% · '+fmt(plan.count*e.r.qty)+' units',
+  'Net after a '+(plan.drop*100).toFixed(1)+'% price drop   '+money(plan.stress,false),
+  plan.reason,'Potential profit assumes all units sell at buyout after the AH fee. Deposits excluded.'].join('\n')
+ return `<div class="rec">Recommended crafts <button data-count="${plan.count}" aria-label="Use ${plan.count} crafts" data-hint="${hint}">${fmt(plan.count)}</button>
+ <div class="recTotals"><span>Investment ${money(plan.cost)}</span><span>Potential profit ${signed(plan.profit)}</span></div></div>`
 }
 function details(e){
  const r=e.r,x=computeRow(r,batch),p=e.p
@@ -272,7 +282,7 @@ function explainScore(id){
  const recipe=catalog.recipes.find(r=>r.id===id)
  const e=recipe&&computeRow(recipe)
  const why=e?.why,plan=why?.plan
- const batchInfo=!e?'Estimated net if the batch sells at current buyout. Cooldowns count once.':
+ const batchInfo=!e?'Estimated net for the next 3 hours at buyout. Cooldowns count once. The 1g minimum applies to recommendations only.':
   plan?.count?(plan.cooldown?'One cooldown craft':(plan.estimated?'Snapshot estimate, ':'')+plan.count+' craft'+(plan.count===1?'':'s'))+' · '+money(plan.profit,false)+' net if all sell at current buyout.':
   'No profitable batch projected from available demand, supply and budget.'
  const rows=[
