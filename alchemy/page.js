@@ -26,8 +26,11 @@ function stamp(){
  el.dataset.hint=state.time?['Market snapshot · '+time(state.time),next>now?'Next expected around '+time(next)+' (~'+Math.ceil((next-now)/60000)+'m)':'Waiting for a newer snapshot','Market data usually refreshes hourly.'].join('\n'):'Waiting for market data'
  updateZoneLabels()
 }
+function goldBudget(){
+ return $('budget').value===''?Infinity:Math.round(+$('budget').value*10000)
+}
 function computeRow(r,n=1){
- return compute(r,state.prices,state.books,state.fee,state.check?.pending.includes(r.id),n,period)
+ return compute(r,state.prices,state.books,state.fee,state.check?.pending.includes(r.id),n,period,goldBudget())
 }
 function scoreBadge(e){
  const score=e.score
@@ -99,7 +102,7 @@ function row(e){
 function recommendation(e){
  if(!state.time||Date.now()-state.time>2*hour)return ''
  const budget=$('budget').value
- const plan=craftPlan(e,state.prices,state.books,state.fee,budget===''?Infinity:Math.round(+budget*10000))
+ const plan=craftPlan(e,state.prices,state.books,state.fee,goldBudget())
  if(!plan)return ''
  if(plan.waiting){
   const ids=catalog.dependencies?.(e.r)||e.r.r.map(([id])=>id)
@@ -268,14 +271,18 @@ $('explain').onclick=()=>explainScore()
 function explainScore(id){
  const recipe=catalog.recipes.find(r=>r.id===id)
  const e=recipe&&computeRow(recipe)
+ const why=e?.why,plan=why?.plan
+ const batchInfo=!e?'Estimated net if the batch sells at current buyout. Cooldowns count once.':
+  plan?.count?(plan.cooldown?'One cooldown craft':(plan.estimated?'Snapshot estimate, ':'')+plan.count+' craft'+(plan.count===1?'':'s'))+' · '+money(plan.profit,false)+' net if all sell at current buyout.':
+  'No profitable batch projected from available demand, supply and budget.'
  const rows=[
- ['Profit potential',30,'Profit per craft on a logarithmic scale. 1g or more earns full points.'],
- ['Return on investment',25,'Net profit divided by material cost. A 100% return earns full points.'],
- ['Sell speed',20,'Fast earns 20, Medium 12, Slow 5 and Very Slow 0.'],
- ['Sales volume',15,'Daily demand blends 24h sales (65%) and recent 3h sales projected over a day (35%). Full points at 1,000 units on a logarithmic scale.'],
- ['Profit momentum (3h)',10,'Each 10 percentage points of ROI gained over 3 hours earns one point, rounded to the nearest point. A gain of 100 points earns the full 10. Flat or falling ROI earns zero.']
+ ['Net profit per craft',15,'Up to 10g per craft after the AH cut. Smaller gains still earn points on a logarithmic scale.'],
+ ['Return on investment',15,'Net profit divided by material cost. Full points at 100% ROI.'],
+ ['Sell speed',15,'Fast earns 15, Medium 9, Slow 4 and Very Slow 0.'],
+ ['Sales volume',15,'Recent 3h sales projected over a day count for 65%, 24h sales for 35%. Log scale up to 10,000 units.'],
+ ['Profit momentum (3h)',20,'Each 5 percentage points of ROI gained in 3 hours earns one point, rounded to the nearest point. Flat or falling ROI earns zero.'],
+ ['Estimated batch profit',20,batchInfo+' Log scale up to 50g. Snapshot estimates refine as demand history and material prices load.']
  ]
- const why=e?.why
  const message=!e?'Break-even or loss earns zero. Without estimated sales in 24h, the score is capped at 10. A dash means data is missing.':e.score==null?'Insufficient price, demand or 3h history.':e.profit<=0?'No positive net profit.':why.raw>e.score?'No estimated sales in 24h. Score capped at 10.':''
  $('help').innerHTML=`<div class="guide"><h2>${e?e.name:'Racket Score &amp; Risk Explained'}</h2>
  <small>${e?'Racket Score · '+num(e.score)+' / 100':'Racket Score · 0–100'} · Hover or tap a factor for details</small>

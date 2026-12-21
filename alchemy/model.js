@@ -57,8 +57,8 @@ function quote(id,n,market,books){
 // Recipe IDs checked against wow-forever.gg/professions/alchemy/ (Dec 20).
 const cooldowns=new Set(catalog.cooldowns||[12216,6020,6021,9943,9944,9945,9946,9947,9948,9949,9950,13146,9840,59405])
 const speedBands=[
- ['Fast','under 2h',20],['Medium','2 to under 8h',12],
- ['Slow','8 to under 24h',5],['Very Slow','24h or longer',0]
+ ['Fast','under 2h',15],['Medium','2 to under 8h',9],
+ ['Slow','8 to under 24h',4],['Very Slow','24h or longer',0]
 ]
 function turnover(p,qty){
  if(![p.sold,p.recent,p.depth5].every(n=>Number.isFinite(n)&&n>=0)||!(p.ask>0))return null
@@ -93,19 +93,52 @@ function profitTrend(now,old,cost,oldCost){
  const label=now>0&&old<=0?'Newly profitable':now<0&&old>=0?'Now unprofitable':null
  return {delta:now-old,rank:current-previous,current,previous,label}
 }
-function scoreFor(profit,roi,p,speed,momentum){
+// Use the same batch planner as the detail panel. Until history loads,
+// approximate near-ask material supply without fetching every item book.
+function scoreBatch(e,market,books,cut,budget){
+ const p=e.p
+ if(!(e.profit>0&&e.sold>0&&p.recent>0&&e.speed&&e.cost<=budget))return null
+ if(cooldowns.has(e.id))return {count:1,profit:e.profit,cooldown:true}
+ let forecast=p.forecast,estimated=forecast==null
+ if(estimated){
+  const latest=p.volumes?.at(-1)??p.recent/3
+  forecast=Math.round(.7*p.recent/3+.3*latest)
+  if(forecast>0&&forecast<=p.depth5){
+   // Estimate a new listing's share until comparable hours are available.
+   const nearby=(p.listings||1)*p.depth5/Math.max(p.listed||0,p.depth5)
+   forecast=Math.round(forecast/(1+nearby))
+   e={...e,p:{...p,depth5:0}}
+  }
+ }
+ const levels=new Map()
+ for(const id of catalog.dependencies?.(e.r)||e.r.r.map(([id])=>id)){
+  if(books.has(id)){levels.set(id,books.get(id));continue}
+  const m=market.get(id)
+  if(!m?.ask||catalog.vendor[id]<=m.ask)continue
+  estimated=true
+  const qty=Math.min(m.listed??1,m.depth5??m.listed??1)
+  levels.set(id,qty>0?[[m.ask,qty]]:[])
+ }
+ const plan=craftPlan(e,market,levels,cut,budget,forecast)
+ return plan&&!plan.waiting?{...plan,estimated}:null
+}
+function scoreFor(profit,roi,p,speed,momentum,plan){
  if(profit==null)return {value:null}
  if(profit<=0)return {value:0}
  if(!speed||!Number.isFinite(roi)||!Number.isFinite(momentum))return {value:null}
  const cap=x=>Math.min(1,Math.max(0,x))
+ // The rank reacts to recent demand independently of the sell-speed label.
+ const daily=.35*p.sold+.65*p.recent*8
+ const logScale=(value,max)=>cap(Math.log1p(value)/Math.log1p(max))
  const parts=[
-  30*cap(Math.log1p(profit/100)/Math.log(101)),
-  25*cap(roi/100),speedBands[speed.band][2],
-  15*cap(Math.log1p(speed.rate*24)/Math.log(1001)),
-  10*cap(momentum/100)
+  15*logScale(profit/100,1000),
+  15*cap(roi/100),speedBands[speed.band][2],
+  15*logScale(daily,10000),
+  20*cap(momentum/100),
+  20*logScale((plan?.profit||0)/100,5000)
  ].map(Math.round)
  const raw=parts.reduce((a,b)=>a+b,0)
- return {value:Math.min(p.sold?100:10,raw),parts,raw}
+ return {value:Math.min(p.sold?100:10,raw),parts,raw,plan}
 }
 const riskNames=['Low','Medium','High','Extreme']
 function marketRisk(p,cost,prior,profit,gross){
@@ -278,7 +311,7 @@ function craftPlan(e,market,books,cut,budget=Infinity,forecast=e.p.forecast){
  }
  return {count,cost,profit,reason,target,limit}
 }
-function compute(r,market,books,cut,blocked=false,batch=1,period=3){
+function compute(r,market,books,cut,blocked=false,batch=1,period=3,budget=Infinity){
  const p=r.bop?{}:market.get(r.item)||{}
  const {parts,cost:total}=materialOrder(r,batch,market,books)
  const cost=blocked?null:total
@@ -292,6 +325,7 @@ function compute(r,market,books,cut,blocked=false,batch=1,period=3){
  const fixed=profitTrend(profit,three.profit,cost,three.cost)
  const change=before===three?fixed:profitTrend(profit,before.profit,cost,before.cost)
  const riskInfo=marketRisk(p,cost,three.cost,profit,gross)
- const score=scoreFor(profit,roi,p,speed,fixed?.rank)
+ const plan=fixed&&scoreBatch({r,id:r.id,sold:p.sold,p,profit,speed,cost,sale},market,books,cut,budget)
+ const score=scoreFor(profit,roi,p,speed,fixed?.rank,plan)
  return {before,change,trend:change?.rank??null,riskInfo,risk:riskInfo?.level??null,r,id:r.id,name:r.name,p,parts,cost,sale,gross,fee,profit,roi,speed,sell:speed?.hours??null,score:score.value,why:score,sold:p.sold??null,estimate:parts.some(a=>a.estimate),blocked}
 }

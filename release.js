@@ -1,5 +1,6 @@
 ;(()=>{
  const releases=[
+  ['0.6.0','Racket Score','Rankings give more weight to recent demand and 3-hour momentum. Estimated batch profit adds up to 20 points based on demand, material supply and budget. Cooldowns count once. Risk stays separate.'],
   ['0.5.0','The Goblin’s workshop','Alchemy and Leatherworking have new artwork on wide screens. Profit Trend uses a compact % label. Hover to see both returns and the difference in percentage points.'],
   ['0.4.1','Time-aware crafting','Recommended batches combine recent demand with sales during the upcoming hour and weekday, then subtract competing stock. Well-stocked markets use comparable hours.'], 
   ['0.4.0','One-hour crafting recommendations','Batch sizes now reflect demand, restocking and competition in similar hours. Risk ratings no longer impose fixed quantity limits.'], 
