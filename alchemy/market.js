@@ -2,14 +2,18 @@ const api='https://auctionhouse.tk.gg/api/'
 const saved=(key,fallback)=>{try{return JSON.parse(localStorage.getItem('gr:'+key))??fallback}catch{return fallback}}
 function save(key,value){try{localStorage.setItem('gr:'+key,JSON.stringify(value))}catch{}}
 const hour=3600000
-const state={prices:new Map(),books:new Map(),time:0,key:'',message:'',check:saved('check',null),loading:false}
+const storagePrefix=catalog.prof?catalog.prof+':':''
+const checkKey=storagePrefix+'check',snapshotKey=storagePrefix+'snapshot'
+const state={prices:new Map(),books:new Map(),time:0,key:'',message:'',check:saved(checkKey,null),loading:false}
 function json(url){return fetch(api+url,{signal:AbortSignal.timeout(18000)}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()})}
+if(catalog.pending)catalog.pending=new Set(state.check?.pending||[])
 async function checkRecipes(){
  if(state.check?.time>Date.now()-7*24*hour)return
  try{
   const test=audit(await json('recipes'))
+  if(catalog.pending)catalog.pending=test.pending
   state.check={time:Date.now(),pending:[...test.pending],added:test.added}
-  save('check',state.check)
+  save(checkKey,state.check)
  }catch{state.auditError=true}
  refresh()
 }
@@ -40,7 +44,7 @@ async function update(version){
   if(gen!==generation)return
   use(data)
   data.items=data.items.filter(i=>catalog.names[i.id]).map(({id,s,v,o})=>({id,s,v,o,prior:state.prices.get(id)?.windowStart?null:state.prices.get(id)?.previous[24]}))
-  save('snapshot',{data,at:Date.now()})
+  save(snapshotKey,{data,at:Date.now()})
   state.message=''
  }catch{
   if(gen===generation)state.message=state.time?'Market unavailable. Showing saved prices.':'No market snapshot available. Recipes are still searchable.'
@@ -75,7 +79,7 @@ function switchMarket(house){
  generation++;clearHistory();clearTimeout(timer);clearInterval(ping);clearTimeout(retry);socket?.close()
  Object.assign(state,{key,fee,prices:new Map(),books:new Map(),time:0,message:'',loading:false})
  save('market',key)
- const cache=saved('snapshot',null)
+ const cache=saved(snapshotKey,null)
  if(key===baseline.house.key)use(baseline)
  if(cache?.data?.house?.key===key)use(cache.data)
  if(state.time&&cache?.data?.house?.key===key&&cache.at>Date.now()-hour){
@@ -128,7 +132,8 @@ function inspect(r){
  const token=++historyToken
  clearTimeout(hoverTimer);previewTarget=null
  if(!r||!state.time)return
- const ids=[...new Set([r.item,...r.r.map(a=>a[0])])]
+ const materials=catalog.dependencies?.(r)||r.r.map(a=>a[0])
+ const ids=[...new Set([...(r.bop?[]:[r.item]),...materials])]
  ids.forEach(prepare)
  queueHistory(ids,range==='1M'?720:168,()=>token===historyToken)
 }
@@ -162,7 +167,7 @@ async function fetchSeries(id,task,key,time){
   if(pending.get(id)===task){
    pending.delete(id)
    const r=catalog.recipes.find(x=>x.id===expanded)
-   if(r&&(r.item===id||r.r.some(a=>a[0]===id))){
+   if(r&&(r.item===id||r.r.some(a=>a[0]===id)||catalog.dependencies?.(r).includes(id))){
     if(r.item===id&&period!==24)document.querySelectorAll('.plot').forEach(draw)
     else refresh()
    }
@@ -179,6 +184,7 @@ document.addEventListener('pointerover',ev=>{
  hoverTimer=setTimeout(()=>{
   if(!el.isConnected||previewTarget!==el)return
   const r=catalog.recipes.find(r=>r.id===+el.closest('tr').dataset.id)
+  if(r.bop)return
   prepare(r.item)
   queueHistory([r.item],168,()=>previewTarget===el)
  },350)

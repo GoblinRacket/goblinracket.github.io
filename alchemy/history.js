@@ -16,7 +16,12 @@ function samples(e,view=range){
   while(selected>h-step+1 && !out?.get(selected)?.ask)selected--
   const p=out?.get(selected)?.ask?out.get(selected):null
   let cost=e.blocked||!p?null:0
-  for(const [id,n] of e.r.r){
+  if(catalog.pastCost){
+   if(cost!=null)cost=catalog.pastCost(e.r,id=>{
+    const q=histories.get(id)?.get(selected)
+    return q&&(q.preview||p.preview||q.t===p.t)?q.ask:null
+   })
+  }else for(const [id,n] of e.r.r){
    const q=histories.get(id)?.get(selected)
    if(!q||!p||(!q.preview&&!p.preview&&q.t!==p.t)){cost=null;break}
    const price=Math.min(q.ask??Infinity,catalog.vendor[id]??Infinity)
@@ -57,9 +62,10 @@ function draw(el){
   stats.textContent='';return
  }
  const diff=(asks.at(-1)/asks[0]-1)*100
- const waiting=!e.blocked&&r.r.some(([id])=>!loaded.has(id)||pending.has(id))
+ const dependencies=catalog.dependencies?.(r)||r.r.map(a=>a[0])
+ const waiting=!e.blocked&&dependencies.some(id=>!loaded.has(id)||pending.has(id))
  const preview=range!==view?view+' preview':(!loaded.get(r.item)||loaded.get(r.item)<0?'Hourly preview':null)
- const incomplete=r.r.some(([id])=>!(loaded.get(id)>=windows[view][0]))
+ const incomplete=dependencies.some(id=>!(loaded.get(id)>=windows[view][0]))
  const note=preview||(!waiting&&incomplete?'Partial cost history':waiting?'Loading costs…':null)
  const costs=data.map(d=>d.cost).filter(Number.isFinite)
  stats.innerHTML=`<span>Low ${money(Math.min(...asks))}</span><span>High ${money(Math.max(...asks))}</span><span>Change <b class="${tint(diff)}">${asks.length<2?'—':(diff>0?'+':'')+diff.toFixed(1)+'%'}</b></span>`+(note?'<small>'+note+'</small>':!costs.length?'<small>Cost unavailable</small>':'')

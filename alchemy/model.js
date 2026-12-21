@@ -1,11 +1,19 @@
 // Prices in copper. Compare complete, order-independent material lists and output.
 const signature=r=>JSON.stringify([r.item,r.qty,r.r.map(x=>x.slice()).sort((a,b)=>a[0]-b[0])])
 function audit(data){
- const feed=data.recipes.filter(r=>r.prof==='Alchemy'&&!r.cat.toUpperCase().includes('SEASON OF DISCOVERY'))
+ const feed=data.recipes.filter(r=>r.prof===(catalog.prof||'Alchemy')&&!r.cat.toUpperCase().includes('SEASON OF DISCOVERY'))
  if(!feed.length)throw Error('Empty catalog')
  const map=new Map(feed.map(r=>[r.id,signature(r)]))
  const pending=new Set()
  for(const r of catalog.recipes){
+  if(r.extra){
+   const match=feed.find(x=>x.item===r.item)
+   if(match){
+    if(signature(match)!==signature(r))pending.add(r.id)
+    map.delete(match.id)
+   }
+   continue
+  }
   if(map.get(r.id)!==signature(r))pending.add(r.id)
   map.delete(r.id)
  }
@@ -47,7 +55,7 @@ function quote(id,n,market,books){
  return {...result,total:p.ask*n,method:n===1?'AH':'Lowest ask',estimate:n>1}
 }
 // Recipe IDs checked against wow-forever.gg/professions/alchemy/ (Dec 20).
-const cooldowns=new Set([12216,6020,6021,9943,9944,9945,9946,9947,9948,9949,9950,13146,9840,59405])
+const cooldowns=new Set(catalog.cooldowns||[12216,6020,6021,9943,9944,9945,9946,9947,9948,9949,9950,13146,9840,59405])
 const speedBands=[
  ['Fast','under 2h',25],['Medium','2 to under 8h',15],
  ['Slow','8 to under 24h',5],['Very Slow','24h or longer',0]
@@ -64,7 +72,10 @@ function consistency(r,market,cut){
   const price=market.get(r.item)?.asks?.at(-i)
   if(!(price>0))return null
   let cost=0
-  for(const [id,n] of r.r){
+  if(catalog.pastCost){
+   cost=catalog.pastCost(r,id=>market.get(id)?.asks?.at(-i))
+   if(cost==null)return null
+  }else for(const [id,n] of r.r){
    const ask=market.get(id)?.asks?.at(-i)
    const unit=Math.min(ask>0?ask:Infinity,catalog.vendor[id]??Infinity)
    if(!Number.isFinite(unit))return null
@@ -97,7 +108,7 @@ function scoreFor(profit,roi,p,speed,frequency){
  return {value:Math.min(p.sold?100:10,Math.max(1,total)),parts,multiplier}
 }
 function compute(r,market,books,cut,blocked=false,batch=1){
- const p=market.get(r.item)||{},parts=r.r.map(([id,n])=>quote(id,n*batch,market,books))
+ const p=r.bop?{}:market.get(r.item)||{},parts=r.r.map(([id,n])=>(catalog.price||quote)(id,n*batch,market,books))
  const cost=!blocked&&parts.every(a=>a.total!=null)?parts.reduce((s,a)=>s+a.total,0):null
  const sale=p.ask>0?p.ask:null,gross=sale==null?null:sale*r.qty*batch
  const fee=gross==null?null:Math.floor(gross*cut/100)

@@ -3,7 +3,7 @@ const jobs=[
  ['Blacksmithing','trade_blacksmithing','Weapons, armor & tools','Crafting',[['Sharpening Wheel',{'Rough Stone':1,'Copper Bar':1}]]],
  ['Enchanting','trade_engraving','Enchants, rods & wands','Crafting',[['Enchanted Lute',{'Simple Wood':1,'Strange Dust':1}]]],
  ['Engineering','trade_engineering','Gadgets, bombs & ammo','Crafting',[['Reagent Bot',{'Handful of Copper Bolts':1,'Copper Tube':1}]]],
- ['Leatherworking','trade_leatherworking','Leather, mail & kits','Crafting',[['Camp Tent',{'Light Leather':5}]]],
+ ['Leatherworking','trade_leatherworking','Leather, mail & kits','Crafting',leatherCatalog.recipes.map(r=>[r.name,Object.fromEntries(r.r.map(([i,n])=>[leatherCatalog.names[i],n]))])],
  ['Tailoring','trade_tailoring','Cloth armor, bags & bolts','Crafting',[['Faction Banner',{'Bolt of Linen Cloth':1,'Coarse Thread':1}]]],
  ['Herbalism','trade_herbalism','Herbs & flowers','Gathering',[['Incense Candle',{Peacebloom:1,Silverleaf:1}]]],
  ['Mining','trade_mining','Ore, bars & stone','Gathering',[['Lodestone',{'Rough Stone':1,'Copper Bar':1}]]],
@@ -39,7 +39,7 @@ function render(){
   card.className='card'
   card.innerHTML='<button class="open">'+pic(j)+'<span><strong>'+j[0]+'</strong><small>'+(query()&&hit?hit[0]:j[2])+'</small></span>'+icon('arrow')+'</button>'+favorite(j)
   card.querySelector('.fav').onclick=()=>toggle(j)
-  card.querySelector('.open').onclick=()=>{if(j[0]==="Alchemy")location.href="alchemy/"+(query()&&hit?"?q="+encodeURIComponent(query()):"");else calculate(j,hit||j[4][0])}
+  card.querySelector('.open').onclick=()=>{if(j[0]==="Alchemy"||j[0]==="Leatherworking")location.href=j[0].toLowerCase()+"/"+(query()&&hit?"?q="+encodeURIComponent(query()):"");else calculate(j,hit||j[4][0])}
   grid.append(card)
  }
  $('#empty').hidden=!!grid.children.length
@@ -93,5 +93,5 @@ function calculate(j,recipe){
  }
 }
 $('#calculator').onclick=()=>calculate()
-$('#about').onclick=()=>show('<h2>Data & credits</h2><p>This first edition includes all 12 professions and 181 Alchemy recipes with hourly market estimates. Other professions use manual starter calculators.</p><p>Profession references and camp recipes from <a href="https://foreverwow.app/en/professions/">Forever Campfire</a>. Alchemy data from <a href="https://auctionhouse.tk.gg/data/">Auction House</a> and Blizzard hotfixes. Check quantities in game after patches.</p><p>World of Warcraft and profession icons belong to Blizzard Entertainment. Icons sourced via <a href="https://www.wowhead.com/">Wowhead</a>. Goblin Racket is an independent fan project.</p><a href="assets/OFL.txt">Cinzel font license</a>')
+$('#about').onclick=()=>show('<h2>Data & credits</h2><p>This first edition includes all 12 professions, with hourly market estimates for Alchemy and Leatherworking. Other professions use manual starter calculators.</p><p>Profession references and camp recipes from <a href="https://foreverwow.app/en/professions/">Forever Campfire</a>. Market data from <a href="https://auctionhouse.tk.gg/data/">Auction House</a> and Blizzard hotfixes. Check quantities in game after patches.</p><p>World of Warcraft and profession icons belong to Blizzard Entertainment. Icons sourced via <a href="https://www.wowhead.com/">Wowhead</a>. Goblin Racket is an independent fan project.</p><a href="assets/OFL.txt">Cinzel font license</a>')
 render()
