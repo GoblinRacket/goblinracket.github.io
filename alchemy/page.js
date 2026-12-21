@@ -16,10 +16,14 @@ function toggle(id){return $(id).getAttribute('aria-pressed')==='true'}
 function num(v){return v==null?missing:fmt(v)}
 function star(id){return '<button class="star" data-star="'+id+'" aria-label="Favorite recipe" aria-pressed="'+stars.has(id)+'">'+(stars.has(id)?'★':'☆')+'</button>'}
 function stamp(){
- const mins=Math.max(0,Math.floor((Date.now()-state.time)/60000))
- $('stamp').dataset.age=Date.now()-state.time>2*hour?'old':mins>75?'late':'new'
- $('stamp').textContent=state.time?'● '+(mins<60?mins+'m':Math.floor(mins/60)+'h '+mins%60+'m')+' ago':state.loading?'Loading market…':'No snapshot'
- $('stamp').title=state.time?new Date(state.time).toLocaleString():''
+ const el=$('stamp'),now=Date.now(),age=Math.max(0,now-state.time)
+ const mins=Math.floor(age/60000)
+ el.dataset.age=!state.time?'none':age>2*hour?'old':age>=hour?'late':'new'
+ el.textContent=state.time?'● Market updated '+(mins<60?mins+'m':Math.floor(mins/60)+'h '+mins%60+'m')+' ago':state.loading?'Loading market…':'No snapshot'
+ const time=t=>dateLabel(t,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})
+ const next=state.time+hour
+ el.dataset.hint=state.time?['Market snapshot · '+time(state.time),next>now?'Next expected around '+time(next)+' (~'+Math.ceil((next-now)/60000)+'m)':'Waiting for a newer snapshot','Market data usually refreshes hourly.'].join('\n'):'Waiting for market data'
+ updateZoneLabels()
 }
 function computeRow(r,n=1){
  return compute(r,state.prices,state.books,state.fee,state.check?.pending.includes(r.id),n,period)
@@ -264,14 +268,25 @@ function explainScore(id){
  ['Profit momentum (3h)',10,'A 100% gain earns full points. The comparison uses at least 1s as the base. Flat or declining profit earns zero.']
  ]
  const why=e?.why
- const message=!e?'No profit earns zero. No estimated sales in 24h caps the score at 10. Missing data shows a dash.':e.score==null?'Insufficient price, demand or 3h history.':e.profit<=0?'No positive net profit.':why.raw>e.score?'No estimated sales in 24h. Score capped at 10.':''
- $('help').innerHTML=`<div class="guide"><h2>${e?e.name:'How Racket Score Works'}</h2>
- <small>${e?'Racket Score · '+num(e.score)+' / 100':'0–100'} · Hover or tap a factor for details</small>
+ const message=!e?'Break-even or loss earns zero. Without estimated sales in 24h, the score is capped at 10. A dash means data is missing.':e.score==null?'Insufficient price, demand or 3h history.':e.profit<=0?'No positive net profit.':why.raw>e.score?'No estimated sales in 24h. Score capped at 10.':''
+ $('help').innerHTML=`<div class="guide"><h2>${e?e.name:'Racket Score &amp; Risk Explained'}</h2>
+ <small>${e?'Racket Score · '+num(e.score)+' / 100':'Racket Score · 0–100'} · Hover or tap a factor for details</small>
  ${!e||why.parts?'<ul>'+rows.map(([name,max,info],i)=>'<li tabindex="0" data-hint="'+info+'">'+name+'<b class="up">'+(e?why.parts[i]+' / ':'+')+max+'</b></li>').join('')+'</ul>':''}
  ${message?'<p>'+message+'</p>':''}
  <h3>Risk ${e?riskLabel(e):''}</h3>
- ${e?.riskInfo?.reasons.length?'<ul>'+e.riskInfo.reasons.map(t=>'<li>• '+t+'</li>').join('')+'</ul>':''}
- <small>Risk tracks price swings, supply, listing gaps, demand and material costs separately. It limits suggested batches without reducing your score. Both ratings stay fixed when you switch trend periods.</small></div>`
+ ${e?e.riskInfo?.reasons.length?'<ul>'+e.riskInfo.reasons.map(t=>'<li>• '+t+'</li>').join('')+'</ul>':'<small>'+(e.riskInfo?'No current warning signs.':'Insufficient market data.')+'</small>':`
+ <ul class="riskLevels">
+ <li><b class="risk0">Low</b>Few warning signs · Full batch limit</li>
+ <li><b class="risk1">Medium</b>Thin margin or uncertain demand · Half batch</li>
+ <li><b class="risk2">High</b>Limited sales or sharp spikes · 10%, up to 5</li>
+ <li><b class="risk3">Extreme</b>Severe warning signs · 1 trial craft at most</li>
+ </ul>
+ <details class="riskGuide"><summary>What raises risk?</summary>
+ <ul><li>• Price swings, low supply or gaps between listings</li>
+ <li>• Rising costs or a net margin of 5% or less</li>
+ <li>• Few listings or little evidence of sales at this price</li>
+ <li>• One listing with no sales in 24h, or a price that more than doubled in 3h with collapsed supply and little price support, can trigger Extreme.</li></ul></details>`}
+ <small>Risk limits suggested batches without reducing Racket Score. Recommendations require recent demand and a profitable craft.</small></div>`
  modal.showModal()
 }
 $('sources').onclick=()=>{
@@ -306,4 +321,5 @@ document.addEventListener('pointerdown',e=>{hideHint();if(e.pointerType==='touch
 document.addEventListener('scroll',hideHint,true)
 document.addEventListener('keydown',e=>{if(e.key==='Escape')hideHint()})
 
+$('stamp').insertAdjacentHTML('afterend',zonePicker())
 changeMarket();checkRecipes();setInterval(()=>{if(state.time&&Date.now()-state.time>2*hour&&$('stamp').dataset.age!=='old')refresh();else stamp()},60000)

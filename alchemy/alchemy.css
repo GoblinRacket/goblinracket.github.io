@@ -124,3 +124,19 @@ strong.gain,.tip strong{font:inherit;font-weight:700;letter-spacing:normal;displ
 @media(max-width:600px){table:has(.detail) thead{position:static}.meta{flex-wrap:wrap;gap:8px}.recipe td:last-child{grid-column:3}.recipe td:nth-child(8){grid-column:2}.profitTrend,.risk{font-size:12px}}
 .details .changes .up{color:#72dfad}.details .changes .down{color:#fc9986}
 .pendingPlan{font-size:13px;color:#a7bcb3}
+@media(min-width:601px){#heads th:last-child,tr.recipe td:last-child{padding-right:25px}}
+.freshness{display:flex;align-items:center;gap:8px;white-space:nowrap}
+#stamp{cursor:help}
+#stamp[data-age=none]{color:#a4b7af}
+.zone{position:relative;display:inline-flex;align-items:center;color:var(--gold);font:12px Arial,sans-serif;cursor:pointer}
+.zone:focus-within,.zone:hover{text-decoration:underline;text-underline-offset:3px}
+.zone select,.market .zone select,dialog .zone select{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;padding:0;margin:0}
+.guide .riskLevels li{justify-content:flex-start;font-size:13px}
+.riskLevels b{min-width:60px}
+.riskGuide{margin:10px 0 14px;font-size:13px}
+.riskGuide summary{color:var(--gold);cursor:pointer}
+.riskGuide ul{font-size:13px}
+@media(max-width:970px){.market{flex-direction:column;gap:5px}.bar{gap:12px}.market #market{height:30px}}
+@media(max-width:740px){.freshness{gap:5px}#stamp,.market .zone{font-size:11px}.intro #explain{line-height:1.3}}
+@media(max-width:430px){.bar{gap:4px}.bar .brand{font-size:13px;line-height:1.05}.freshness{white-space:normal}#stamp{max-width:155px}.market .zone{white-space:nowrap}.intro #explain{max-width:95px}}
+.tip.sales>b{white-space:normal;max-width:220px}

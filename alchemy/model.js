@@ -108,7 +108,7 @@ function scoreFor(profit,roi,p,speed,previous){
  return {value:Math.min(p.sold?100:10,raw),parts,raw}
 }
 const riskNames=['Low','Medium','High','Extreme']
-function marketRisk(p,cost,prior){
+function marketRisk(p,cost,prior,profit,gross){
  if(!p.ask||!Number.isFinite(p.trend)||!p.listings||p.sold==null||cost==null||!prior)return null
  let points=0
  const reasons=[]
@@ -124,10 +124,19 @@ function marketRisk(p,cost,prior){
  if(cost>prior*1.2)flag(1,'Craft cost up '+Math.round(100*(cost/prior-1))+'% in 3h')
  const changes=(p.asks||[]).filter((v,i,a)=>i&&v>0&&a[i-1]>0&&Math.abs(v/a[i-1]-1)>.15)
  if(changes.length>=4)flag(1,'Repeated hourly price swings over 15%')
- return {level:points>=9?3:points>=4?2:points>=2?1:0,reasons}
+ let level=points>=9?3:points>=4?2:points>=2?1:0
+ const thin=profit!=null&&profit>0&&profit<=gross*.05
+ if(thin)reasons.push('Net profit is 5% or less of revenue')
+ if(p.recent===0||thin)level=Math.max(level,1)
+ if(p.recent===0&&p.sold>0&&p.sold<=5)reasons.push('Only '+p.sold+' estimated sold in 24h')
+ if(p.listings===1||p.trend>100||(p.recent===0&&p.sold<=5))level=Math.max(level,2)
+ const unsupportedSpike=p.trend>100&&p.avgListed24>0&&p.listed<p.avgListed24*.25&&p.lastSoldP>0&&p.ask>p.lastSoldP*1.5
+ if(unsupportedSpike||(!p.sold&&p.listings===1))level=3
+ return {level,reasons}
 }
 function suggested(e){
- if(cooldowns.has(e.id)||!(e.profit>0)||!e.sold||!e.p.recent||e.risk==null||e.risk===3)return 0
+ if(cooldowns.has(e.id)||!(e.profit>0)||!e.sold||!e.p.recent||e.risk==null)return 0
+ if(e.risk===3)return 1
  const qty=e.r.qty
  const n=Math.min(Math.ceil(e.sold*.02/qty),Math.ceil(e.p.recent*.1/qty))
  return e.risk===2?Math.min(5,Math.ceil(n*.1)):e.risk===1?Math.ceil(n/2):n
@@ -164,7 +173,7 @@ function craftPlan(e,market,books,cut,budget=Infinity){
  // to three hours of blended demand. Never raise the risk-adjusted limit.
  const demand=e.speed.rate*3
  const limit=Math.min(9999,Math.ceil(target*demand/(demand+e.p.depth5)))
- let count=0,cost=0,profit=0,reason=limit<target?'Nearby competition':'Demand and risk'
+ let count=0,cost=0,profit=0,reason=e.risk===3?'Extreme risk · One trial craft':limit<target?'Nearby competition':'Demand and risk'
  for(let n=1;n<=limit;n++){
   const order=materialOrder(e.r,n,market,books)
   if(!order.verified)return {waiting:true}
@@ -189,7 +198,7 @@ function compute(r,market,books,cut,blocked=false,batch=1,period=3){
  const three=blocked||r.bop||batch!==1?{}:comparison(r,market,cut,3)
  const before=period===3||blocked||r.bop||batch!==1?three:comparison(r,market,cut,period)
  const change=profitTrend(profit,before.profit)
- const riskInfo=marketRisk(p,cost,three.cost)
+ const riskInfo=marketRisk(p,cost,three.cost,profit,gross)
  const score=scoreFor(profit,roi,p,speed,three.profit)
  return {before,change,trend:change?.rank??null,riskInfo,risk:riskInfo?.level??null,r,id:r.id,name:r.name,p,parts,cost,sale,gross,fee,profit,roi,speed,sell:speed?.hours??null,score:score.value,why:score,sold:p.sold??null,estimate:parts.some(a=>a.estimate),blocked}
 }

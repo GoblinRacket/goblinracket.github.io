@@ -44,3 +44,10 @@ dialog h2{font-size:23px;margin-right:20px}dialog p{line-height:1.5;margin:14px 
 .search button.clearSearch:hover,.search button.clearSearch:focus-visible{color:var(--gold)}
 
 .search button.clearSearch svg{width:14px;height:14px;stroke-width:2}
+footer.wrap{flex-wrap:wrap}
+footer.wrap>span{margin-right:auto}
+footer #version{color:#a6b4ad;font-size:12px;margin-left:10px;white-space:nowrap}
+footer #version:hover,footer #version:focus-visible{color:var(--gold);text-decoration:underline}
+.release h3{margin:20px 0 5px;color:var(--gold);font-size:15px}
+.release p{margin:0;font-size:14px}
+@media(max-width:650px){footer.wrap>span{width:100%}footer #version{margin-left:auto}}

@@ -43,10 +43,34 @@ function activity(e,wide){
  return `<div class="chartHead"><h3>${wide?e.name:'Market Activity'}</h3><div class="periods">${Object.keys(windows).map(k=>`<button data-range="${k}" aria-pressed="${k===range}">${k}</button>`).join('')}</div>${wide?'':'<button id="expand" aria-label="Expand chart" title="Expand chart"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3H8 M12 3H17V8 M17 12V17H12 M8 17H3V12"/></svg></button>'}</div>
  <div class="metrics"><span>Listed <b>${num(e.p.listed)}</b></span><span>Est. sold 3h <b>${num(e.p.recent)}</b></span><span>Est. sold 24h <b>${num(e.sold)}</b></span><span>Racket Score ${scoreBadge(e)}</span></div>
  <div class="plot" tabindex="0" aria-label="Price history. Left and right select a snapshot. Down shows sales. Up shows prices."></div>
- <div class="legend"><span>● Lowest buyout</span><span title="Estimated per unit from historical lowest asks and vendor prices">◆ Est. craft cost</span><span>▥ Est. sales</span><small>UTC · ${windows[range][1]}h</small></div><div class="extremes"></div>`
+ <div class="legend"><span>● Lowest buyout</span><span title="Estimated per unit from historical lowest asks and vendor prices">◆ Est. craft cost</span><span>▥ Est. sales</span><small>${zonePicker()} · <span>${windows[range][1]}h</span></small></div><div class="extremes"></div>`
 }
 const gold='#ffce58',mint='#68e5b0'
-const dateLabel=(t,opts)=>new Date(t).toLocaleString('en-US',{timeZone:'UTC',...opts})
+const zones=[['auto','Automatic (local)'],['America/New_York','Eastern'],['America/Chicago','Central'],['America/Denver','Mountain'],['America/Los_Angeles','Pacific'],['UTC','UTC']]
+const currentZone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'
+let zoneChoice=saved('timeZone','auto')
+if(!zones.some(([id])=>id===zoneChoice))zoneChoice='auto'
+const displayZone=()=>zoneChoice==='auto'?currentZone():zoneChoice
+const dateLabel=(t,opts)=>new Date(t).toLocaleString('en-US',{timeZone:displayZone(),...opts})
+const zoneLabel=t=>new Intl.DateTimeFormat('en-US',{timeZone:displayZone(),timeZoneName:'short'}).formatToParts(t).find(p=>p.type==='timeZoneName').value
+function zonePicker(){
+ return '<label class="zone"><span></span><select aria-label="Display time zone">'+zones.map(([id,title])=>'<option value="'+id+'"'+(zoneChoice===id?' selected':'')+'>'+title+'</option>').join('')+'</select></label>'
+}
+function updateZoneLabels(){
+ for(const label of document.querySelectorAll('.zone')){
+  label.firstElementChild.textContent=zoneLabel(state.time||Date.now())+' ▾'
+  label.title='Time zone · '+displayZone()
+  label.querySelector('select').value=zoneChoice
+ }
+}
+document.addEventListener('change',ev=>{
+ if(!ev.target.matches('.zone select'))return
+ zoneChoice=ev.target.value
+ save('timeZone',zoneChoice)
+ stamp()
+ document.querySelectorAll('.plot').forEach(draw)
+})
+
 const shortPrice=v=>v>=10000?+(v/10000).toFixed(2)+'g':v>=100?+(v/100).toFixed(2)+'s':v+'c'
 function draw(el){
  const r=catalog.recipes.find(r=>r.id===expanded)
@@ -69,7 +93,7 @@ function draw(el){
  const note=preview||(!waiting&&incomplete?'Partial cost history':waiting?'Loading costs…':null)
  const costs=data.map(d=>d.cost).filter(Number.isFinite)
  stats.innerHTML=`<span>Low ${money(Math.min(...asks))}</span><span>High ${money(Math.max(...asks))}</span><span>Change <b class="${tint(diff)}">${asks.length<2?'—':(diff>0?'+':'')+diff.toFixed(1)+'%'}</b></span>`+(note?'<small>'+note+'</small>':!costs.length?'<small>Cost unavailable</small>':'')
- el.parentNode.querySelector('.legend small').textContent='UTC · '+span+'h'
+ el.parentNode.querySelector('.legend small>span').textContent=span+'h'
  const W=el.clientWidth,H=el.clientHeight,L=W<420?48:65,R=W-9,T=12,B=H-141,V=H-28
  const top=Math.max(...asks,...costs),bottom=Math.min(...asks,...costs)
  const raw=Math.max((top-bottom)/4,top*.01,1),unit=10**Math.floor(Math.log10(raw))
@@ -118,12 +142,12 @@ function draw(el){
   if(sales){
    const end=Math.floor(state.time/hour)-(data.length-1-index)*span
    const time=h=>histories.get(r.item)?.get(h)?.t??h*hour
-   const label=h=>dateLabel(time(h),{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
+   const label=h=>dateLabel(time(h),{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})
    mark.innerHTML=`<rect x="${X-dx*.44}" y="${V-69}" width="${dx*.88}" height="69" fill="#91ceff40"/>`
-   tip.innerHTML=`<b>${label(end-span)} – ${label(end)} UTC</b><span>Est. sold</span><strong>${d.sold==null?'Unavailable':fmt(d.sold)+(d.sold===1?' unit':' units')}</strong>`
+   tip.innerHTML=`<b>${label(end-span)} – ${label(end)}</b><span>Est. sold</span><strong>${d.sold==null?'Unavailable':fmt(d.sold)+(d.sold===1?' unit':' units')}</strong>`
   }else{
   mark.innerHTML=`<path stroke="#d9ddcf" stroke-dasharray="3 3" d="M${X} 0V${V}"/>`+['ask','cost'].map(k=>d[k]==null?'':dot(k,index,5)).join('')
-  tip.innerHTML=`<b>${dateLabel(d.t,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})} UTC</b>
+  tip.innerHTML=`<b>${dateLabel(d.t,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})}</b>
    <span>Buyout</span><span>${money(d.ask)}</span>
    <span>Est. cost${r.qty>1?' / unit':''}</span><span>${money(d.cost)}</span>
    <span>Net${r.qty>1?' / craft':' profit'}</span>${signed(d.profit)}`
@@ -146,6 +170,7 @@ function syncCharts(){
  const r=catalog.recipes.find(r=>r.id===expanded)
  if(!r)return
  if($('large').open)$('wide').innerHTML=activity(computeRow(r),true)
+ updateZoneLabels()
  document.querySelectorAll('.plot').forEach(el=>observer.observe(el))
 }
 document.addEventListener('click',ev=>{
@@ -158,7 +183,7 @@ document.addEventListener('click',ev=>{
   range=b.dataset.range
   inspect(catalog.recipes.find(r=>r.id===expanded))
   document.querySelectorAll('[data-range]').forEach(btn=>btn.setAttribute('aria-pressed',btn.dataset.range===range))
-  document.querySelectorAll('.legend small').forEach(s=>s.textContent='UTC · '+windows[range][1]+'h')
+  document.querySelectorAll('.legend small>span').forEach(s=>s.textContent=windows[range][1]+'h')
   document.querySelectorAll('.plot').forEach(draw)
  }
 })
