@@ -1,22 +1,26 @@
 <!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Enchanting • Goblin Racket</title>
+<script>
+// Previous versions linked directly to enchantments on this path.
+if (/[?&](recipe|q)=/.test(location.search)) location.replace('enchants.html'+location.search+location.hash)
+</script>
+<title>Craftable Items · Enchanting • Goblin Racket</title>
 <link rel="icon" href="../assets/logo.webp"><link rel="stylesheet" href="../style.css?v=aede4e3f41"><link rel="stylesheet" href="../alchemy/alchemy.css?v=3c12667ab4">
-<script defer src="../houses.js?v=74f65b4152"></script><script defer src="spells.js?v=73fc879d72"></script><script defer src="baseline.js?v=b83b85b0a5"></script><script defer src="costs.js?v=6302df4bc5"></script><script defer src="../alchemy/model.js?v=1133aac194"></script><script defer src="../alchemy/market.js?v=fe27facc3f"></script><script defer src="../alchemy/history.js?v=c6196e31c9"></script><script defer src="../alchemy/page.js?v=51d47abe9d"></script>
-<link rel="stylesheet" href="../leatherworking/leather.css?v=d474b3ec73"><script defer src="../release.js?v=e442d56272"></script><link rel="stylesheet" href="costs.css?v=5b100ff5b2"></head><body class="enchanting castView">
+<script defer src="../houses.js?v=74f65b4152"></script><script defer src="catalog.js?v=486d1f83d1"></script><script defer src="baseline.js?v=b83b85b0a5"></script><script defer src="../trades.js?v=4dd2c165bc"></script><script defer src="../alchemy/model.js?v=1133aac194"></script><script defer src="../alchemy/market.js?v=fe27facc3f"></script><script defer src="../alchemy/history.js?v=c6196e31c9"></script><script defer src="../alchemy/page.js?v=1eab517447"></script>
+<link rel="stylesheet" href="../leatherworking/leather.css?v=d474b3ec73"><script defer src="../release.js?v=90cc0cd622"></script><link rel="stylesheet" href="tabs.css?v=3f951bf823"></head><body class="enchanting">
 <header><div class="wrap bar"><a href="../" class="brand"><img src="../assets/logo.webp" alt="">Goblin Racket</a>
 <a href="../#professions" class="back">← Professions</a>
 <div class="market"><select id="market" aria-label="Auction house"></select><div class="freshness"><span id="stamp" tabindex="0" aria-live="polite"></span></div></div></div></header>
 <main class="wrap">
 <div class="intro"><img class="pic" src="../assets/trade_engraving.jpg" alt=""><div><div class="eyebrow">CRAFTING</div><h1>Enchanting</h1></div>
-<button hidden id="explain">Racket Guide</button></div>
-<nav class="views" aria-label="Enchanting views"><a href="./" aria-current="page">Enchantments</a><a href="recipes.html">Craftable Items</a></nav>
-<section class="tools" aria-label="Enchantment filters">
-<div class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="find" type="search" aria-label="Enchantment or material" placeholder="Enchantment or material…" autocomplete="off"><button type="button" class="clearSearch" aria-label="Clear search" title="Clear search"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5L15 15M15 5L5 15"/></svg></button></div>
-<select id="category" aria-label="Category"><option value="">All slots</option></select>
-<button hidden id="profit" aria-pressed="false">Profitable only</button><button id="stars" aria-pressed="false">☆ Favorites</button>
+<button id="explain">Racket Guide</button></div>
+<nav class="views" aria-label="Enchanting views"><a href="recipes.html" aria-current="page">Craftable Items</a><a href="enchants.html">Enchants</a><a href="materials.html">Raw Materials</a></nav>
+<section class="tools" aria-label="Recipe filters">
+<div class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="find" type="search" aria-label="Recipe or ingredient" placeholder="Recipe or ingredient…" autocomplete="off"><button type="button" class="clearSearch" aria-label="Clear search" title="Clear search"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5L15 15M15 5L5 15"/></svg></button></div>
+<select id="category" aria-label="Category"><option value="">All categories</option></select>
+<button id="profit" aria-pressed="false">Profitable only</button><button id="stars" aria-pressed="false">☆ Favorites</button>
 <button id="advanced" aria-expanded="false">Filters +</button></section>
-<div id="more" hidden><label>My skill <input id="skill" type="number" min="1" max="300" placeholder="1–300"></label><label>Max cost (gold) <input id="budget" title="Maximum material cost for one enchant" type="number" min="0" step="any" placeholder="Any"></label><label hidden><input type="checkbox" id="cooldowns"> Hide cooldowns</label><label hidden><input type="checkbox" id="tradeable"> Tradeable only</label><select id="spec" hidden aria-label="Specialization"><option value="">All specializations</option><option>General</option></select><label hidden>Max risk <select id="riskFilter"><option value="">Any</option><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option><option value="3">Extreme</option></select></label><button id="reset">Reset filters</button></div>
+<div id="more" hidden><label>My skill <input id="skill" type="number" min="1" max="300" placeholder="1–300"></label><label>Budget in gold <input id="budget" title="Limits individual craft costs and the total cost of recommended batches" type="number" min="0" step="any" placeholder="Any"></label><label hidden><input type="checkbox" id="cooldowns"> Hide cooldowns</label><label><input type="checkbox" id="tradeable"> Tradeable only</label><select id="spec" hidden aria-label="Specialization"><option value="">All specializations</option><option>General</option></select><label>Max risk <select id="riskFilter"><option value="">Any</option><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option><option value="3">Extreme</option></select></label><button id="reset">Reset filters</button></div>
 <div class="meta"><span id="count" aria-live="polite"></span><div id="note">Trend Period <div class="periods" role="group" aria-label="Trend period"><button data-hours="3">3H</button><button data-hours="12">12H</button><button data-hours="24">24H</button></div></div></div>
 <div id="warn" hidden></div>
 <div class="tableBox"><table><thead><tr id="heads"></tr></thead><tbody id="body"></tbody></table></div>

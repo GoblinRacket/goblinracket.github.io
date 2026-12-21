@@ -5,7 +5,11 @@ const catalog={prof:'Herbalism',gathering:true,icon:'trade_herbalism.jpg',cooldo
  names:Object.fromEntries([...Object.values(herbUses).flat().map(x=>[x[2],x[3]]),...gathered.map(h=>[h.id,h.name])]),
  icons:Object.fromEntries(gathered.map(h=>[h.id,h.icon])),
  sources:'<h2>Gathering sources</h2><p>Node skills and example zones from <a href="https://sktools.gg/forever/professions/herbalism">SKTools</a> and <a href="https://www.wowhead.com/forever/guide/professions/herbalism/overview-leveling">Wowhead Forever</a>. Bonus drops and seeds show example sources and the skill for the first listed source. Drops are not guaranteed.</p><p>Related recipes cover the supported professions, ordered by estimated sales of the finished item in 24h. Cancellations can affect sales estimates.</p>'}
-if(gatheringBook){
+if(gatheringBook?.prof==='Enchanting'){
+ catalog.prof='Enchanting materials'
+ catalog.icon=gatheringBook.icon
+ catalog.sources='<h2>Raw materials</h2><p>Dust, essences, shards and crystals used in Enchanting. Related crafts and enchants come from the Enchanting recipe feed. Sales are estimated from listings and can include cancellations.</p>'
+}else if(gatheringBook){
  const {icon,prof}=gatheringBook,key=prof.toLowerCase()
  const guide=key==='fishing'?'https://www.icy-veins.com/wow-forever/fishing/':'https://www.wowhead.com/forever/guide/professions/'+key+'/overview-leveling'
  catalog.icon=icon
@@ -50,7 +54,7 @@ function herbDetails(e){
  const open=openUses===e.id
  const r=e.r,uses=herbUses[e.id],sold=x=>state.prices.get(x[2])?.sold??-1
  const links=[...uses].sort((a,b)=>sold(b)-sold(a)).map(([key,id,item,name,icon,n])=>
-  `<a class="use" href="../${key}/${(key==='enchanting'&&item||['mining','skinning','fishing'].includes(key))?'recipes.html':''}?recipe=${id}"><img alt="" loading="lazy" src="${icon?'https://render.worldofwarcraft.com/forever-us/icons/56/'+icon:fallbackIcon}"><span>${name}</span><small>×${n}</small></a>`)
+  `<a class="use" href="../${key}/${key==='enchanting'&&!item?'enchants.html':(key==='enchanting'&&item||['mining','skinning','fishing'].includes(key))?'recipes.html':''}?recipe=${id}"><img alt="" loading="lazy" src="${icon?'https://render.worldofwarcraft.com/forever-us/icons/56/'+icon:fallbackIcon}"><span>${name}</span><small>×${n}</small></a>`)
  return `<div class="details"><section class="gather"><h3>${r.name}</h3>
  <p>${r.skill?'Skill '+r.skill+' · ':''}${r.source}</p>
  ${r.zones.length?'<h4>Gathering zones</h4>':''}<div class="regions">${r.zones.map(z=>'<span>'+z+'</span>').join('')}</div>

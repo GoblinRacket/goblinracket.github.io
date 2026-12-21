@@ -74,7 +74,7 @@ function riskLabel(e){
 function headerHint(k){
  if(catalog.enchants)return {name:'Select an enchantment for materials and cost history.',slot:'Equipment slot.',cost:'Lowest material prices for one enchant, excluding rods and tips.',trend:'Green means cheaper. ≈ uses the earliest price within 24 hours.'}[k]+' Click to sort. Shift-click to break ties.'
  return {
-  name:catalog.gathering?'Select an item for gathering zones, uses and price history.':'Select an item for ingredients and price history.',
+  name:catalog.prof==='Enchanting materials'?'Select a material for related enchants, crafts and price history.':catalog.gathering?'Select an item for gathering zones, uses and price history.':'Select an item for ingredients and price history.',
   cost:'Material cost per unit, rounded to the nearest copper. ≈ uses lowest asks until available stacks are checked.',
   sale:'Lowest buyout per unit.',
   trend:catalog.gathering?'Buyout change over the selected period. ≈ uses the earliest available price within 24 hours.':'Net profit change divided by the larger of previous craft cost and absolute previous profit. Hover to compare amounts. A dash means insufficient data. ≈ uses the nearest available hour.',

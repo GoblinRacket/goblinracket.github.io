@@ -1,0 +1,4 @@
+@media(max-width:480px){
+ .views{gap:6px;justify-content:space-between}
+ .views a{font-size:clamp(11px,3.4vw,14px);padding-inline:0}
+}

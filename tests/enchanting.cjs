@@ -48,3 +48,15 @@ for(const key of ['first-aid','enchanting']){
  }
 }
 console.log('Passed First Aid and Enchanting costs, recipes, history and tradeability checks')
+
+const materials=new Function(['catalog','spells','materials','uses'].map(file=>read('enchanting/'+file)).join('\n')+
+ '\nreturn {items:enchantingMaterials,uses:herbUses,books:[tradeBooks.enchanting,enchantBook]}')()
+assert.equal(new Set(materials.items.map(m=>m.id)).size,25)
+assert.deepEqual([...new Set(materials.items.map(m=>m.cat))],['Dust','Essences','Shards','Crystals'])
+for(const m of materials.items){
+ assert.ok(m.name && m.icon && materials.uses[m.id].length)
+ for(const [,id,item,,,n] of materials.uses[m.id]){
+  const recipe=materials.books[item==null?1:0].recipes.find(r=>r.id===id)
+  assert.ok(recipe.r.some(([i,q])=>i===m.id && q===n))
+ }
+}

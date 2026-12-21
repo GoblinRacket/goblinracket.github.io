@@ -1,5 +1,6 @@
 ;(()=>{
  const releases=[
+  ['1.5.0','The goblin’s desk','The homepage now extends across the goblin’s desk. Enchanting opens on Craftable Items. Switch to Enchants to check costs or Raw Materials to compare prices, sales and historical trends.'],
   ['1.4.0','Enchanting and First Aid','Compare material costs for a single enchant or switch to Craftable Items for auction opportunities. First Aid now includes bandages, curatives, healing potions and camping recipes.'],
   ['1.2.0','Four more professions','Explore Mining, Skinning, Cooking and Fishing. Switch between gathered items and recipes, and use the updated filters on desktop and mobile.'],
   ['1.1.0','Market movement and demand','Market Movers checks recent sales. Scores and craft quantities now distinguish demand surges from unsupported price jumps. Herbalism shows five recipes with inline expansion.'],

@@ -9,7 +9,7 @@ function gatheringRows(key){
 const jobs=[
  ['Alchemy','trade_alchemy','Potions, flasks & elixirs','Crafting',catalog.recipes.map(r=>[r.name,Object.fromEntries(r.r.map(([i,n])=>[catalog.names[i],n]))])],
  ['Blacksmithing','trade_blacksmithing','Weapons, armor & tools','Crafting',tradeRows('blacksmithing')],
- ['Enchanting','trade_engraving','Enchants, rods & wands','Crafting',[...enchantBook.recipes.map(r=>[r.alias,Object.fromEntries(r.r.map(([id,n])=>[enchantBook.names[id],n]))]),...tradeRows('enchanting').map(r=>[...r,true])]],
+ ['Enchanting','trade_engraving','Enchants, rods & wands','Crafting',[...enchantingMaterials.map(m=>[m.name,{},'materials']),...enchantBook.recipes.map(r=>[r.alias,Object.fromEntries(r.r.map(([id,n])=>[enchantBook.names[id],n]))]),...tradeRows('enchanting').map(r=>[...r,true])]],
  ['Engineering','trade_engineering','Gadgets, bombs & ammo','Crafting',tradeRows('engineering')],
  ['Leatherworking','trade_leatherworking','Leather, mail & kits','Crafting',leatherCatalog.recipes.map(r=>[r.name,Object.fromEntries(r.r.map(([i,n])=>[leatherCatalog.names[i],n]))])],
  ['Tailoring','trade_tailoring','Cloth armor, bags & bolts','Crafting',tradeRows('tailoring')],
@@ -49,7 +49,7 @@ function render(){
   card.querySelector('.fav').onclick=()=>toggle(j)
   card.querySelector('.open').onclick=()=>{
    const path=j[0].toLowerCase().replace(' ','-')
-   location.href=path+'/'+(query()&&hit?.[2]?'recipes.html':'')+(query()&&hit?'?q='+encodeURIComponent(query()):'')
+   location.href=path+'/'+(query()&&hit?(hit[2]==='materials'?'materials.html':hit[2]?'recipes.html':path==='enchanting'?'enchants.html':''):'')+(query()&&hit?'?q='+encodeURIComponent(query()):'')
   }
   grid.append(card)
  }

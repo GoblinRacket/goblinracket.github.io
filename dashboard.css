@@ -62,3 +62,34 @@
 @keyframes pulse{50%{filter:drop-shadow(0 0 3px currentColor);opacity:.55}}
 @keyframes trace{0%{stroke-dashoffset:9;opacity:0}12%,55%{opacity:.85}70%,100%{stroke-dashoffset:-101;opacity:0}}
 @keyframes flash{0%,50%{color:var(--flash)}}
+
+/* Continuous desk behind the home dashboard. */
+main{
+ display:flow-root;
+ background:linear-gradient(180deg,transparent 18%,#05100e25 35%,#06100f38 min(72%,max(60vw,700px)),#070e0d min(100%,max(66.6vw,839px))),
+ url(assets/desk.webp) center top / 100% auto no-repeat;
+}
+.hero{background:none;border:none}
+@media(min-width:901px){.hero .wrap{height:clamp(280px,20vw,382px)}}
+.card{background:linear-gradient(115deg,#11241fed,#091613df);border-color:#887143ac;box-shadow:0 3px 10px #0004}
+.board,.stats{background:linear-gradient(115deg,#0e211deb,#061310ee);box-shadow:0 4px 18px #0007}
+.heading{text-shadow:0 2px 4px black}
+#professions{position:relative;isolation:isolate}
+#professions:before{content:'';position:absolute;inset:-30px 0 -25px;background:#020e0cca;filter:blur(22px);z-index:-1;pointer-events:none}
+.stats{z-index:2}
+@media(min-width:901px){
+ .card{backdrop-filter:blur(6px)}
+ .board,.stats{backdrop-filter:blur(8px)}
+}
+@media(max-width:1300px){
+ main{background-size:100% 100%,auto max(840px,67vw);background-position:center top,54% top}
+}
+@media(max-width:900px){
+ main{background:linear-gradient(transparent 135px,#06100e90 300px,#070e0d 545px),url(assets/desk-small.webp) 65% top / 990px auto no-repeat}
+}
+@media(max-width:590px){
+ main{background-position:center top,74% top;background-size:100% 100%,820px auto}
+ .hero .wrap{height:314px;padding-bottom:26px}
+ .hero:before{background:linear-gradient(transparent 26%,#03100c99 83%,transparent),linear-gradient(90deg,#030f0d9c,transparent 72%);mask-image:linear-gradient(black 78%,transparent)}
+}
+@media(min-width:591px) and (max-width:740px){.hero:before{mask-image:linear-gradient(black 80%,transparent)}}
