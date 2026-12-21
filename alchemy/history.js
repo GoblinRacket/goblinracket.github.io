@@ -7,8 +7,8 @@ function indexHours(series){
 }
 // Intervals end at h. Use the closest valid ask inside that interval only.
 // Material prices follow the selected snapshot. Sales keep the original bounds.
-function samples(e){
- const [hours,step]=windows[range],end=Math.floor(state.time/hour)
+function samples(e,view=range){
+ const [hours,step]=windows[view],end=Math.floor(state.time/hour)
  const out=histories.get(e.r.item)
  return Array.from({length:hours/step},(_,i)=>{
   const h=end-hours+(i+1)*step
@@ -18,7 +18,7 @@ function samples(e){
   let cost=e.blocked||!p?null:0
   for(const [id,n] of e.r.r){
    const q=histories.get(id)?.get(selected)
-   if(!q||q.t!==p?.t){cost=null;break}
+   if(!q||!p||(!q.preview&&!p.preview&&q.t!==p.t)){cost=null;break}
    const price=Math.min(q.ask??Infinity,catalog.vendor[id]??Infinity)
    if(!Number.isFinite(price)){cost=null;break}
    cost+=price*n
@@ -37,7 +37,7 @@ function samples(e){
 function activity(e,wide){
  return `<div class="chartHead"><h3>${wide?e.name:'Market Activity'}</h3><div class="periods">${Object.keys(windows).map(k=>`<button data-range="${k}" aria-pressed="${k===range}">${k}</button>`).join('')}</div>${wide?'':'<button id="expand" aria-label="Expand chart" title="Expand chart"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3H8 M12 3H17V8 M17 12V17H12 M8 17H3V12"/></svg></button>'}</div>
  <div class="metrics"><span>Listed <b>${num(e.p.listed)}</b></span><span>Est. sold 3h <b>${num(e.p.recent)}</b></span><span>Est. sold 24h <b>${num(e.sold)}</b></span><span>Racket Score ${scoreBadge(e.score)}</span></div>
- <div class="plot" tabindex="0" aria-label="Price history. Use arrow keys to inspect snapshots."></div>
+ <div class="plot" tabindex="0" aria-label="Price history. Left and right select a snapshot. Down shows sales. Up shows prices."></div>
  <div class="legend"><span>● Lowest buyout</span><span title="Estimated per unit from historical lowest asks and vendor prices">◆ Est. craft cost</span><span>▥ Est. sales</span><small>UTC · ${windows[range][1]}h</small></div><div class="extremes"></div>`
 }
 const gold='#ffce58',mint='#68e5b0'
@@ -46,17 +46,25 @@ const shortPrice=v=>v>=10000?+(v/10000).toFixed(2)+'g':v>=100?+(v/100).toFixed(2
 function draw(el){
  const r=catalog.recipes.find(r=>r.id===expanded)
  if(!r||!el.clientWidth)return
- const e=computeRow(r),data=samples(e),asks=data.map(d=>d.ask).filter(Number.isFinite)
+ const e=computeRow(r)
+ const available=Math.max(24,loaded.get(r.item)||24)
+ const view=windows[range][0]<=available?range:available>=168?'7D':'1D'
+ const span=windows[view][1]
+ const data=samples(e,view),asks=data.map(d=>d.ask).filter(Number.isFinite)
  const stats=el.parentNode.querySelector('.extremes')
  if(!asks.length){
   el.textContent=histories.has(r.item)||!state.time?'No price history for this period':'Loading price history…'
   stats.textContent='';return
  }
  const diff=(asks.at(-1)/asks[0]-1)*100
- const waiting=!e.blocked&&r.r.some(([id])=>!histories.has(id))
+ const waiting=!e.blocked&&r.r.some(([id])=>!loaded.has(id)||pending.has(id))
+ const preview=range!==view?view+' preview':(!loaded.get(r.item)||loaded.get(r.item)<0?'Hourly preview':null)
+ const incomplete=r.r.some(([id])=>!(loaded.get(id)>=windows[view][0]))
+ const note=preview||(!waiting&&incomplete?'Partial cost history':waiting?'Loading costs…':null)
  const costs=data.map(d=>d.cost).filter(Number.isFinite)
- stats.innerHTML=`<span>Low ${money(Math.min(...asks))}</span><span>High ${money(Math.max(...asks))}</span><span>Change <b class="${tint(diff)}">${asks.length<2?'—':(diff>0?'+':'')+diff.toFixed(1)+'%'}</b></span>`+(waiting?'<small>Loading costs…</small>':!costs.length?'<small>Cost unavailable</small>':'')
- const W=el.clientWidth,H=el.clientHeight,L=W<420?48:65,R=W-9,T=12,B=H-79,V=H-28
+ stats.innerHTML=`<span>Low ${money(Math.min(...asks))}</span><span>High ${money(Math.max(...asks))}</span><span>Change <b class="${tint(diff)}">${asks.length<2?'—':(diff>0?'+':'')+diff.toFixed(1)+'%'}</b></span>`+(note?'<small>'+note+'</small>':!costs.length?'<small>Cost unavailable</small>':'')
+ el.parentNode.querySelector('.legend small').textContent='UTC · '+span+'h'
+ const W=el.clientWidth,H=el.clientHeight,L=W<420?48:65,R=W-9,T=12,B=H-141,V=H-28
  const top=Math.max(...asks,...costs),bottom=Math.min(...asks,...costs)
  const raw=Math.max((top-bottom)/4,top*.01,1),unit=10**Math.floor(Math.log10(raw))
  const step=Math.ceil(raw/unit)*unit,lo=Math.floor(bottom/step)*step,hi=Math.max(lo+step*2,Math.ceil(top/step)*step)
@@ -70,13 +78,16 @@ function draw(el){
  const ticks=W<460?3:5
  for(let j=0;j<ticks;j++){
   const i=Math.round(j*(data.length-1)/(ticks-1))
-  const label=dateLabel(data[i].t,range==='1D'?{hour:'numeric'}:{month:'short',day:'numeric',...(range==='3D'?{hour:'numeric'}:{})})
-  svg+=`<path stroke="#22352e" d="M${x(i)} ${T}V${V}"/><text text-anchor="${j===0?'start':j===ticks-1?'end':'middle'}" x="${x(i)}" y="${H-7}">${label}</text>`
+  const label=dateLabel(data[i].t,view==='1D'?{hour:'numeric'}:{month:'short',day:'numeric',...(view==='3D'?{hour:'numeric'}:{})})
+  svg+=`<path stroke="#22352e" d="M${x(i)} ${T}V${B}"/><text text-anchor="${j===0?'start':j===ticks-1?'end':'middle'}" x="${x(i)}" y="${H-7}">${label}</text>`
  }
- svg+=`<text x="${L-7}" y="${V-29}" text-anchor="end">${fmt(max)}</text><text x="${L-7}" y="${V}" text-anchor="end">0</text>`
+ svg+=`<path d="M0 ${B+14}H${W}" stroke="#36473f"/>
+ <text x="0" y="${B+32}" class="sales-title">Estimated Sales Volume</text>
+ <text x="${R}" text-anchor="end" y="${B+32}">${span===1?'Hourly':'Every '+span+' hours'}</text>
+ <text x="${L-7}" y="${V-62}" text-anchor="end">${fmt(max)}</text><text x="${L-7}" y="${V}" text-anchor="end">0</text>`
  data.forEach((d,i)=>{
-  const h=(d.sold||0)*35/max,w=Math.min(dx*.58,10)
-  if(h)svg+=`<rect fill="#84948c" x="${x(i)-w/2}" width="${w}" height="${h}" y="${V-h}"/>`
+  const h=d.sold>0?Math.max(1.5,d.sold*68/max):0,w=Math.min(dx*.67,14)
+  if(h)svg+=`<rect rx="1" class="volume" fill="#58A6FF" x="${x(i)-w/2}" width="${w}" height="${h}" y="${V-h}"/>`
  })
  if(data.at(-1).ask)svg+=`<path stroke="${gold}" opacity=".55" stroke-dasharray="4 4" d="M${L} ${y(data.at(-1).ask)}H${R}"/>`
  const dot=(k,i,s)=>k==='cost'?`<path fill="${mint}" d="M${x(i)} ${y(data[i][k])-s}l${s} ${s} -${s} ${s} -${s} -${s}Z"/>`:`<circle cx="${x(i)}" cy="${y(data[i][k])}" r="${s}" fill="${k==='ask'?gold:mint}"/>`
@@ -93,21 +104,34 @@ function draw(el){
  el.innerHTML=`<svg width="100%" height="100%">${svg}<g></g></svg><div class="tip" hidden></div>`
  const mark=el.querySelector('g'),tip=el.lastElementChild
  let index=data.length-1
- function show(i){
+ function show(i,sales=false){
   index=Math.min(data.length-1,Math.max(0,i))
   el.firstElementChild.dataset.index=index
   const d=data[index],X=x(index)
+  tip.classList.toggle('sales',sales)
+  if(sales){
+   const end=Math.floor(state.time/hour)-(data.length-1-index)*span
+   const time=h=>histories.get(r.item)?.get(h)?.t??h*hour
+   const label=h=>dateLabel(time(h),{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
+   mark.innerHTML=`<rect x="${X-dx*.44}" y="${V-69}" width="${dx*.88}" height="69" fill="#91ceff40"/>`
+   tip.innerHTML=`<b>${label(end-span)} – ${label(end)} UTC</b><span>Est. sold</span><strong>${d.sold==null?'Unavailable':fmt(d.sold)+(d.sold===1?' unit':' units')}</strong>`
+  }else{
   mark.innerHTML=`<path stroke="#d9ddcf" stroke-dasharray="3 3" d="M${X} 0V${V}"/>`+['ask','cost'].map(k=>d[k]==null?'':dot(k,index,5)).join('')
-  tip.hidden=false
   tip.innerHTML=`<b>${dateLabel(d.t,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})} UTC</b>
    <span>Buyout</span><span>${money(d.ask)}</span>
    <span>Est. cost${r.qty>1?' / unit':''}</span><span>${money(d.cost)}</span>
-   <span>Net${r.qty>1?' / craft':' profit'}</span><strong class="${tint(d.profit)}">${money(d.profit,false)}</strong>`
+   <span>Net${r.qty>1?' / craft':' profit'}</span>${signed(d.profit)}`
+  }
+  tip.hidden=false
   tip.style.left=Math.max(0,Math.min(W-tip.offsetWidth,X>W/2?X-tip.offsetWidth-10:X+10))+'px'
  }
- el.onpointermove=el.onpointerdown=ev=>show(Math.round((ev.clientX-el.getBoundingClientRect().left-L)/dx))
+ el.onpointermove=el.onpointerdown=ev=>show(Math.round((ev.clientX-el.getBoundingClientRect().left-L)/dx),ev.clientY-el.getBoundingClientRect().top>B+36)
  el.onblur=el.onpointerleave=()=>{mark.innerHTML='';tip.hidden=true;delete el.firstElementChild.dataset.index}
- el.onkeydown=ev=>{if(ev.key==='ArrowLeft'||ev.key==='ArrowRight'){ev.preventDefault();show(index+(ev.key==='ArrowLeft'?-1:1))}}
+ el.onkeydown=ev=>{
+  if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(ev.key))return
+  ev.preventDefault()
+  show(index+(ev.key==='ArrowLeft'?-1:ev.key==='ArrowRight'?1:0),ev.key==='ArrowDown'||ev.key!=='ArrowUp'&&tip.classList.contains('sales'))
+ }
  if(g!=null)show(+g)
 }
 const observer=new ResizeObserver(entries=>entries.forEach(({target})=>draw(target)))
@@ -126,6 +150,7 @@ document.addEventListener('click',ev=>{
  if(b.hasAttribute('data-info'))$('explain').click()
  if(b.dataset.range){
   range=b.dataset.range
+  inspect(catalog.recipes.find(r=>r.id===expanded))
   document.querySelectorAll('[data-range]').forEach(btn=>btn.setAttribute('aria-pressed',btn.dataset.range===range))
   document.querySelectorAll('.legend small').forEach(s=>s.textContent='UTC · '+windows[range][1]+'h')
   document.querySelectorAll('.plot').forEach(draw)

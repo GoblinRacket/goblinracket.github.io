@@ -24,8 +24,19 @@ let generation=0,socket,timer,ping,retry
 function use(data){
  if(data.house.key!==state.key||state.time>data.t)return
  const prices=parseMarket(data)
- if(data.t!==state.time){state.books.clear();histories.clear()}
+ // The bulk feed provides 24 samples including now. Keep a true 24h
+ // comparison from a previous snapshot when this browser has one.
+ const age=Math.floor(data.t/hour)-Math.floor(state.time/hour)
+ for(const [id,p] of prices){
+  const before=age>0&&age<=24?state.prices.get(id)?.asks?.at(age-25):null
+  if(before>0){p.previous[24]=before;p.windowStart=false}
+ }
+ if(data.t!==state.time){state.books.clear();clearHistory()}
  state.prices=prices;state.time=data.t
+ for(const k of saved('recentBooks',[])){
+  const entry=saved(k,null)
+  if(entry?.key===state.key&&entry.time===state.time&&entry.series?.t)install(entry)
+ }
 }
 async function update(version){
  const key=state.key,gen=generation
@@ -35,7 +46,7 @@ async function update(version){
   const data=await json('m/'+key+(version?'?v='+version:''))
   if(gen!==generation)return
   use(data)
-  data.items=data.items.filter(i=>catalog.names[i.id]).map(({id,s,v,o})=>({id,s,v,o}))
+  data.items=data.items.filter(i=>catalog.names[i.id]).map(({id,s,v,o})=>({id,s,v,o,prior:state.prices.get(id)?.windowStart?null:state.prices.get(id)?.previous[24]}))
   save('snapshot',{data,at:Date.now()})
   state.message=''
  }catch{
@@ -67,7 +78,7 @@ function subscribe(){
  ws.onclose=()=>{if(gen===generation){clearInterval(ping);retry=setTimeout(subscribe,60000)}}
 }
 function switchMarket(key){
- generation++;histories.clear();clearTimeout(timer);clearInterval(ping);clearTimeout(retry);socket?.close()
+ generation++;clearHistory();clearTimeout(timer);clearInterval(ping);clearTimeout(retry);socket?.close()
  Object.assign(state,{key,prices:new Map(),books:new Map(),time:0,message:'',loading:false})
  save('market',key)
  const cache=saved('snapshot',null)
@@ -78,31 +89,108 @@ function switchMarket(key){
  }else update()
  subscribe();refresh()
 }
-// Share history and order books across recipes in this market snapshot.
-const histories=new Map()
-let requestAfter=0
-async function inspect(r){
- const token=++historyToken
- if(!r||!state.time)return
- const key=state.key,time=state.time
- for(const id of new Set([r.item,...r.r.map(a=>a[0])])){
-  if(histories.has(id))continue
-  await new Promise(resolve=>setTimeout(resolve,Math.max(0,requestAfter-Date.now())))
-  if(token!==historyToken)return
-  requestAfter=Date.now()+1100
-  loadHistory(id,token,key,time)
+// Use only the selected market and snapshot. Keep a bounded disk cache of
+// compact series and books. In-flight requests are shared between recipes.
+const histories=new Map(),pending=new Map(),loaded=new Map()
+let requestAfter=0,hoverTimer,previewTarget
+function clearHistory(){
+ histories.clear();loaded.clear();pending.clear();historyToken++
+ clearTimeout(hoverTimer);previewTarget=null
+}
+function remember(entry){
+ const key='history:'+entry.id
+ const keys=[key,...saved('recentBooks',[]).filter(k=>k!==key)]
+ try{for(const old of keys.slice(24))localStorage.removeItem('gr:'+old)}catch{}
+ save('recentBooks',keys.slice(0,24))
+ save(key,entry)
+}
+function install(entry){
+ const {id,size,series,book}=entry
+ if((loaded.get(id)||0)>size)return
+ const history=indexHours(series)
+ histories.set(id,history);loaded.set(id,size)
+ const previous=history.get(Math.floor(state.time/hour)-24)?.ask
+ const p=state.prices.get(id)
+ if(p&&previous>0){p.previous[24]=previous;p.windowStart=false}
+ if(book?.length)state.books.set(id,book)
+}
+function prepare(id){
+ if(!histories.has(id)){
+  const entry=saved('history:'+id,null)
+  if(entry?.key===state.key&&entry.time===state.time&&entry.id===id&&entry.series?.t){
+   install(entry)
+  }else{
+   const p=state.prices.get(id)
+   if(p?.asks?.length){
+    const end=Math.floor(state.time/hour)
+    const preview=indexHours({t:p.asks.map((_,i)=>(end-p.asks.length+i+1)*hour),ask:p.asks,sold:p.volumes})
+    for(const value of preview.values())value.preview=true
+    histories.set(id,preview)
+   }
+  }
  }
 }
-async function loadHistory(id,token,key,time){
-  try{
-   const d=await json('m/'+key+'/item/'+id+'?hours=720')
-   if(key!==state.key||time!==state.time)return
-   if(d.house.key!==key||d.item.id!==id||!d.series?.t)throw Error('Invalid item')
-   histories.set(id,indexHours(d.series))
-   if(d.bookT===time&&d.book?.length)state.books.set(id,d.book)
-  }catch{
-   if(token!==historyToken)return
-   histories.set(id,null)
-  }
-  if(token===historyToken)refresh()
+function inspect(r){
+ const token=++historyToken
+ clearTimeout(hoverTimer);previewTarget=null
+ if(!r||!state.time)return
+ const ids=[...new Set([r.item,...r.r.map(a=>a[0])])]
+ ids.forEach(prepare)
+ queueHistory(ids,range==='1M'?720:168,()=>token===historyToken)
 }
+async function queueHistory(ids,size,active){
+ for(const id of ids){
+  if(!active())return
+  if(loaded.get(id)>=size||pending.get(id)?.size>=size)continue
+  while(requestAfter>Date.now()){
+   await new Promise(resolve=>setTimeout(resolve,requestAfter-Date.now()))
+   if(!active())return
+  }
+  if(loaded.get(id)>=size||pending.get(id)?.size>=size)continue
+  requestAfter=Date.now()+1100
+  const task={size}
+  pending.set(id,task)
+  fetchSeries(id,task,state.key,state.time)
+ }
+}
+async function fetchSeries(id,task,key,time){
+ const size=task.size
+ try{
+  const d=await json('m/'+key+'/item/'+id+'?hours='+size)
+  if(pending.get(id)!==task||key!==state.key||time!==state.time)return
+  if(d.house.key!==key||d.item.id!==id||!d.series?.t||d.bookT!==time)throw Error('Unmatched history')
+  const {t,ask,sold}=d.series
+  const entry={id,key,time,size,series:{t,ask,sold},book:d.book}
+  install(entry);remember(entry)
+ }catch{
+  if(pending.get(id)===task&&!(loaded.get(id)>0))loaded.set(id,-1)
+ }finally{
+  if(pending.get(id)===task){
+   pending.delete(id)
+   const r=catalog.recipes.find(x=>x.id===expanded)
+   if(r&&(r.item===id||r.r.some(a=>a[0]===id))){
+    if(r.item===id&&period!==24)document.querySelectorAll('.plot').forEach(draw)
+    else refresh()
+   }
+  }
+ }
+}
+// Preload only the finished item after deliberate mouse hover.
+document.addEventListener('pointerover',ev=>{
+ const el=ev.target.closest('.recipe .item')
+ if(!el||ev.pointerType!=='mouse'||!state.time||navigator.connection?.saveData||expanded)return
+ if(previewTarget===el)return
+ previewTarget=el
+ clearTimeout(hoverTimer)
+ hoverTimer=setTimeout(()=>{
+  if(!el.isConnected||previewTarget!==el)return
+  const r=catalog.recipes.find(r=>r.id===+el.closest('tr').dataset.id)
+  prepare(r.item)
+  queueHistory([r.item],168,()=>previewTarget===el)
+ },350)
+})
+document.addEventListener('pointerout',ev=>{
+ if(previewTarget&&!previewTarget.contains(ev.relatedTarget)){
+  clearTimeout(hoverTimer);previewTarget=null
+ }
+})

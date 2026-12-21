@@ -91,3 +91,22 @@ button.score:hover,button.score:focus-visible{box-shadow:0 0 0 1px currentColor;
 .guide li b{white-space:nowrap}
 .guide ul:not(:last-child){border-bottom:1px solid #31453b;padding-bottom:10px}
 @media(max-width:480px){.guide ul{font-size:13px}.metrics .score{min-width:32px;padding:3px 6px}}
+#note{display:flex;align-items:center;gap:10px}
+#note button{height:28px;min-width:42px}
+#more label{display:inline-flex;align-items:center;gap:7px}
+#more #cooldowns{accent-color:var(--gold);width:16px;height:16px}
+.speed{font-size:12px;font-weight:600;border-radius:6px;padding:5px 9px;display:inline-block;white-space:nowrap}
+.band0{color:#78e8b3;background:#14372a}.band1{color:#ffdb79;background:#382f18}.band2{color:#ffad66;background:#3c271b}.band3{color:#ff9795;background:#3b2020}.band4{color:#bbc6c2;background:#22312d}
+.gain{white-space:nowrap;font-weight:700}.gain>span:first-child:not(:empty){font-size:1.14em;margin-right:3px}
+.guide [data-hint],.speed,.trend{cursor:help}
+.guide [data-hint]:hover,.guide [data-hint]:focus{color:var(--gold)}
+.hint{position:fixed;z-index:100;max-width:min(272px,90vw);font-size:13px;font-weight:400;line-height:1.45;background:#06130f;border:1px solid #547062;border-radius:7px;padding:9px 12px;color:#e5eee9;box-shadow:0 5px 24px #0009;pointer-events:none}
+.plot{height:312px}.legend span:nth-child(3){color:#78baff}
+.plot .sales-title{fill:#92c7ff;font-weight:600;font-size:12px}
+.tip.sales{top:auto;bottom:115px}
+.tip.sales strong{color:#85c2ff}
+@media(max-width:740px){.plot{height:295px}.meta{gap:10px}.guide h2{font-size:17px}.speed{padding:4px 7px}.intro #explain{max-width:112px;line-height:1.5}.guide h3{margin-top:12px}}
+strong.gain,.tip strong{font:inherit;font-weight:700;letter-spacing:normal;display:inline}
+.tip strong{font-size:12px}
+.gain>span:first-child{vertical-align:baseline}
+.guide [data-hint]{border-bottom:1px dotted #34443c}

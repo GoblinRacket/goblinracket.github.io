@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id)
-const columns=[['name','Item'],['cost','Craft cost'],['sale','AH price'],['profit','Profit'],['roi','ROI'],['sold','Est. sold 24h'],['score','Racket Score']]
+const columns=[['name','Item'],['cost','Craft cost'],['sale','AH price'],['profit','Profit'],['sell','Sell Speed'],['sold','Est. sold 24h'],['score','Racket Score']]
 const stars=new Set(saved('stars',[]))
 let order=[['score',-1]],expanded=null,batch=1,historyToken=0
 const fmt=n=>n.toLocaleString('en-US')
@@ -7,7 +7,7 @@ const missing='—'
 function money(n,colored=true){
  if(n==null)return missing
  const v=Math.abs(Math.round(n)),g=Math.floor(v/10000),s=Math.floor(v/100)%100,c=v%100
- const piece=(value,unit)=>'<span class="'+(colored?unit:'')+'">'+fmt(value)+unit+'</span>'
+ const piece=(value,unit)=>!colored?fmt(value)+unit:'<span class="'+unit+'">'+fmt(value)+unit+'</span>'
  return (n<0?'−':'')+[g&&piece(g,'g'),s&&piece(s,'s'),(c||!v)?piece(c,'c'):''].filter(Boolean).join(' ')
 }
 function tint(v){return v==null?'':v>0?'up':v<0?'down':''}
@@ -25,44 +25,73 @@ function computeRow(r,n=1){
 }
 function scoreBadge(score){
  const tone=score==null?'':score>=75?'good':score<40?'bad':''
- return `<button class="score ${tone}" data-info aria-haspopup="dialog" aria-label="Racket Score ${num(score)}. Racket Score Explained" title="Racket Score Explained">${num(score)}</button>`
+ return `<button class="score ${tone}" data-info aria-haspopup="dialog" aria-label="Racket Score ${num(score)}. How Racket Score Works" title="How Racket Score Works">${num(score)}</button>`
+}
+let period=[3,12,24].includes(saved('trendHours',3))?saved('trendHours',3):3
+function signed(v){
+ if(v==null)return missing
+ return `<strong class="gain"><span class="${tint(v)}">${v>0?'+':v<0?'−':''}</span>${money(Math.abs(v))}</strong>`
+}
+function speedLabel(e){
+ const s=e.speed
+ const [label,band]=s?speedBands[s.band]:['Unknown','']
+ const info=s?'Estimated turnover in '+band+' from recent demand and units listed within 5% of buyout. Your sale may take longer.':'Insufficient price, supply or sales data.'
+ return `<span class="speed band${s?.band??4}" tabindex="0" data-hint="${info}">${label}</span>`
+}
+function priceLabel(e){
+ const p=e.p,previous=p.previous?.[period]
+ if(!e.sale)return missing
+ if(!(previous>0))return money(e.sale)+'<span class="trend" title="No comparison price">—</span>'
+ const delta=e.sale-previous,change=delta/previous*100
+ const label=period===24&&p.windowStart?'24h window opening price':period+'h ago'
+ const hint=label+' · '+money(previous,false)+' · Change '+(delta>0?'+':'')+money(delta,false)
+ return money(e.sale)+`<span tabindex="0" data-hint="${hint}" class="trend ${tint(delta)}">${delta>0?'+':''}${change.toFixed(1)}%</span>`
+}
+function headerHint(k){
+ return {
+  name:'Select an item for ingredients and price history.',
+  cost:'Materials for one craft. ≈ uses lowest asks until available stacks are checked.',
+  sale:'Lowest buyout per unit and price change over '+period+' hours.',
+  profit:'Net profit per craft after the '+$('fee').value+'% AH cut, assuming all units sell.',
+  sell:'Estimated market turnover based on recent sales and competing listings. Faster sorts first.',
+  sold:'Units estimated sold in the last 24 hours. Cancellations can affect estimates.',
+  score:'Up to 100 points. Click a score for the guide.'
+ }[k]+' Click to sort. Shift-click to break ties.'
 }
 function row(e){
- const p=e.p,trend=p.trend
  const im=catalog.icons[e.r.item]
  const icon=im?'https://render.worldofwarcraft.com/forever-us/icons/56/'+im:'../assets/trade_alchemy.jpg'
  const values=[
  '<div class="cell">'+star(e.id)+'<button class="item" aria-expanded="'+(expanded===e.id)+'"><img alt="" loading="lazy" src="'+icon+'">'+e.name+'</button></div>',
- e.blocked?'Review':(e.estimate&&e.cost!=null?'≈ ':'')+money(e.cost),
- money(e.sale)+(trend==null?'':'<span title="Change over 3 hours" class="trend '+tint(trend)+'">'+(trend>0?'+':'')+trend.toFixed(1)+'%</span>'),
- '<b class="'+tint(e.profit)+'">'+money(e.profit,false)+'</b>',
- '<span class="'+tint(e.roi)+'">'+(e.roi==null?missing:e.roi.toFixed(1)+'%')+'</span>',num(e.sold),
+ e.blocked?'Review':(e.estimate&&e.cost!=null?'≈ ':'')+money(e.cost), 
+ priceLabel(e),signed(e.profit),speedLabel(e),num(e.sold),
  scoreBadge(e.score)]
  return '<tr class="recipe '+(expanded===e.id?'selected':'')+'" data-id="'+e.id+'">'+values.map((v,i)=>'<td data-label="'+columns[i][1]+'">'+v+'</td>').join('')+'</tr>'+
  (expanded===e.id?'<tr><td colspan="7" class="detail" id="detail">'+details(e)+'</td></tr>':'')
 }
 function details(e){
  const r=e.r,x=computeRow(r,batch),p=e.p
- const cap=e.profit>0&&e.sold&&p.recent?Math.min(Math.ceil(e.sold*.02/r.qty),Math.ceil(p.recent*.1/r.qty)):0
+ const cap=cooldowns.has(r.id)?0:e.profit>0&&e.sold&&p.recent?Math.min(Math.ceil(e.sold*.02/r.qty),Math.ceil(p.recent*.1/r.qty)):0
  return `<div class="details"><section class="craft"><h3>${r.name}</h3>
- <p>${r.cat} · Skill ${r.skill||'unknown'} · Makes ${r.qty}</p>
+ <p>${r.cat} · Skill ${r.skill||'unknown'} · Makes ${r.qty}${cooldowns.has(r.id)?' · Cooldown':''}</p>
  ${e.blocked?'<p class="bad">Recipe under review · pricing paused</p>':''}
  <div class="batch">Crafts <div class="step"><button data-step="-1" aria-label="Decrease crafts">−</button><input aria-label="Crafts" type="number" id="batch" value="${batch}" min="1" max="9999"><button data-step="1" aria-label="Increase crafts">+</button></div>${r.qty>1?'→ '+fmt(batch*r.qty)+' units':''}</div>
  ${cap?'<div class="rec">Recommended crafting amount: <button data-count="'+cap+'" title="Use this quantity">'+fmt(cap)+'</button></div>':''}
  <div class="ingredients"><span>Material</span><span>Each</span><span>Total</span>
  ${x.parts.map(a=>`<span title="${a.method}"><img alt="" src="${catalog.icons[a.id]?'https://render.worldofwarcraft.com/forever-us/icons/56/'+catalog.icons[a.id]:'../assets/trade_alchemy.jpg'}">${fmt(a.n)} × ${catalog.names[a.id]}</span><span title="${a.method}">${money(a.total==null?null:a.total/a.n)}</span><span title="${a.method}">${a.estimate?'≈ ':''}${money(a.total)}</span>`).join('')}</div>
  <div class="summary"><span>Materials ${money(x.cost)}</span><span>Revenue ${money(x.gross)}</span><span>AH fee ${money(x.fee)}</span></div>
- <h3>Net profit &nbsp;<span class="${tint(x.profit)}">${x.profit>0?'+':''}${money(x.profit,false)}</span></h3>
+ <h3>Net profit &nbsp;${signed(x.profit)}</h3>
  <a class="wowhead" target="_blank" rel="noopener" title="View Item on Wowhead (opens in a new tab)" href="https://www.wowhead.com/forever/item=${r.item}">View Item <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13L13 3M4 3H13V12"/></svg><img src="../assets/wowhead.png" alt="on Wowhead" width="18" height="18"></a></section>
  <section class="activity">${activity(e,false)}</section></div>`
 }
 let lastTime=0
 function refresh(){
+ if(!document.querySelector('dialog[open]'))hideHint()
  stamp()
  if(expanded&&lastTime!==state.time)inspect(catalog.recipes.find(r=>r.id===expanded))
  lastTime=state.time
  const text=$('find').value.trim().toLowerCase(),category=$('category').value
- const list=catalog.recipes.filter(r=>(!category||category===r.cat)&&(!toggle('stars')||stars.has(r.id))&&
+ const list=catalog.recipes.filter(r=>(!$('cooldowns').checked||!cooldowns.has(r.id))&&(!category||category===r.cat)&&(!toggle('stars')||stars.has(r.id))&&
  (!$('skill').value||(r.skill&&r.skill<=+$('skill').value))&&
  (!text||r.name.toLowerCase().includes(text)||r.r.some(([i])=>catalog.names[i].toLowerCase().includes(text))))
  .map(r=>computeRow(r)).filter(e=>(!toggle('profit')||e.profit>0)&&(!$('budget').value||(e.cost!=null&&e.cost<=+$('budget').value*10000)))
@@ -78,10 +107,10 @@ function refresh(){
  })
  $('heads').innerHTML=columns.map(([k,name])=>{
   const idx=order.findIndex(o=>o[0]===k)
-  return '<th class="'+(idx>=0?'active':'')+'"><button title="Click to sort. Shift-click to break ties." data-key="'+k+'">'+name+(idx<0?'':(order[idx][1]===1?' ↑':' ↓')+(order.length>1?idx+1:''))+'</button></th>'
+  return '<th class="'+(idx>=0?'active':'')+'"><button data-hint="'+headerHint(k)+'" data-key="'+k+'">'+name+(idx<0?'':(order[idx][1]===1?' ↑':' ↓')+(order.length>1?idx+1:''))+'</button></th>'
  }).join('')
  $('count').textContent=list.length+' of '+catalog.recipes.length+' recipes · '+list.filter(e=>e.profit>0).length+' profitable'
- $('note').textContent='≈ Estimated cost · AH each · 3h trend · '+$('fee').value+'% cut'
+ document.querySelectorAll('[data-hours]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.hours===period))
  const msg=[state.message,state.time&&Date.now()-state.time>2*hour?'Prices are over 2 hours old. Verify in game.':'',state.auditError?'Using reviewed recipes. Feed check unavailable.':'',state.check?.pending.length?state.check.pending.length+' recipe changes awaiting review.':'',state.check?.added?state.check.added+' new recipes awaiting review.':''].filter(Boolean)
  $('warn').hidden=!msg.length;$('warn').textContent=msg.join(' ')
  const focused=document.activeElement?.id==='batch'
@@ -101,7 +130,7 @@ function refresh(){
 $('body').addEventListener('error',e=>{if(e.target.tagName==='IMG'&&!e.target.src.endsWith('trade_alchemy.jpg'))e.target.src='../assets/trade_alchemy.jpg'},true)
 $('body').onclick=e=>{
  const b=e.target.closest('button')
- if(b?.hasAttribute('data-info'))return
+ if(b?.hasAttribute('data-info')||e.target.closest('[data-hint]'))return
  if(b?.dataset.step||b?.dataset.count){
   setBatch(b.dataset.count||batch+Number(b.dataset.step));return
  }
@@ -111,12 +140,24 @@ $('body').onclick=e=>{
  if(e.target.closest('.star')){
   if(!stars.delete(id))stars.add(id)
   save('stars',[...stars])
- }else{
-  expanded=expanded===id?null:id;batch=1
-  inspect(catalog.recipes.find(r=>r.id===expanded))
+  refresh()
+  return
  }
- refresh()
- if(expanded===id)$('detail')?.scrollIntoView({block:'nearest'})
+ // Expanding a recipe should not rebuild 181 rows or reload their icons.
+ const previous=$('body').querySelector('.selected')
+ previous?.classList.remove('selected')
+ previous?.querySelector('.item').setAttribute('aria-expanded','false')
+ $('detail')?.parentNode.remove()
+ expanded=expanded===id?null:id;batch=1
+ const r=catalog.recipes.find(r=>r.id===expanded)
+ inspect(r)
+ if(r){
+  tr.classList.add('selected')
+  tr.querySelector('.item').setAttribute('aria-expanded','true')
+  tr.insertAdjacentHTML('afterend','<tr><td colspan="7" class="detail" id="detail">'+details(computeRow(r))+'</td></tr>')
+  $('detail').scrollIntoView({block:'nearest'})
+ }
+ syncCharts()
 }
 function setBatch(n){
  batch=Math.max(1,Math.min(9999,Math.floor(+n||1)))
@@ -130,7 +171,7 @@ $('heads').onclick=e=>{
  const i=order.findIndex(x=>x[0]===k)
  if(i===0&&e.shiftKey)order.length=1
  else if(i===0||i===1&&e.shiftKey)order[i][1]*=-1
- else order=[...(e.shiftKey?[order[0]]:[]),[k,k==='name'?1:-1]]
+ else order=[...(e.shiftKey?[order[0]]:[]),[k,k==='name'||k==='sell'?1:-1]]
  filter()
 }
 function filter(){
@@ -145,6 +186,12 @@ function changeMarket(){
  $('fee').value=saved('cut:'+h.key,h.fee);switchMarket(h.key)
 }
 $('market').onchange=changeMarket
+$('cooldowns').onchange=filter
+$('note').onclick=ev=>{
+ const h=+ev.target.dataset.hours
+ if(![3,12,24].includes(h))return
+ period=h;save('trendHours',h);refresh()
+}
 document.querySelector('.clearSearch').onclick=()=>{
  $('find').value=''
  filter()
@@ -160,6 +207,7 @@ $('advanced').onclick=()=>{
  $('advanced').setAttribute('aria-expanded',!$('more').hidden)
 }
 $('reset').onclick=$('clear').onclick=()=>{
+ $('cooldowns').checked=false
  for(const key of ['find','category','skill','budget'])$(key).value=''
  for(const id of ['stars','profit'])$(id).setAttribute('aria-pressed',false)
  filter()
@@ -167,22 +215,54 @@ $('reset').onclick=$('clear').onclick=()=>{
 const modal=document.querySelector('dialog')
 $('close').onclick=()=>modal.close()
 $('explain').onclick=()=>{
- const group=(title,rows,tone='')=>`<h3>${title}</h3><ul>${rows.map(([label,value])=>`<li>${label}<b class="${tone}">${value}</b></li>`).join('')}</ul>`
- $('help').innerHTML=`<div class="guide"><h2>Racket Score</h2><small>0–100 · Higher is better</small>
+ const group=(title,rows,tone='')=>`<h3>${title}</h3><ul>${rows.map(([label,value,hint])=>`<li ${hint?'tabindex="0" data-hint="'+hint+'"':''}>${label}<b class="${tone}">${value}</b></li>`).join('')}</ul>`
+ $('help').innerHTML=`<div class="guide"><h2>How Racket Score Works</h2><small>0–100 · Hover or tap a factor for details</small>
  ${group('Maximum points',[
-  ['Net profit per craft','+30'],['Estimated sales','+30'],['Return on investment','+20'],['Demand vs. supply','+15'],['Price stability','+5']
+ ['Net profit per craft','+30','Gold left after materials and the AH cut. Higher profit earns more points, up to 20g per craft.'],
+ ['Sell Speed','+25','Estimates how quickly sales could cover nearby listings plus your craft. Fast earns 25, Medium 15, Slow 5 and Very Slow 0.'],
+ ['Return on investment','+20','Profit compared with the gold spent on materials. Doubling your investment after fees earns all 20 points.'],
+ ['Price stability','+10','Smaller price changes over the last three hours earn more points. The table selector does not affect scoring.'],
+ ['Profit consistency (24h)','+10','How often the craft was profitable at hourly asking prices over the last day. At least 22 profitable hours earns all 10 points.'],
+ ['Estimated sales volume','+5','Demand combines the last 24 hours (65%) and the last 3 hours (35%). Sales are estimated from listings.']
  ],'up')}
  ${group('Risk penalties',[
-  ['Price down over 12% in 3h','−20%'],['Price up over 50% in 3h','−20%'],['Only one listing','−20%'],['Next price over 50% higher','−20%'],['No estimated sales in 3h','−20%']
+ ['Price down over 12% in 3h','−15%'],['Price up over 50% in 3h','−20%'],['Only one listing','−25%'],['Next price over 50% higher','−15%']
  ],'down')}
  ${group('Score limits',[
-  ['No estimated sales in 24h','20 max'],['No net profit','0'],['Missing data','—']
+ ['Combined penalties','50% max'],['No estimated sales in 24h','10 max'],['No net profit','0'],['Insufficient data','—']
  ])}</div>`
  modal.showModal()
 }
 $('sources').onclick=()=>{
- $('help').innerHTML='<h2>Recipe checks</h2><p>181 Alchemy recipes from the <a href="https://auctionhouse.tk.gg/data/">Battle.net-derived feed</a> reviewed December 20, 2026. Season of Discovery excluded. Changes require review before pricing.</p><p>26 material changes matched <a href="https://worldofwarcraft.blizzard.com/en-us/news/24315281/wow-forever-hotfixes-december-18-2026">Blizzard hotfixes</a> and <a href="https://www.method.gg/wow-forever/all-alchemy-recipes-and-best-alchemy-consumables-in-wow-forever">Method</a>. Remaining ingredients matched <a href="https://guildloot.de/en/beruf/forever/alchemy/">GuildLoot</a>. Profit assumes a sale at the current ask after the selected AH fee. Deposits, cooldowns and extra procs are excluded. Estimated sales may include cancellations. Skill and source information is partial. Skill filters exclude unknown levels.</p><p>Unit vial prices assume packs of five. Costs use lowest asks until the expanded view can check stack depth. Estimated sales require complete periods. * RP market assignments are inferred by the provider.</p>'
+ $('help').innerHTML='<h2>Recipe checks</h2><p>181 Alchemy recipes from the <a href="https://auctionhouse.tk.gg/data/">Battle.net-derived feed</a> reviewed December 20, 2026. Season of Discovery excluded. Changes require review before pricing.</p><p>26 material changes matched <a href="https://worldofwarcraft.blizzard.com/en-us/news/24315281/wow-forever-hotfixes-december-18-2026">Blizzard hotfixes</a> and <a href="https://www.method.gg/wow-forever/all-alchemy-recipes-and-best-alchemy-consumables-in-wow-forever">Method</a>. Remaining ingredients matched <a href="https://guildloot.de/en/beruf/forever/alchemy/">GuildLoot</a>. Profit assumes a sale at the current ask after the selected AH fee. Deposits, cooldowns and extra procs are excluded. Estimated sales may include cancellations. Cooldown filter based on <a href="https://wow-forever.gg/professions/alchemy/">WoW Forever Alchemy</a>. Skill and source information is partial. Skill filters exclude unknown levels.</p><p>Unit vial prices assume packs of five. Costs use lowest asks until the expanded view can check stack depth. Estimated sales require complete periods. * RP market assignments are inferred by the provider.</p>'
  modal.showModal()
 }
 document.onkeydown=e=>{if(!modal.open&&!$('large').open&&e.key==='/'&&!e.target.matches('input')){e.preventDefault();$('find').focus()}}
+// Explanations work with a mouse, keyboard or touch, including inside dialogs.
+const hint=document.createElement('div')
+hint.className='hint';hint.id='hint';hint.role='tooltip';hint.hidden=true
+let owner
+function hideHint(){
+ owner?.removeAttribute('aria-describedby')
+ owner=null;hint.hidden=true
+}
+function showHint(el){
+ if(!el)return
+ hideHint()
+ owner=el
+ ;(el.closest('dialog')||document.body).append(hint)
+ hint.textContent=el.dataset.hint;hint.hidden=false
+ el.setAttribute('aria-describedby',hint.id)
+ const rect=el.getBoundingClientRect()
+ hint.style.left=Math.max(8,Math.min(innerWidth-hint.offsetWidth-8,rect.left+(rect.width-hint.offsetWidth)/2))+'px'
+ hint.style.top=(rect.top>hint.offsetHeight+12?rect.top-hint.offsetHeight-8:rect.bottom+8)+'px'
+}
+document.addEventListener('pointerover',e=>{if(e.pointerType==='mouse')showHint(e.target.closest('[data-hint]'))})
+document.addEventListener('pointerout',e=>{if(owner&&!owner.contains(e.relatedTarget))hideHint()})
+document.addEventListener('focusin',e=>showHint(e.target.closest('[data-hint]')))
+document.addEventListener('focusout',hideHint)
+document.addEventListener('pointerdown',e=>{hideHint();if(e.pointerType==='touch')showHint(e.target.closest('[data-hint]'))})
+document.addEventListener('scroll',hideHint,true)
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideHint()})
+
 changeMarket();checkRecipes();setInterval(stamp,60000)
