@@ -1,5 +1,6 @@
 ;(()=>{
  const releases=[
+  ['0.4.0','One-hour crafting recommendations','Batch sizes now reflect demand, restocking and competition in similar hours. Risk ratings no longer impose fixed quantity limits.'], 
   ['0.3.2','Profit Trend','Profit Trend shows the change in return on investment in percentage points (pp). Hover to compare returns and gold per item. Score momentum uses the 3-hour change.'],
   ['0.3.1','Per-unit prices','Recipe tables show costs and profits per item. A ×2 or ×3 badge shows how many items each craft produces. Expand the recipe for batch totals.'],
   ['0.3.0','Market updates and risk','Local chart times, a saved time zone, clearer market refresh times and revised risk ratings. Extreme risk allows at most one trial craft.'],

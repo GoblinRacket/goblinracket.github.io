@@ -54,14 +54,14 @@ for(const h of [3,12,24]){
  assert.deepEqual(x.why.parts,[25,25,20,15,9])
  assert.equal(x.score,94)
  assert.equal(x.risk,3)
- assert.equal(suggested(x),1)
+ assert.equal(suggested(x),true)
 }
 assert.equal(compute(elixir,prices,new Map(),15).before.profit,3986-597-3247)
 output.listings=1
 const extreme=compute(elixir,prices,new Map(),5)
 assert.equal(extreme.risk,3)
 assert.equal(extreme.score,94)
-assert.equal(suggested(extreme),1)
+assert.equal(suggested(extreme),true)
 prices.get(8836).previous[3]=null
 assert.equal(compute(elixir,prices,new Map(),5).score,null)
 console.log('Passed score, independent risk, trend periods, transitions and batches')
@@ -74,5 +74,5 @@ assert.equal(level({listings:1}),2)
 assert.equal(level({trend:101}),2)
 assert.equal(level({listings:1,recent:0,sold:0}),3)
 assert.equal(level({trend:120,listed:20,lastSoldP:50}),3)
-assert.equal(suggested({...extreme,p:{...extreme.p,recent:0}}),0)
+assert.equal(suggested({...extreme,p:{...extreme.p,recent:0}}),false)
 console.log('Passed risk floors and Extreme demand guard')

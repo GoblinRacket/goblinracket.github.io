@@ -134,12 +134,63 @@ function marketRisk(p,cost,prior,profit,gross){
  if(unsupportedSpike||(!p.sold&&p.listings===1))level=3
  return {level,reasons}
 }
+// Keep the same seven-day lookback for every chart range. Group by hour
+// so a missing observation never gets treated as zero demand.
+function marketHours(series,time){
+ const end=Math.floor(time/3600000),rows=Array(168).fill(null)
+ series.t.forEach((t,i)=>{
+  const j=167+Math.floor(t/3600000)-end
+  if(j<0||j>167||t>time)return
+  const row={}
+  for(const k of ['ask','sold','value','listed','added','depth5','expired','cancelled','hi','listings'])row[k]=series[k]?.[i]
+  if(row.ask>0&&row.listings>0&&['sold','listed','added','depth5','expired','cancelled'].every(k=>Number.isFinite(row[k])&&row[k]>=0)&&(!row.sold||row.value>0))rows[j]=row
+ })
+ return rows
+}
+function marketWindow(rows,i){
+ const a=rows[i-3],b=rows[i-2],c=rows[i-1],d=rows[i]
+ if(!a||!b||!c||!d)return null
+ const sold=b.sold+c.sold+d.sold
+ const paid=sold?(b.value+c.value+d.value)/sold:d.ask
+ // Net drawdown excludes cancellations and expirations.
+ const draw=a.listed-d.listed-b.expired-c.expired-d.expired-b.cancelled-c.cancelled-d.cancelled
+ const log=Math.log1p
+ return {sold,paid,features:[
+  log(sold),log(d.sold),log(d.depth5),log(d.added),
+  Math.asinh(draw/(sold+1)),Math.log(d.ask/a.ask),Math.log(d.ask/paid)
+ ]}
+}
+// Compare similar hours for this item only. Each historical outcome is
+// the following hour, available in full before the present snapshot.
+function scenarios(rows){
+ const i=rows.length-1,now=marketWindow(rows,i)
+ if(!now||!now.sold)return []
+ const matches=[]
+ for(let j=3;j<i;j++){
+  const next=rows[j+1],past=marketWindow(rows,j)
+  if(!next||!past)continue
+  const distance=past.features.reduce((s,v,k)=>s+(v-now.features[k])**2,0)
+  matches.push({distance,next,past})
+ }
+ if(matches.length<8)return []
+ matches.sort((a,b)=>a.distance-b.distance)
+ const current=rows[i]
+ return matches.slice(0,Math.ceil(Math.sqrt(matches.length))).map(({next,past})=>{
+  // When buyers deplete stock faster than new units arrive, give
+  // more weight to the upper end of recent inferred selling prices.
+  const drained=Math.max(0,Math.min(current.sold,current.sold-current.added))
+  const support=now.paid+(Math.max(now.paid,current.hi||0)-now.paid)*drained/now.sold
+  const price=next.sold?Math.min(current.ask,next.value/next.sold*support/past.paid):0
+  // One new listing competes with nearby stock and new arrivals.
+  // Use average listing sizes, not a count of distinct sellers.
+  const active=current.listings*current.depth5/Math.max(1,current.listed)
+  const incoming=next.added*next.listings/Math.max(1,next.listed)
+  const demand=next.sold/(1+active+incoming/2)
+  return {price,demand,paid:now.paid}
+ })
+}
 function suggested(e){
- if(cooldowns.has(e.id)||!(e.profit>0)||!e.sold||!e.p.recent||e.risk==null)return 0
- if(e.risk===3)return 1
- const qty=e.r.qty
- const n=Math.min(Math.ceil(e.sold*.02/qty),Math.ceil(e.p.recent*.1/qty))
- return e.risk===2?Math.min(5,Math.ceil(n*.1)):e.risk===1?Math.ceil(n/2):n
+ return !cooldowns.has(e.id)&&e.profit>0&&e.sold>0&&e.p.recent>0&&!!e.speed
 }
 // Reprice repeated purchases together so two leatherworking subrecipes
 // cannot both consume the same cheap units. Preserve the selected routes.
@@ -166,23 +217,31 @@ function materialOrder(r,n,market,books){
  const cost=parts.every(a=>a.total!=null)?parts.reduce((s,a)=>s+a.total,0):null
  return {parts,cost,verified}
 }
-function craftPlan(e,market,books,cut,budget=Infinity){
- const target=suggested(e)
- if(!target)return null
- // Discount the demand target by supply near the current ask, relative
- // to three hours of blended demand. Never raise the risk-adjusted limit.
- const demand=e.speed.rate*3
- const limit=Math.min(9999,Math.ceil(target*demand/(demand+e.p.depth5)))
- let count=0,cost=0,profit=0,reason=e.risk===3?'Extreme risk · One trial craft':limit<target?'Nearby competition':'Demand and risk'
+function craftPlan(e,market,books,cut,budget=Infinity,forecast=e.p.forecast){
+ if(!suggested(e))return null
+ if(!forecast)return {waiting:true}
+ if(!forecast.length)return null
+ const target=Math.min(9999,Math.ceil(e.speed.rate/e.r.qty))
+ const limit=Math.min(target,Math.ceil(forecast.map(f=>f.demand).sort((a,b)=>a-b)[Math.floor(forecast.length/2)]/e.r.qty))
+ let count=0,cost=0,profit=0,best=0,reason='One-hour demand and competition'
  for(let n=1;n<=limit;n++){
   const order=materialOrder(e.r,n,market,books)
   if(!order.verified)return {waiting:true}
   if(order.cost==null){reason='Available material supply';break}
   if(order.cost>budget){reason='Gold budget';break}
-  const gross=e.sale*e.r.qty*n
+  const units=e.r.qty*n,gross=e.sale*units
   const net=gross-Math.floor(gross*cut/100)-order.cost
   if(net<=profit){reason='Next craft adds no profit';break}
-  count=n;cost=order.cost;profit=net
+  // Estimate the share a new batch can clear. Carry unsold inventory
+  // at no more than cost or its recent after-fee value, whichever is less.
+  let expected=0
+  for(const f of forecast){
+   const sold=Math.min(units,f.demand)
+   const carry=Math.min(order.cost/units,f.paid*(1-cut/100))
+   expected+=sold*f.price*(1-cut/100)+(units-sold)*carry-order.cost
+  }
+  if(expected<=best+1e-7)break
+  best=expected;count=n;cost=order.cost;profit=net
  }
  return {count,cost,profit,reason,target,limit}
 }

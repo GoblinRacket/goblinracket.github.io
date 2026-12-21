@@ -103,11 +103,11 @@ function recommendation(e){
  if(!plan)return ''
  if(plan.waiting){
   const ids=catalog.dependencies?.(e.r)||e.r.r.map(([id])=>id)
-  const checking=ids.some(id=>!loaded.has(id)||pending.has(id))
-  return '<div class="rec pendingPlan">'+(checking?'Checking material prices…':'Material depth unavailable')+'</div>'
+  const checking=[e.r.item,...ids].some(id=>!loaded.has(id)||pending.has(id))
+  return '<div class="rec pendingPlan">'+(checking?'Checking market prices…':'Market data incomplete')+'</div>'
  }
  if(!plan.count)return ''
- const hint=[plan.reason,'Demand and risk   '+fmt(plan.target),'After competition   '+fmt(plan.limit),'Units within 5% of buyout   '+fmt(e.p.depth5),'Batch cost   '+money(plan.cost,false),'Est. net profit   '+money(plan.profit,false),budget!==''?'Budget   '+money(+budget*10000,false):null,'Assumes all output sells at the current ask. Based on available units by price, excluding deposits.'].filter(Boolean).join('\n')
+ const hint=[plan.reason,'Batch cost   '+money(plan.cost,false),'Net if all sell at buyout   '+money(plan.profit,false),budget!==''?'Budget   '+money(+budget*10000,false):null,'Assumes you can adjust prices over the next hour. Sales are inferred and deposits are excluded.'].filter(Boolean).join('\n')
  return `<div class="rec">Recommended crafting amount: <button data-count="${plan.count}" aria-label="Use ${plan.count} crafts" data-hint="${hint}">${fmt(plan.count)}</button></div>`
 }
 function details(e){
@@ -284,17 +284,17 @@ function explainScore(id){
  <h3>Risk ${e?riskLabel(e):''}</h3>
  ${e?e.riskInfo?.reasons.length?'<ul>'+e.riskInfo.reasons.map(t=>'<li>• '+t+'</li>').join('')+'</ul>':'<small>'+(e.riskInfo?'No current warning signs.':'Insufficient market data.')+'</small>':`
  <ul class="riskLevels">
- <li><b class="risk0">Low</b>Few warning signs · Full batch limit</li>
- <li><b class="risk1">Medium</b>Thin margin or uncertain demand · Half batch</li>
- <li><b class="risk2">High</b>Limited sales or sharp spikes · 10%, up to 5</li>
- <li><b class="risk3">Extreme</b>Severe warning signs · 1 trial craft at most</li>
+ <li><b class="risk0">Low</b>Relatively stable prices and demand</li>
+ <li><b class="risk1">Medium</b>Thin margin or inconsistent demand</li>
+ <li><b class="risk2">High</b>Sharp price changes, low supply or weak sales</li>
+ <li><b class="risk3">Extreme</b>Severe price swings, supply collapse or very little trading</li>
  </ul>
  <details class="riskGuide"><summary>What raises risk?</summary>
  <ul><li>• Price swings, low supply or gaps between listings</li>
  <li>• Rising costs or a net margin of 5% or less</li>
  <li>• Few listings or little evidence of sales at this price</li>
  <li>• One listing with no sales in 24h, or a price that more than doubled in 3h with collapsed supply and little price support, can trigger Extreme.</li></ul></details>`}
- <small>Risk limits suggested batches without reducing Racket Score. Recommendations require recent demand and a profitable craft.</small></div>`
+ <small>Risk is separate from Racket Score. Suggested quantities use similar trading hours, recent sales, supply changes, competition, material prices and your budget.</small></div>`
  modal.showModal()
 }
 $('sources').onclick=()=>{

@@ -96,7 +96,7 @@ function clearHistory(){
  clearTimeout(hoverTimer);previewTarget=null
 }
 function remember(entry){
- const key='history:'+entry.id
+ const key='history2:'+entry.id
  const keys=[key,...saved('recentBooks',[]).filter(k=>k!==key)]
  try{for(const old of keys.slice(24))localStorage.removeItem('gr:'+old)}catch{}
  save('recentBooks',keys.slice(0,24))
@@ -110,11 +110,12 @@ function install(entry){
  const previous=history.get(Math.floor(state.time/hour)-24)?.ask
  const p=state.prices.get(id)
  if(p&&previous>0){p.previous[24]=previous;p.windowStart=false}
+ if(p&&entry.forecast)p.forecast=entry.forecast
  if(book?.length)state.books.set(id,book)
 }
 function prepare(id){
  if(!histories.has(id)){
-  const entry=saved('history:'+id,null)
+  const entry=saved('history2:'+id,null)
   if(entry?.key===state.key&&entry.time===state.time&&entry.id===id&&entry.series?.t){
    install(entry)
   }else{
@@ -159,7 +160,8 @@ async function fetchSeries(id,task,key,time){
   if(pending.get(id)!==task||key!==state.key||time!==state.time)return
   if(d.house.key!==key||d.item.id!==id||!d.series?.t||d.bookT!==time)throw Error('Unmatched history')
   const {t,ask,sold}=d.series
-  const entry={id,key,time,size,series:{t,ask,sold},book:d.book}
+  const forecast=scenarios(marketHours(d.series,time))
+  const entry={id,key,time,size,series:{t,ask,sold},book:d.book,forecast}
   install(entry);remember(entry)
  }catch{
   if(pending.get(id)===task&&!(loaded.get(id)>0))loaded.set(id,-1)
@@ -168,8 +170,7 @@ async function fetchSeries(id,task,key,time){
    pending.delete(id)
    const r=catalog.recipes.find(x=>x.id===expanded)
    if(r&&(r.item===id||r.r.some(a=>a[0]===id)||catalog.dependencies?.(r).includes(id))){
-    if(r.item===id&&period!==24)document.querySelectorAll('.plot').forEach(draw)
-    else refresh()
+    refresh()
    }
   }
  }
