@@ -1,5 +1,6 @@
 ;(()=>{
  const releases=[
+  ['0.5.0','The Goblin’s workshop','Alchemy and Leatherworking have new artwork on wide screens. Profit Trend uses a compact % label. Hover to see both returns and the difference in percentage points.'],
   ['0.4.1','Time-aware crafting','Recommended batches combine recent demand with sales during the upcoming hour and weekday, then subtract competing stock. Well-stocked markets use comparable hours.'], 
   ['0.4.0','One-hour crafting recommendations','Batch sizes now reflect demand, restocking and competition in similar hours. Risk ratings no longer impose fixed quantity limits.'], 
   ['0.3.2','Profit Trend','Profit Trend shows the change in return on investment in percentage points (pp). Hover to compare returns and gold per item. Score momentum uses the 3-hour change.'],

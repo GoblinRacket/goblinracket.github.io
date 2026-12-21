@@ -141,3 +141,23 @@ strong.gain,.tip strong{font:inherit;font-weight:700;letter-spacing:normal;displ
 @media(max-width:430px){.bar{gap:4px}.bar .brand{font-size:13px;line-height:1.05}.freshness{white-space:normal}#stamp{max-width:155px}.market .zone{white-space:nowrap}.intro #explain{max-width:95px}}
 .tip.sales>b{white-space:normal;max-width:220px}
 .item .yieldBadge{flex:none;color:#c3dfd4;background:#1b342d;border:1px solid #375549;padding:2px 5px;border-radius:5px;font:600 12px/1.1 Arial,sans-serif;white-space:nowrap}
+/* Fixed illustrations occupy only the space outside the 1180px content. */
+@media(min-width:1400px) and (min-height:460px){
+ body{--gutter:calc(50vw - 590px);--scene:var(--gutter);isolation:isolate}
+ body.alchemy{--treasure:url('../assets/alchemy-treasure.webp')}
+ body.leatherworking{--treasure:url('../assets/leatherworking-treasure.webp')}
+ body::before,body::after{
+  content:"";position:fixed;z-index:-1;pointer-events:none;
+  top:calc(50% + 35px);transform:translateY(-50%);
+  width:min(calc(50% - 590px),calc(66vh - 46px));height:min(calc(100vh - 70px),calc(var(--scene)*2.22));
+  background-repeat:no-repeat;background-size:cover;
+  opacity:.32;
+  mask-image:linear-gradient(to bottom,transparent,#000 12%,#000 85%,transparent),linear-gradient(var(--fade),#000 70%,transparent 100%);
+  mask-composite:intersect
+ }
+ body::before{left:0;--fade:to right;background-image:var(--treasure);background-position:60% 50%}
+ body::after{right:0;--fade:to left;background-image:url('../assets/goblin-merchant.webp');background-position:55% 23%}
+}
+@media(min-width:1490px){body::before,body::after{opacity:.54}}
+@media(min-width:1620px){body::before,body::after{opacity:.76}}
+@media(min-width:1780px){body::before,body::after{opacity:.96}}

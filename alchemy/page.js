@@ -53,11 +53,11 @@ function trendLabel(e,expandedView=false){
  const a=e.before,d=e.change
  const cost=deltaText(e.cost,a.cost),sale=deltaText(e.sale,a.sale)
  const points=d?Number(d.rank.toFixed(1)):null
- const change=d?(points>0?'+':'')+points.toFixed(1)+' pp':missing
+ const change=d?(points>0?'+':'')+points.toFixed(1)+'%':missing
  const interval=a.approximate?'≈24h (23h available)':period+'h'
  if(expandedView)return `<div class="changes"><small>Per unit · ${interval}</small><span>Craft cost <b class="${cost===missing?'':tint(a.cost-e.cost)}">${cost}</b></span><span>AH price <b class="${sale===missing?'':tint(e.sale-a.sale)}">${sale}</b></span><span>ROI change <b class="${tint(points)}">${change}</b></span></div>`
  if(!d)return missing
- const hint=[interval+' · Per unit','Previous ROI   '+d.previous.toFixed(1)+'%','Current ROI   '+d.current.toFixed(1)+'%','ROI change   '+change+' (percentage points)','Profit change   '+(d.delta>0?'+':'')+money(d.delta/e.r.qty,false),'Craft cost   '+cost,'AH price   '+sale,d.label].filter(Boolean).join('\n')
+ const hint=[interval+' · Per unit','Previous ROI   '+d.previous.toFixed(1)+'%','Current ROI   '+d.current.toFixed(1)+'%','ROI change   '+change.slice(0,-1)+' percentage points','Profit change   '+(d.delta>0?'+':'')+money(d.delta/e.r.qty,false),'Craft cost   '+cost,'AH price   '+sale,d.label].filter(Boolean).join('\n')
  return `<span class="profitTrend ${tint(points)}" tabindex="0" data-hint="${hint}">${a.approximate&&d.rank!=null?'≈ ':''}${change}</span>`
 }
 function riskLabel(e){
@@ -71,7 +71,7 @@ function headerHint(k){
   name:'Select an item for ingredients and price history.',
   cost:'Material cost per unit, rounded to the nearest copper. ≈ uses lowest asks until available stacks are checked.',
   sale:'Lowest buyout per unit.',
-  trend:'Change in return on investment (net profit divided by material cost), in percentage points. A dash means insufficient data. ≈ uses the nearest available hour.',
+  trend:'The % here shows the difference between current and previous ROI in percentage points. Hover over a value to compare both returns. A dash means insufficient data. ≈ uses the nearest available hour.',
   risk:'Low to Extreme. Hover over a rating for its reasons. Independent of Racket Score.',
   profit:'Net profit per unit after the '+state.fee+'% AH cut, assuming all units sell.',
   sell:'Estimated market turnover based on recent sales and competing listings. Faster sorts first.',
