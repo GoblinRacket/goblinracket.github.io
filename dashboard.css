@@ -1,0 +1,50 @@
+.realm{margin-left:auto;display:flex;align-items:center;gap:16px;font-size:13px}
+.realm select{max-width:212px;border-color:#8a7042}
+#age{font-size:12px;white-space:nowrap}
+.up{color:#74e5b6}.down{color:#ff927d}
+@media(min-width:901px){
+ .hero .wrap{height:clamp(270px,20vw,340px);padding-bottom:24px}
+ .hero{background-position:center 14%}
+ .hero .search{margin-top:21px;height:44px}
+ .heading{margin:23px 0 15px}
+ .open{min-height:76px;padding:12px 40px 12px 16px}
+ .open .pic{width:46px;height:46px}
+ .open strong{font-size:19px}.open small{margin-top:4px}
+ #grid{gap:11px}
+}
+.open svg{display:none}.fav{opacity:.85;right:10px;top:calc(50% - 15px)}
+.board,.stats{background:linear-gradient(115deg,#10251f,#071311);border:1px solid #806337;border-radius:10px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:-20px;position:relative;box-shadow:0 8px 22px #02070455;padding-block:14px}
+.stat{padding:5px 18px;display:flex;align-items:center;justify-content:space-between;gap:5px;text-align:left;white-space:nowrap}
+.stat+.stat{border-left:1px solid #655334}
+.stat small{font-size:11px;font-weight:bold;text-transform:uppercase;letter-spacing:1.2px;color:#d1dfd6;margin:0 0 7px}
+.stat:last-child small{color:var(--green)}
+.stat b{font:700 clamp(18px,1.7vw,24px) Georgia,serif;color:#ffdfa1}
+.stat span{font:bold 12px Arial;margin-left:4px}
+.stat svg{width:29%;height:auto;flex:0 1 29%}
+#inside>svg{width:100%;height:84px}
+.boards{display:grid;grid-template-columns:.96fr 1.04fr;gap:16px;margin-top:26px}
+.board{padding:15px 18px 8px;min-width:0}
+.board h2{display:flex;align-items:center;gap:10px;font-size:22px;border-bottom:1px solid #635533;padding:0 0 10px;letter-spacing:-.4px;color:var(--gold)}
+.board h2 svg{width:21px;height:21px}
+#spans{margin-left:auto;display:flex;gap:3px}
+#spans button{font:13px Arial;color:#c8d4ce;padding:6px 9px;border-radius:5px}
+#spans button[aria-pressed=true]{background:#183c30;box-shadow:inset 0 0 0 1px #449b7d;color:#85ebbc}
+#movers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.board h3{font:bold 12px Arial;margin:12px 0 5px;letter-spacing:1.6px;text-transform:uppercase}
+.hit,.move{display:grid;align-items:center;gap:10px;font-size:14px;border-bottom:1px solid #273a31;min-height:52px}
+.hit{grid-template-columns:34px 1fr auto 40px}
+.hit span:first-of-type{font:bold 16px Georgia;color:#f7d69c}
+.hit small{font:11px Arial;margin-top:3px}
+.hit b{text-align:center;color:#7befbf;background:#113a2e;padding:4px;border-radius:5px}
+.hit i{font-style:normal}.g{color:var(--gold)}.s{color:#b8c7cb}.c{color:#e39c68}
+.move{grid-template-columns:26px minmax(0,1fr) auto;min-height:45px;font-size:13px;gap:7px}
+.move span:first-of-type{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.move span:last-child{font-weight:bold}
+.move:last-child,.hit:last-child{border:0}
+.move:hover,.hit:hover{background:#1b352b}
+.board img{width:100%;aspect-ratio:1;border:1px solid #886b40;border-radius:5px}
+@media(max-width:1080px){.stat{padding:4px 12px}.stat svg{display:none}.stat small{letter-spacing:.6px}.realm{gap:8px}.bar{gap:18px}.boards{grid-template-columns:1fr 1.2fr}.board h2{font-size:19px}}
+@media(max-width:900px){.boards{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr;margin-top:0;padding:0}.stat{padding:10px 13px}.stat:nth-child(3){border-left:none}.stat:nth-child(n+3){border-top:1px solid #4a4835}.stat svg{display:block}.realm{display:grid;gap:4px;text-align:right}.realm select{padding:5px}.bar{gap:10px}}
+@media(max-width:650px){.stat svg{display:none}.stat small{font-size:10px}.stat b{font-size:17px}.stat span{font-size:11px;margin-left:1px}.stats{margin-top:10px}.realm select{font-size:11px;max-width:138px}#age{font-size:10px}.brand{font-size:14px;gap:4px}.bar{gap:3px}.fav{top:5px;right:4px}.board{padding:12px}.board h2{font-size:17px;gap:6px}.board h2 svg{width:16px}.boards{gap:12px}.hit{font-size:12px;gap:7px}.hit span:first-of-type{font-size:14px}.move{font-size:12px}#spans button{font-size:11px;padding:6px}.stat{white-space:normal}}
+@media(max-width:540px){#movers{grid-template-columns:1fr;gap:0}.move{min-height:39px;font-size:14px}.bar{height:auto;padding-block:9px}.realm{margin-left:0}.brand{white-space:normal}.realm select{width:124px}.stat{padding:10px}.stat span{display:block;margin-top:3px}.stat small{letter-spacing:.2px}.board h2{flex-wrap:wrap}}

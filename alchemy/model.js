@@ -1,3 +1,54 @@
+function createMarketModel(catalog){
+if(catalog.useComponents){
+const intermediates=new Map(catalog.recipes.filter(r=>!r.cd&&!r.bop&&!r.extra&&(catalog.prof==='Leatherworking'||!r.spec)).map(r=>[r.item,r]))
+
+catalog.pending??=new Set()
+catalog.icon='trade_'+catalog.prof.toLowerCase()+'.jpg'
+function component(id){
+ const recipe=intermediates.get(id)
+ return recipe&&!catalog.pending.has(recipe.id)?recipe:null
+}
+// Compare complete purchases against whole crafts at every level.
+// Surplus is kept and has no sale credit. Cooldown and specialized subcrafts are excluded.
+function chooseMaterial(id,n,buy){
+ const purchase=buy(id,n),r=component(id)
+ if(!r)return purchase
+ const runs=Math.ceil(n/r.qty)
+ const parts=r.r.map(([sub,q])=>chooseMaterial(sub,q*runs,buy))
+ const make=parts.every(p=>p.total!=null)?parts.reduce((s,p)=>s+p.total,0):null
+ const use=make!=null&&(purchase.total==null||make<purchase.total)
+ const selected=use?{id,n,total:make,method:'Craft',estimate:parts.some(p=>p.estimate)}:purchase
+ return {...selected,plan:{parts,use,runs,make,purchase,extra:runs*r.qty-n,station:r.station}}
+}
+catalog.price=(id,n,market,books)=>chooseMaterial(id,n,(i,q)=>quote(i,q,market,books))
+// Historical prices have no order books, so compare historic unit asks and
+// vendor prices using the same recipe yields and full-batch rounding.
+function historicalMaterial(id,n,price){
+ const ask=price(id)
+ let best=n*Math.min(ask>0?ask:Infinity,catalog.vendor[id]??Infinity)
+ const r=component(id)
+ if(r){
+  const runs=Math.ceil(n/r.qty)
+  let sum=0
+  for(const [sub,count] of r.r){
+   sum+=historicalMaterial(sub,runs*count,price)
+   if(sum>=best)break
+  }
+  best=Math.min(best,sum)
+ }
+ return best
+}
+catalog.pastCost=(r,price)=>{
+ let sum=0
+ for(const [id,n] of r.r)sum+=historicalMaterial(id,n,price)
+ return Number.isFinite(sum)?sum:null
+}
+catalog.dependencies=r=>{
+ const ids=new Set(r.r.map(([id])=>id))
+ for(const id of ids)for(const [sub] of component(id)?.r||[])ids.add(sub)
+ return [...ids]
+}
+}
 // Prices in copper. Compare complete, order-independent material lists and output.
 const signature=r=>JSON.stringify([r.item,r.qty,r.r.map(x=>x.slice()).sort((a,b)=>a[0]-b[0])])
 function audit(data){
@@ -142,7 +193,7 @@ function scoreFor(profit,roi,p,speed,momentum,plan){
 }
 const riskNames=['Low','Medium','High','Extreme']
 function marketRisk(p,cost,prior,profit,gross){
- if(!p.ask||!Number.isFinite(p.trend)||!p.listings||p.sold==null||cost==null||!prior)return null
+ if(!p.ask||!Number.isFinite(p.trend)||!p.listings||p.sold==null||(!catalog.gathering&&(cost==null||!prior)))return null
  let points=0
  const reasons=[]
  function flag(n,msg){points+=n;reasons.push(msg)}
@@ -154,7 +205,7 @@ function marketRisk(p,cost,prior,profit,gross){
  if(!p.sold)flag(4,'No estimated sales in 24h')
  else if(p.lastSoldP>0&&p.ask>p.lastSoldP*1.25)flag(2,'Current ask '+Math.round(100*(p.ask/p.lastSoldP-1))+'% above last inferred sale')
  else if(!p.recent)flag(1,'No estimated sales in 3h')
- if(cost>prior*1.2)flag(1,'Craft cost up '+Math.round(100*(cost/prior-1))+'% in 3h')
+ if(!catalog.gathering&&cost>prior*1.2)flag(1,'Craft cost up '+Math.round(100*(cost/prior-1))+'% in 3h')
  const changes=(p.asks||[]).filter((v,i,a)=>i&&v>0&&a[i-1]>0&&Math.abs(v/a[i-1]-1)>.15)
  if(changes.length>=4)flag(1,'Repeated hourly price swings over 15%')
  let level=points>=9?3:points>=4?2:points>=2?1:0
@@ -294,3 +345,7 @@ function compute(r,market,books,cut,blocked=false,batch=1,period=3,budget=Infini
  const score=scoreFor(profit,roi,p,speed,fixed?.rank,plan)
  return {before,change,trend:change?.rank??null,riskInfo,risk:riskInfo?.level??null,r,id:r.id,name:r.name,p,parts,cost,sale,gross,fee,profit,roi,speed,sell:speed?.hours??null,score:score.value,why:score,sold:p.sold??null,estimate:parts.some(a=>a.estimate),blocked}
 }
+
+return {audit,parseMarket,quote,turnover,comparison,profitTrend,scoreBatch,scoreFor,marketRisk,forecastDemand,supplySignals,batchTarget,suggested,materialOrder,craftPlan,compute,cooldowns,speedBands,riskNames,minBatchProfit,signature}
+}
+const {audit,parseMarket,quote,turnover,comparison,profitTrend,scoreBatch,scoreFor,marketRisk,forecastDemand,supplySignals,batchTarget,suggested,materialOrder,craftPlan,compute,cooldowns,speedBands,riskNames,minBatchProfit,signature}=createMarketModel(catalog)

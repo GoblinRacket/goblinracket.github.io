@@ -2,6 +2,7 @@ function tradeRows(key){
  const book=tradeBooks[key]
  return book.recipes.map(r=>[r.name,Object.fromEntries(r.r.map(([i,n])=>[book.names[i],n]))])
 }
+const summaries=new Map()
 const jobs=[
  ['Alchemy','trade_alchemy','Potions, flasks & elixirs','Crafting',catalog.recipes.map(r=>[r.name,Object.fromEntries(r.r.map(([i,n])=>[catalog.names[i],n]))])],
  ['Blacksmithing','trade_blacksmithing','Weapons, armor & tools','Crafting',tradeRows('blacksmithing')],
@@ -9,7 +10,7 @@ const jobs=[
  ['Engineering','trade_engineering','Gadgets, bombs & ammo','Crafting',tradeRows('engineering')],
  ['Leatherworking','trade_leatherworking','Leather, mail & kits','Crafting',leatherCatalog.recipes.map(r=>[r.name,Object.fromEntries(r.r.map(([i,n])=>[leatherCatalog.names[i],n]))])],
  ['Tailoring','trade_tailoring','Cloth armor, bags & bolts','Crafting',tradeRows('tailoring')],
- ['Herbalism','trade_herbalism','Herbs & flowers','Gathering',[['Incense Candle',{Peacebloom:1,Silverleaf:1}]]],
+ ['Herbalism','trade_herbalism',herbItems.length+' items · Herbs, seeds & drops','Gathering',herbItems.map(h=>[h.name,{}])],
  ['Mining','trade_mining','Ore, bars & stone','Gathering',[['Lodestone',{'Rough Stone':1,'Copper Bar':1}]]],
  ['Skinning','inv_misc_pelt_wolf_01','Leather, hides & scales','Gathering',[['Camp Chair',{'Light Leather':3,'Simple Wood':2}]]],
  ['Cooking','inv_misc_food_15','Meals, buffs & campfires','Secondary',[['Basic Campfire Kit',{'Simple Wood':1}]]],
@@ -41,9 +42,9 @@ function render(){
   if(!hit&&!(j[0]+' '+j[2]).toLowerCase().includes(query()))continue
   const card=document.createElement('article')
   card.className='card'
-  card.innerHTML='<button class="open">'+pic(j)+'<span><strong>'+j[0]+'</strong><small>'+(query()&&hit?hit[0]:j[2])+'</small></span>'+icon('arrow')+'</button>'+favorite(j)
+  card.innerHTML='<button class="open">'+pic(j)+'<span><strong>'+j[0]+'</strong><small>'+(query()&&hit?hit[0]:summaries.get(j[0])||j[2])+'</small></span>'+icon('arrow')+'</button>'+favorite(j)
   card.querySelector('.fav').onclick=()=>toggle(j)
-  card.querySelector('.open').onclick=()=>{if(j[0]==="Alchemy"||j[0]==="Leatherworking"||tradeBooks[j[0].toLowerCase()])location.href=j[0].toLowerCase()+"/"+(query()&&hit?"?q="+encodeURIComponent(query()):"");else calculate(j,hit||j[4][0])}
+  card.querySelector('.open').onclick=()=>{if(j[0]==="Herbalism"||j[0]==="Alchemy"||j[0]==="Leatherworking"||tradeBooks[j[0].toLowerCase()])location.href=j[0].toLowerCase()+"/"+(query()&&hit?"?q="+encodeURIComponent(query()):"");else calculate(j,hit||j[4][0])}
   grid.append(card)
  }
  $('#empty').hidden=!!grid.children.length
@@ -84,7 +85,7 @@ function calculate(j,recipe){
  entries.map(([name,n])=>number((j?n+' × ':'')+name)).join('')+number('Sale price')+
  '<small>'+house.label+' · '+house.fee+'% AH fee</small><output aria-live="polite">Enter prices to estimate profit.</output><small>Manual prices · One craft · Assumes a sale, excluding deposits.</small>'+
  (j?'<p><a href="https://foreverwow.app/en/professions/'+j[0].toLowerCase().replace(' ','-')+'/" target="_blank" rel="noopener">Open '+j[0]+' guide ↗</a></p>':''))
- if(j)$('select').onchange=e=>calculate(j,j[4][e.target.selectedIndex])
+ if(j)inside.querySelector('select').onchange=e=>calculate(j,j[4][e.target.selectedIndex])
  inside.oninput=()=>{
   const inputs=Array.from(inside.querySelectorAll('input'))
   const out=$('output')
@@ -96,6 +97,6 @@ function calculate(j,recipe){
   out.innerHTML='Craft cost &nbsp; '+money(cost)+'<br>Net profit &nbsp; '+money(profit)+(cost?'<br>ROI &nbsp; '+(profit*100/cost).toFixed(1)+'%':'')
  }
 }
-$('#calculator').onclick=()=>calculate()
-$('#about').onclick=()=>show('<h2>Data & credits</h2><p>Hourly market estimates cover Alchemy, Leatherworking, Tailoring, Blacksmithing and Engineering. Other professions use manual starter calculators.</p><p>Profession references and camp recipes from <a href="https://foreverwow.app/en/professions/">Forever Campfire</a>. Market data from <a href="https://auctionhouse.tk.gg/data/">Auction House</a> and Blizzard hotfixes. Check quantities in game after patches.</p><p>World of Warcraft and profession icons belong to Blizzard Entertainment. Icons sourced via <a href="https://www.wowhead.com/">Wowhead</a>. Goblin Racket is an independent fan project.</p><a href="assets/OFL.txt">Cinzel font license</a>')
+
+$('#about').onclick=()=>show('<h2>Data & credits</h2><p>Hourly market estimates cover Alchemy, Leatherworking, Tailoring, Blacksmithing, Engineering and Herbalism. Other professions use manual starter calculators.</p><p>Profession references and camp recipes from <a href="https://foreverwow.app/en/professions/">Forever Campfire</a>. Market data from <a href="https://auctionhouse.tk.gg/data/">Auction House</a> and Blizzard hotfixes. Check quantities in game after patches.</p><p>World of Warcraft and profession icons belong to Blizzard Entertainment. Icons sourced via <a href="https://www.wowhead.com/">Wowhead</a>. Goblin Racket is an independent fan project.</p><a href="assets/OFL.txt">Cinzel font license</a>')
 render()

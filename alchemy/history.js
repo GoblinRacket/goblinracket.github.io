@@ -15,7 +15,7 @@ function samples(e,view=range){
   let selected=h
   while(selected>h-step+1 && !out?.get(selected)?.ask)selected--
   const p=out?.get(selected)?.ask?out.get(selected):null
-  let cost=e.blocked||!p?null:0
+  let cost=catalog.gathering||e.blocked||!p?null:0
   if(catalog.pastCost){
    if(cost!=null)cost=catalog.pastCost(e.r,id=>{
     const q=histories.get(id)?.get(selected)
@@ -43,7 +43,7 @@ function activity(e,wide){
  return `<div class="chartHead"><h3>${wide?e.name:'Market Activity'}</h3><div class="periods">${Object.keys(windows).map(k=>`<button data-range="${k}" aria-pressed="${k===range}">${k}</button>`).join('')}</div>${wide?'':'<button id="expand" aria-label="Expand chart" title="Expand chart"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3H8 M12 3H17V8 M17 12V17H12 M8 17H3V12"/></svg></button>'}</div>
  <div class="metrics"><span>Listed <b>${num(e.p.listed)}</b></span><span>Est. sold 3h <b>${num(e.p.recent)}</b></span><span>Est. sold 24h <b>${num(e.sold)}</b></span><span>Racket Score ${scoreBadge(e)}</span></div>
  <div class="plot" tabindex="0" aria-label="Price history. Left and right select a snapshot. Down shows sales. Up shows prices."></div>
- <div class="legend"><span>● Lowest buyout</span><span title="Estimated per unit from historical lowest asks and vendor prices">◆ Est. craft cost</span><span>▥ Est. sales</span><small>${zonePicker()} · <span>${windows[range][1]}h</span></small></div><div class="extremes"></div>`
+ <div class="legend"><span>● Lowest buyout</span>${catalog.gathering?'':'<span title="Estimated per unit from historical lowest asks and vendor prices">◆ Est. craft cost</span>'}<span>▥ Est. sales</span><small>${zonePicker()} · <span>${windows[range][1]}h</span></small></div><div class="extremes"></div>`
 }
 const gold='#ffce58',mint='#68e5b0'
 const zones=[['auto','Automatic (local)'],['America/New_York','Eastern'],['America/Chicago','Central'],['America/Denver','Mountain'],['America/Los_Angeles','Pacific'],['UTC','UTC']]
@@ -149,8 +149,8 @@ function draw(el){
   mark.innerHTML=`<path stroke="#d9ddcf" stroke-dasharray="3 3" d="M${X} 0V${V}"/>`+['ask','cost'].map(k=>d[k]==null?'':dot(k,index,5)).join('')
   tip.innerHTML=`<b>${dateLabel(d.t,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})}</b>
    <span>Buyout</span><span>${money(d.ask)}</span>
-   <span>Est. cost${r.qty>1?' / unit':''}</span><span>${money(d.cost)}</span>
-   <span>Net${r.qty>1?' / unit':' profit'}</span>${signed(d.profit)}`
+   ${catalog.gathering?'':`<span>Est. cost${r.qty>1?' / unit':''}</span><span>${money(d.cost)}</span>
+   <span>Net${r.qty>1?' / unit':' profit'}</span>${signed(d.profit)}`}`
   }
   tip.hidden=false
   tip.style.left=Math.max(0,Math.min(W-tip.offsetWidth,X>W/2?X-tip.offsetWidth-10:X+10))+'px'

@@ -1,0 +1,42 @@
+const catalog={prof:'Herbalism',gathering:true,icon:'trade_herbalism.jpg',cooldowns:[],vendor:{},
+ recipes:herbItems.map(h=>({...h,item:h.id,qty:1,r:[]})),
+ names:Object.fromEntries([...Object.values(herbUses).flat().map(x=>[x[2],x[3]]),...herbItems.map(h=>[h.id,h.name])]),
+ icons:Object.fromEntries(herbItems.map(h=>[h.id,h.icon])),
+ sources:'<h2>Gathering sources</h2><p>Node skills and example zones from <a href="https://sktools.gg/forever/professions/herbalism">SKTools</a> and <a href="https://www.wowhead.com/forever/guide/professions/herbalism/overview-leveling">Wowhead Forever</a>. Bonus drops and seeds show example sources and the skill for the first listed source. Drops are not guaranteed.</p><p>Related recipes cover the five supported crafting professions, ordered by estimated sales of the finished item in 24h. Cancellations can affect sales estimates.</p>'}
+const herbFactors=[
+ [1,'Sales volume',25,'24h estimated sales on a log scale up to 50,000 units.'],
+ [0,'Price per unit',20,'Lowest buyout on a log scale up to 100g.'],
+ [2,'Sell speed',20,'Fast earns 20, Medium 12, Slow 5 and Very Slow 0.'],
+ [3,'Price momentum (3h)',20,'Full points for a 50% rise over three hours.'],
+ [4,'Demand acceleration',15,'Compares the last 3h to the preceding 21h. Triple the hourly pace with at least 30 recent and 7 earlier sales earns full points.']]
+function herbRow(r){
+ const p=state.prices.get(r.id)||{},sale=p.ask>0?p.ask:null,old=p.previous?.[period]
+ const speed=turnover(p,1),riskInfo=marketRisk(p),trend=old>0&&sale?(sale/old-1)*100:null
+ let score=null,parts=null,raw=null
+ if(speed&&Number.isFinite(p.trend)){
+  const earlier=p.sold-p.recent
+  const acceleration=earlier>=7&&p.recent>=10?Math.min(1,Math.max(0,(7*p.recent/earlier-1)/2))*Math.min(1,p.recent/30):0
+  const log=(n,max)=>Math.min(1,Math.log1p(n)/Math.log1p(max))
+  parts=[20*log(sale/100,10000),25*log(p.sold,50000),[20,12,5,0][speed.band],Math.min(20,Math.max(0,p.trend*.4)),15*acceleration].map(Math.round)
+  raw=parts.reduce((s,v)=>s+v,0)
+  score=p.sold?raw:Math.min(10,raw)
+ }
+ return {id:r.id,name:r.name,r,sale,trend,speed,sell:speed?.hours??null,p,sold:p.sold??null,score,why:{parts,raw},riskInfo,risk:riskInfo?.level??null}
+}
+function herbTrend(e){
+ if(e.trend==null)return missing
+ const approx=period===24&&e.p.windowStart
+ return '<b class="'+tint(e.trend)+'" title="'+(approx?'From the first available price in 24h':'Change over '+period+'h')+'">'+(approx?'≈ ':'')+(e.trend>0?'+':'')+e.trend.toFixed(1)+'%</b>'
+}
+function herbDetails(e){
+ const r=e.r,uses=herbUses[e.id],sold=x=>state.prices.get(x[2])?.sold??-1
+ const links=[...uses].sort((a,b)=>sold(b)-sold(a)).map(([key,id,item,name,icon,n])=>
+  `<a class="use" href="../${key}/?recipe=${id}"><img alt="" loading="lazy" src="${icon?'https://render.worldofwarcraft.com/forever-us/icons/56/'+icon:fallbackIcon}"><span>${name}</span><small>×${n}</small></a>`)
+ return `<div class="details"><section class="gather"><h3>${r.name}</h3>
+ <p>Skill ${r.skill} · ${r.source}</p>
+ <h4>Gathering zones</h4><div class="regions">${r.zones.map(z=>'<span>'+z+'</span>').join('')}</div>
+ ${links.length?'<h4>Used in <small>Per craft</small></h4>'+links.slice(0,3).join(''):''}
+ ${links.length>3?'<details class="route" data-part="'+r.id+'"><summary>View all '+links.length+' recipes</summary>'+links.slice(3).join('')+'</details>':''}
+ <a class="wowhead" target="_blank" rel="noopener" href="https://www.wowhead.com/forever/item=${r.item}">View Item ↗ <img src="../assets/wowhead.png" alt="on Wowhead" width="18" height="18"></a></section>
+ <section class="activity">${activity(e,false)}</section></div>`
+}

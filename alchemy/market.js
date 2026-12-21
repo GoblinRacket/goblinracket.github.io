@@ -48,7 +48,7 @@ async function update(version){
   save(snapshotKey,{data,at:Date.now()})
   state.message=''
  }catch{
-  if(gen===generation)state.message=state.time?'Market unavailable. Showing saved prices.':'No market snapshot available. Recipes are still searchable.'
+  if(gen===generation)state.message=state.time?'Market unavailable. Showing saved prices.':'No market snapshot available. Search is still available.'
  }finally{
   if(gen===generation){
    state.loading=false

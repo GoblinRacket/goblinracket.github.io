@@ -2,8 +2,8 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Goblin Racket • WoW Forever Professions</title>
-<meta name="description" content="Explore all 12 WoW Forever professions and estimate crafting profit from your own auction house prices.">
-<link rel="icon" href="assets/logo.webp"><link rel="stylesheet" href="style.css?v=aede4e3f41"><script defer src="houses.js?v=74f65b4152"></script><script src="alchemy/catalog.js?v=9989517971" defer></script><script src="leatherworking/catalog.js?v=1b5c11cf86" defer></script><script defer src="tailoring/catalog.js?v=a2e6645573"></script><script defer src="blacksmithing/catalog.js?v=3d6e051707"></script><script defer src="engineering/catalog.js?v=366a175e01"></script><script src="app.js?v=d425874f26" defer></script><script defer src="release.js?v=6d1ddd6df5"></script></head>
+<meta name="description" content="Compare WoW Forever auction prices, market trends, crafting profits and Herbalism gathering locations on your realm.">
+<link rel="icon" href="assets/logo.webp"><link rel="stylesheet" href="style.css?v=aede4e3f41"><script defer src="houses.js?v=74f65b4152"></script><script src="alchemy/catalog.js?v=9989517971" defer></script><script src="leatherworking/catalog.js?v=1b5c11cf86" defer></script><script defer src="tailoring/catalog.js?v=a2e6645573"></script><script defer src="blacksmithing/catalog.js?v=3d6e051707"></script><script defer src="engineering/catalog.js?v=366a175e01"></script><link rel="stylesheet" href="dashboard.css?v=9384d82acb"><script defer src="herbalism/items.js?v=ced1e7b270"></script><script defer src="alchemy/model.js?v=f3e22b69d0"></script><script defer src="basket.js?v=859521311b"></script><script src="app.js?v=ade28186c7" defer></script><script defer src="release.js?v=34bddd47b4"></script><script defer src="dashboard.js?v=a4c5c63817"></script></head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none">
 <symbol id="star" viewBox="0 0 24 24"><path d="m12 2 3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5 1.2-7-5-5 7-1Z"/></symbol>
@@ -13,7 +13,7 @@
 <header><div class="wrap bar">
 <a class="brand" href="./"><img src="assets/logo.webp" alt="">Goblin Racket</a>
 <nav><a href="#professions">Professions</a><button id="saved"><svg><use href="#star"/></svg>Favorites</button></nav>
-<button id="calculator"><svg><use href="#calc"/></svg>Profit calculator</button>
+<div class="realm"><select id="realm" aria-label="Auction house"></select><span id="age" role="status">Loading market…</span></div>
 </div></header>
 <main>
 <section class="hero"><div class="wrap">
@@ -23,9 +23,14 @@
 <div class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
 <input id="search" type="text" role="searchbox" inputmode="search" enterkeyhint="search" spellcheck="false" aria-label="Search professions, recipes or materials" placeholder="Search professions, recipes or materials…" autocomplete="off"><button type="button" class="clearSearch" aria-label="Clear search" title="Clear search"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5L15 15M15 5L5 15"/></svg></button></div>
 </div></section>
+<section class="wrap stats" aria-label="Market overview" id="stats"></section>
 <section id="professions" class="wrap">
 <div class="heading"><h2>Professions</h2><div class="rule"></div><div id="filters"></div></div>
 <div id="grid"></div><div id="empty" hidden><p></p><button>Show all professions</button></div>
+</section>
+<section class="wrap boards">
+<div class="board"><h2><svg viewBox="0 0 24 24"><path d="M7 3h10v6a5 5 0 0 1-10 0z M7 5H2q0 7 6 7 M17 5h5q0 7-6 7 M12 14v6 M7 21h10"/></svg>Top Rackets</h2><div id="topRows">Loading opportunities…</div></div>
+<div class="board"><h2><svg viewBox="0 0 24 24"><path stroke-width="4" d="M4 20V13M12 20V4M20 20V9"/></svg>Market Movers<span id="spans"><button>3H</button><button>12H</button><button aria-pressed="true">24H</button></span></h2><div id="movers">Loading price changes…</div></div>
 </section></main>
 <footer class="wrap"><span>Goblin Racket &nbsp; · &nbsp; Independent WoW Forever fan site</span><button id="about">Data &amp; credits</button></footer>
 <dialog><button id="close" aria-label="Close">×</button><div id="inside"></div></dialog>

@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id)
-const columns=[['name','Item'],['cost','Craft cost'],['sale','AH price'],['profit','Profit'],['trend','Profit Trend'],['sell','Sell Speed'],['sold','Est. sold 24h'],['score','Racket Score'],['risk','Risk']]
+const columns=catalog.gathering?[['name','Item'],['sale','AH price'],['trend','Price Trend'],['sell','Sell Speed'],['sold','Est. sold 24h'],['score','Racket Score'],['risk','Risk']]:[['name','Item'],['cost','Craft cost'],['sale','AH price'],['profit','Profit'],['trend','Profit Trend'],['sell','Sell Speed'],['sold','Est. sold 24h'],['score','Racket Score'],['risk','Risk']]
 const fallbackIcon='../assets/'+(catalog.icon||'trade_alchemy.jpg')
 const stars=new Set(saved(storagePrefix+'stars',[]))
 let order=[['score',-1]],expanded=null,batch=1,historyToken=0
@@ -15,7 +15,7 @@ function money(n,colored=true){
 function tint(v){return v==null?'':v>0?'up':v<0?'down':''}
 function toggle(id){return $(id).getAttribute('aria-pressed')==='true'}
 function num(v){return v==null?missing:fmt(v)}
-function star(id){return '<button class="star" data-star="'+id+'" aria-label="Favorite recipe" aria-pressed="'+stars.has(id)+'">'+(stars.has(id)?'★':'☆')+'</button>'}
+function star(id){return '<button class="star" data-star="'+id+'" aria-label="Favorite item" aria-pressed="'+stars.has(id)+'">'+(stars.has(id)?'★':'☆')+'</button>'}
 function stamp(){
  const el=$('stamp'),now=Date.now(),age=Math.max(0,now-state.time)
  const mins=Math.floor(age/60000)
@@ -30,6 +30,7 @@ function goldBudget(){
  return $('budget').value===''?Infinity:Math.round(+$('budget').value*10000)
 }
 function computeRow(r,n=1){
+ if(catalog.gathering)return herbRow(r)
  return compute(r,state.prices,state.books,state.fee,state.check?.pending.includes(r.id),n,period,goldBudget())
 }
 function scoreBadge(e){
@@ -71,10 +72,10 @@ function riskLabel(e){
 }
 function headerHint(k){
  return {
-  name:'Select an item for ingredients and price history.',
+  name:catalog.gathering?'Select an item for gathering zones, uses and price history.':'Select an item for ingredients and price history.',
   cost:'Material cost per unit, rounded to the nearest copper. ≈ uses lowest asks until available stacks are checked.',
   sale:'Lowest buyout per unit.',
-  trend:'Net profit change divided by the larger of previous craft cost and absolute previous profit. Hover to compare amounts. A dash means insufficient data. ≈ uses the nearest available hour.',
+  trend:catalog.gathering?'Buyout change over the selected period. ≈ uses the earliest available price within 24 hours.':'Net profit change divided by the larger of previous craft cost and absolute previous profit. Hover to compare amounts. A dash means insufficient data. ≈ uses the nearest available hour.',
   risk:'Low to Extreme. Hover over a rating for its reasons. Independent of Racket Score.',
   profit:'Net profit per unit after the '+state.fee+'% AH cut, assuming all units sell.',
   sell:'Estimated market turnover based on recent sales and competing listings. Faster sorts first.',
@@ -94,13 +95,13 @@ function row(e){
  const im=catalog.icons[e.r.item]
  const yieldBadge=(e.r.max||e.r.qty>1)?`<span class="yieldBadge" title="Makes ${yieldText(e.r)} per craft · Table prices per unit${e.r.max?' at minimum yield':''}">×${yieldText(e.r)}</span>`:''
  const icon=im?'https://render.worldofwarcraft.com/forever-us/icons/56/'+im:fallbackIcon
- const values=[
- '<div class="cell">'+star(e.id)+'<button class="item" aria-expanded="'+(expanded===e.id)+'"><img alt="" loading="lazy" src="'+icon+'">'+e.name+yieldBadge+'</button></div>',
+ const first='<div class="cell">'+star(e.id)+'<button class="item" aria-expanded="'+(expanded===e.id)+'"><img alt="" loading="lazy" src="'+icon+'">'+e.name+yieldBadge+'</button></div>'
+ const values=catalog.gathering?[first,money(e.sale),herbTrend(e),speedLabel(e),num(e.sold),scoreBadge(e),riskLabel(e)]:[first,
  e.blocked?'Review':(e.estimate&&e.cost!=null?'≈ ':'')+money(tableValue(e,"cost")), 
  e.r.bop?`<span class="bound">${e.r.reload?'Reload':'Soulbound'}</span>`:money(e.sale),signed(tableValue(e,"profit")),trendLabel(e),e.r.bop?missing:speedLabel(e),num(e.sold),
  scoreBadge(e),riskLabel(e)]
  return '<tr class="recipe '+(expanded===e.id?'selected':'')+'" data-id="'+e.id+'">'+values.map((v,i)=>'<td data-label="'+columns[i][1]+'">'+v+'</td>').join('')+'</tr>'+
- (expanded===e.id?'<tr><td colspan="9" class="detail" id="detail">'+details(e)+'</td></tr>':'')
+ (expanded===e.id?'<tr><td colspan="'+columns.length+'"  class="detail" id="detail">'+details(e)+'</td></tr>':'')
 }
 function recommendation(e){
  if(e.r.bop)return ''
@@ -127,6 +128,7 @@ function recommendation(e){
  <div class="recTotals"><span>Investment ${money(plan.cost)}</span><span>Potential profit ${signed(plan.profit)}</span></div></div>`
 }
 function details(e){
+ if(catalog.gathering)return herbDetails(e)
  const r=e.r,x=computeRow(r,batch),p=e.p
  return `<div class="details"><section class="craft"><h3>${r.name}</h3>
  <p>${r.cat} · Skill ${r.skill||'unknown'} · ${r.reload?'Reloads an empty mortar':'Makes '+yieldText(r)}${r.max?' · Priced at minimum yield':''}${r.spec?' · '+r.spec:''}${r.station?' · '+r.station:''}${r.tools?' · '+r.tools:''}${cooldowns.has(r.id)?' · Cooldown':''}</p>
@@ -148,12 +150,13 @@ function refresh(){
  if(expanded&&lastTime!==state.time)inspect(catalog.recipes.find(r=>r.id===expanded))
  lastTime=state.time
  const text=$('find').value.trim().toLowerCase(),category=$('category').value
- columns[4][1]='Profit Trend ('+period+'h)'
+ if(catalog.gathering)columns[2][1]='Price Trend ('+period+'h)'
+ else columns[4][1]='Profit Trend ('+period+'h)'
  const maxRisk=$('riskFilter').value
  const spec=$('spec')?.value
  const list=catalog.recipes.filter(r=>(!$('tradeable')?.checked||!r.bop)&&(!spec||(r.spec||'General')===spec)&&(!$('cooldowns').checked||!cooldowns.has(r.id))&&(!category||category===r.cat)&&(!toggle('stars')||stars.has(r.id))&&
  (!$('skill').value||(r.skill&&r.skill<=+$('skill').value))&&
- (!text||r.name.toLowerCase().includes(text)||r.r.some(([i])=>catalog.names[i].toLowerCase().includes(text))))
+ (!text||(catalog.gathering&&[r.source,...r.zones].some(z=>z.toLowerCase().includes(text)))||r.name.toLowerCase().includes(text)||r.r.some(([i])=>catalog.names[i].toLowerCase().includes(text))))
  .map(r=>computeRow(r)).filter(e=>(maxRisk===''||e.risk!=null&&e.risk<=+maxRisk)&&(!toggle('profit')||e.profit>0)&&(!$('budget').value||(e.cost!=null&&e.cost<=Math.round(+$('budget').value*10000))))
  list.sort((a,b)=>{
   for(const [key,dir] of order){
@@ -169,7 +172,7 @@ function refresh(){
   const idx=order.findIndex(o=>o[0]===k)
   return '<th class="'+(idx>=0?'active':'')+'"><button data-hint="'+headerHint(k)+'" data-key="'+k+'">'+name+(idx<0?'':(order[idx][1]===1?' ↑':' ↓')+(order.length>1?idx+1:''))+'</button></th>'
  }).join('')
- $('count').textContent=list.length+' of '+catalog.recipes.length+' recipes · '+list.filter(e=>e.profit>0).length+' profitable'
+ $('count').textContent=list.length+' of '+catalog.recipes.length+(catalog.gathering?' items':' recipes · '+list.filter(e=>e.profit>0).length+' profitable')
  document.querySelectorAll('[data-hours]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.hours===period))
  const msg=[state.message,state.time&&Date.now()-state.time>2*hour?'Stale data · Prices and scores are over 2 hours old. Verify in game.':'',state.auditError?'Using reviewed recipes. Feed check unavailable.':'',state.check?.pending.length?state.check.pending.length+' recipe changes awaiting review.':'',state.check?.added?state.check.added+' new recipes awaiting review.':''].filter(Boolean)
  $('warn').hidden=!msg.length;$('warn').textContent=msg.join(' ')
@@ -216,7 +219,7 @@ $('body').onclick=e=>{
  if(r){
   tr.classList.add('selected')
   tr.querySelector('.item').setAttribute('aria-expanded','true')
-  tr.insertAdjacentHTML('afterend','<tr><td colspan="9" class="detail" id="detail">'+details(computeRow(r))+'</td></tr>')
+  tr.insertAdjacentHTML('afterend','<tr><td colspan="'+columns.length+'"  class="detail" id="detail">'+details(computeRow(r))+'</td></tr>')
   $('detail').scrollIntoView({block:'nearest'})
  }
  syncCharts()
@@ -288,7 +291,7 @@ function explainScore(id){
  const batchInfo=!e?'Estimated net for the next 3 hours at buyout. Cooldowns count once. The 1g minimum applies to recommendations only.':
   plan?.count?(plan.cooldown?'One cooldown craft':(plan.estimated?'Snapshot estimate, ':'')+plan.count+' craft'+(plan.count===1?'':'s'))+' · '+money(plan.profit,false)+' net if all sell at current buyout.':
   'No profitable batch projected from available demand, supply and budget.'
- const rows=[
+ const rows=catalog.gathering?herbFactors:[
   [5,'Estimated batch profit',30,batchInfo+' Log scale up to 50g. Estimates refine as market history and material prices load.'],
   [4,'Profit momentum (3h)',20,'Each 5% of positive 3h Profit Trend earns one point, rounded to the nearest point.'],
   [2,'Sell speed',15,'Fast earns 15, Medium 9, Slow 4 and Very Slow 0.'],
@@ -297,7 +300,7 @@ function explainScore(id){
   [3,'Sales volume',10,'Estimated sales in 24 hours. Log scale up to 10,000 units.'],
   [6,'Demand acceleration',5,'Hourly sales in the last 3h compared with the previous 21h. Requires 10 recent and 7 earlier sales. Full bonus at triple speed with 30+ recent sales.']
  ]
- const levels=['Stable prices and steady demand.','Thin margins or uneven demand.','Sharp price swings or limited sales.','Severe price spikes or very little trading.']
+ const levels=['Stable prices and steady demand.',catalog.gathering?'Uneven demand or limited supply.':'Thin margins or uneven demand.','Sharp price swings or limited sales.','Severe price spikes or very little trading.']
  const note=!e?'':e.score==null?'Missing price, demand or 3h history.':e.profit<=0?'No positive net profit.':why.raw>e.score?'No estimated sales in 24h. Score capped at 10.':''
  const risks=e?.riskInfo?.reasons||[]
  const trophy='M7 3h10v6a5 5 0 0 1-10 0z M7 5H2q0 7 6 7 M17 5h5q0 7-6 7 M12 14v6 M7 21h10'
@@ -314,7 +317,7 @@ function explainScore(id){
   return `<div class="factor" tabindex="0" data-hint="${info}"><span>${name}</span><i aria-hidden="true"><i style="width:${100*pts/(e?max:30)}%"></i></i><b>${e?pts+' / ':''}${max}</b></div>`
  }).join(''):''}
  <div class="guideRule" aria-hidden="true">◇</div>
- ${note?'<div class="guideNote">'+note+'</div>':!e?'<ul><li>Break-even or loss scores zero.</li><li>No sales in 24h caps the score at 10.</li><li>A dash means data is missing.</li></ul>':'<div class="guideNote">Hover or tap a factor to see how it’s scored.</div>'}
+ ${note?'<div class="guideNote">'+note+'</div>':!e?'<ul>'+(catalog.gathering?'':'<li>Break-even or loss scores zero.</li>')+'<li>No sales in 24h caps the score at 10.</li><li>A dash means data is missing.</li></ul>':'<div class="guideNote">Hover or tap a factor to see how it’s scored.</div>'}
  </section>
  <section id="gp1" role="tabpanel" aria-labelledby="gt1">${title}<h3>Risk levels</h3>
  ${levels.map((desc,i)=>`<div class="riskCard rc${i} ${e?.risk===i?'isCurrent':''}"><i aria-hidden="true"></i><div><b>${riskNames[i]}${e?.risk===i?' · Current':''}</b>${desc}</div></div>`).join('')}
@@ -380,4 +383,8 @@ document.addEventListener('scroll',hideHint,true)
 document.addEventListener('keydown',e=>{if(e.key==='Escape')hideHint()})
 
 $('stamp').insertAdjacentHTML('afterend',zonePicker())
-changeMarket();checkRecipes();setInterval(()=>{if(state.time&&Date.now()-state.time>2*hour&&$('stamp').dataset.age!=='old')refresh();else stamp()},60000)
+changeMarket()
+if(!catalog.gathering)checkRecipes()
+const linked=Number(new URLSearchParams(location.search).get('recipe'))
+if(linked)document.querySelector('.recipe[data-id="'+linked+'"] .item')?.click()
+setInterval(()=>{if(state.time&&Date.now()-state.time>2*hour&&$('stamp').dataset.age!=='old')refresh();else stamp()},60000)

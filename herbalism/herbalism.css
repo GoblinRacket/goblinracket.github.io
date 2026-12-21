@@ -1,0 +1,14 @@
+body.herbalism{--treasure:url('../assets/herbalism-treasure.webp')}
+.herbalism [hidden]{display:none!important}
+.gather{border-right:1px solid #26352f}
+.gather h4{font-size:14px;color:#f3e7cb;margin:20px 0 9px}
+.gather small{float:right;font:12px Arial;color:#bcd2c7}
+.regions{display:flex;gap:5px;flex-wrap:wrap}
+.regions span{padding:5px 8px;border:1px solid #305448;border-radius:5px;color:#a3e6c6;background:#122920;font-size:13px}
+.gather a.use{display:flex;align-items:center;gap:9px;min-height:37px;border-bottom:1px solid #21332e;text-decoration:none;color:#e2e8df;font-size:14px}
+.gather a.use:hover,.gather summary:hover{color:#fff2ba}
+.use img{width:25px;height:25px;border-radius:4px}
+.use small{margin-left:auto}
+.gather summary{margin:12px 0;cursor:pointer;color:#82dfbc;font-size:13px}
+.herbalism .legend>span:nth-child(2){color:#78baff}
+@media(max-width:900px){.gather{border:0}}
