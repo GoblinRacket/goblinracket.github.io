@@ -1,10 +1,14 @@
+function tradeRows(key){
+ const book=tradeBooks[key]
+ return book.recipes.map(r=>[r.name,Object.fromEntries(r.r.map(([i,n])=>[book.names[i],n]))])
+}
 const jobs=[
  ['Alchemy','trade_alchemy','Potions, flasks & elixirs','Crafting',catalog.recipes.map(r=>[r.name,Object.fromEntries(r.r.map(([i,n])=>[catalog.names[i],n]))])],
- ['Blacksmithing','trade_blacksmithing','Weapons, armor & tools','Crafting',[['Sharpening Wheel',{'Rough Stone':1,'Copper Bar':1}]]],
+ ['Blacksmithing','trade_blacksmithing','Weapons, armor & tools','Crafting',tradeRows('blacksmithing')],
  ['Enchanting','trade_engraving','Enchants, rods & wands','Crafting',[['Enchanted Lute',{'Simple Wood':1,'Strange Dust':1}]]],
- ['Engineering','trade_engineering','Gadgets, bombs & ammo','Crafting',[['Reagent Bot',{'Handful of Copper Bolts':1,'Copper Tube':1}]]],
+ ['Engineering','trade_engineering','Gadgets, bombs & ammo','Crafting',tradeRows('engineering')],
  ['Leatherworking','trade_leatherworking','Leather, mail & kits','Crafting',leatherCatalog.recipes.map(r=>[r.name,Object.fromEntries(r.r.map(([i,n])=>[leatherCatalog.names[i],n]))])],
- ['Tailoring','trade_tailoring','Cloth armor, bags & bolts','Crafting',[['Faction Banner',{'Bolt of Linen Cloth':1,'Coarse Thread':1}]]],
+ ['Tailoring','trade_tailoring','Cloth armor, bags & bolts','Crafting',tradeRows('tailoring')],
  ['Herbalism','trade_herbalism','Herbs & flowers','Gathering',[['Incense Candle',{Peacebloom:1,Silverleaf:1}]]],
  ['Mining','trade_mining','Ore, bars & stone','Gathering',[['Lodestone',{'Rough Stone':1,'Copper Bar':1}]]],
  ['Skinning','inv_misc_pelt_wolf_01','Leather, hides & scales','Gathering',[['Camp Chair',{'Light Leather':3,'Simple Wood':2}]]],
@@ -39,7 +43,7 @@ function render(){
   card.className='card'
   card.innerHTML='<button class="open">'+pic(j)+'<span><strong>'+j[0]+'</strong><small>'+(query()&&hit?hit[0]:j[2])+'</small></span>'+icon('arrow')+'</button>'+favorite(j)
   card.querySelector('.fav').onclick=()=>toggle(j)
-  card.querySelector('.open').onclick=()=>{if(j[0]==="Alchemy"||j[0]==="Leatherworking")location.href=j[0].toLowerCase()+"/"+(query()&&hit?"?q="+encodeURIComponent(query()):"");else calculate(j,hit||j[4][0])}
+  card.querySelector('.open').onclick=()=>{if(j[0]==="Alchemy"||j[0]==="Leatherworking"||tradeBooks[j[0].toLowerCase()])location.href=j[0].toLowerCase()+"/"+(query()&&hit?"?q="+encodeURIComponent(query()):"");else calculate(j,hit||j[4][0])}
   grid.append(card)
  }
  $('#empty').hidden=!!grid.children.length
@@ -93,5 +97,5 @@ function calculate(j,recipe){
  }
 }
 $('#calculator').onclick=()=>calculate()
-$('#about').onclick=()=>show('<h2>Data & credits</h2><p>This first edition includes all 12 professions, with hourly market estimates for Alchemy and Leatherworking. Other professions use manual starter calculators.</p><p>Profession references and camp recipes from <a href="https://foreverwow.app/en/professions/">Forever Campfire</a>. Market data from <a href="https://auctionhouse.tk.gg/data/">Auction House</a> and Blizzard hotfixes. Check quantities in game after patches.</p><p>World of Warcraft and profession icons belong to Blizzard Entertainment. Icons sourced via <a href="https://www.wowhead.com/">Wowhead</a>. Goblin Racket is an independent fan project.</p><a href="assets/OFL.txt">Cinzel font license</a>')
+$('#about').onclick=()=>show('<h2>Data & credits</h2><p>Hourly market estimates cover Alchemy, Leatherworking, Tailoring, Blacksmithing and Engineering. Other professions use manual starter calculators.</p><p>Profession references and camp recipes from <a href="https://foreverwow.app/en/professions/">Forever Campfire</a>. Market data from <a href="https://auctionhouse.tk.gg/data/">Auction House</a> and Blizzard hotfixes. Check quantities in game after patches.</p><p>World of Warcraft and profession icons belong to Blizzard Entertainment. Icons sourced via <a href="https://www.wowhead.com/">Wowhead</a>. Goblin Racket is an independent fan project.</p><a href="assets/OFL.txt">Cinzel font license</a>')
 render()

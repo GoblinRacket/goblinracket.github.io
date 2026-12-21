@@ -1,7 +1,7 @@
 // Prices in copper. Compare complete, order-independent material lists and output.
 const signature=r=>JSON.stringify([r.item,r.qty,r.r.map(x=>x.slice()).sort((a,b)=>a[0]-b[0])])
 function audit(data){
- const feed=data.recipes.filter(r=>r.prof===(catalog.prof||'Alchemy')&&!r.cat.toUpperCase().includes('SEASON OF DISCOVERY'))
+ const feed=data.recipes.filter(r=>!catalog.ignored?.includes(r.id)&&r.prof===(catalog.prof||'Alchemy')&&!r.cat.toUpperCase().includes('SEASON OF DISCOVERY'))
  if(!feed.length)throw Error('Empty catalog')
  const map=new Map(feed.map(r=>[r.id,signature(r)]))
  const pending=new Set()
@@ -14,7 +14,9 @@ function audit(data){
    }
    continue
   }
-  if(map.get(r.id)!==signature(r))pending.add(r.id)
+  // Accept reviewed raw feed discrepancies, but hold any new change.
+  const actual=map.get(r.id)
+  if(actual!==signature(r)&&(!r.feed||actual!==signature({item:r.item,qty:r.feed[0],r:r.feed[1]})))pending.add(r.id)
   map.delete(r.id)
  }
  return {pending,added:map.size}

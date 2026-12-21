@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Engineering • Goblin Racket</title>
+<link rel="icon" href="../assets/logo.webp"><link rel="stylesheet" href="../style.css?v=aede4e3f41"><link rel="stylesheet" href="../alchemy/alchemy.css?v=bdf34e180a">
+<script defer src="../houses.js?v=74f65b4152"></script><script defer src="catalog.js?v=366a175e01"></script><script defer src="baseline.js?v=97f86d882d"></script><script defer src="../trades.js?v=ab5ffaa25f"></script><script defer src="../alchemy/model.js?v=5d624b7682"></script><script defer src="../alchemy/market.js?v=9f90d9b630"></script><script defer src="../alchemy/history.js?v=cac23d750b"></script><script defer src="../alchemy/page.js?v=a5f573bc39"></script>
+<link rel="stylesheet" href="../leatherworking/leather.css?v=6a11e9ba20"><script defer src="../release.js?v=6d1ddd6df5"></script></head><body class="engineering">
+<header><div class="wrap bar"><a href="../" class="brand"><img src="../assets/logo.webp" alt="">Goblin Racket</a>
+<a href="../#professions" class="back">← Professions</a>
+<div class="market"><select id="market" aria-label="Auction house"></select><div class="freshness"><span id="stamp" tabindex="0" aria-live="polite"></span></div></div></div></header>
+<main class="wrap">
+<div class="intro"><img class="pic" src="../assets/trade_engineering.jpg" alt=""><div><div class="eyebrow">CRAFTING</div><h1>Engineering</h1></div>
+<button id="explain">Racket Guide</button></div>
+<section class="tools" aria-label="Recipe filters">
+<div class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="find" type="search" aria-label="Recipe or ingredient" placeholder="Recipe or ingredient…" autocomplete="off"><button type="button" class="clearSearch" aria-label="Clear search" title="Clear search"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5L15 15M15 5L5 15"/></svg></button></div>
+<select id="category" aria-label="Category"><option value="">All categories</option></select>
+<button id="profit" aria-pressed="false">Profitable only</button><button id="stars" aria-pressed="false">☆ Favorites</button>
+<button id="advanced" aria-expanded="false">Filters +</button></section>
+<div id="more" hidden><label>My skill <input id="skill" type="number" min="1" max="300" placeholder="1–300"></label><label>Budget in gold <input id="budget" title="Limits individual craft costs and the total cost of recommended batches" type="number" min="0" step="any" placeholder="Any"></label><label><input type="checkbox" id="cooldowns"> Hide Cooldowns</label><label><input type="checkbox" id="tradeable"> Tradeable only</label><select id="spec" aria-label="Specialization"><option value="">All specializations</option><option>General</option><option>Gnomish Engineer</option><option>Goblin Engineer</option></select><label>Max risk <select id="riskFilter"><option value="">Any</option><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option><option value="3">Extreme</option></select></label><button id="reset">Reset filters</button></div>
+<div class="meta"><span id="count" aria-live="polite"></span><div id="note">Trend Period <div class="periods" role="group" aria-label="Trend period"><button data-hours="3">3H</button><button data-hours="12">12H</button><button data-hours="24">24H</button></div></div></div>
+<div id="warn" hidden></div>
+<div class="tableBox"><table><thead><tr id="heads"></tr></thead><tbody id="body"></tbody></table></div>
+<div id="empty" hidden>No matches. <button id="clear">Clear filters</button></div>
+</main>
+<footer class="wrap"><span>Market & recipes · <a href="https://auctionhouse.tk.gg/data/">Auction House</a> via Battle.net</span><button id="sources">Recipe checks & sources</button></footer>
+<dialog><button id="close" aria-label="Close">×</button><div id="help"></div></dialog><dialog id="large"><button id="shrink" aria-label="Close expanded chart">×</button><div id="wide"></div></dialog></body></html>

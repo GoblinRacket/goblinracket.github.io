@@ -1,5 +1,6 @@
 ;(()=>{
  const releases=[
+  ['0.9.0','Three new professions','Tailoring, Blacksmithing and Engineering now have live market tables, ingredient search and craft recommendations. Expand components to compare making and buying. Variable yields use the minimum output.'],
   ['0.8.0','Recommended crafts','Three-hour recommendations use up to 30 days of hourly demand, competition and material prices. Batches must stay profitable after a price drop and offer at least 1g potential net profit at buyout. Click the quantity to load the calculator.'],
   ['0.7.0','Racket Guide','Explore score breakdowns and risk levels in separate tabs. Scores emphasize batch profit and accelerating demand. Profit Trend now compares net profit changes with the larger of prior cost and absolute prior profit.'],
   ['0.6.0','Racket Score','Rankings give more weight to recent demand and 3-hour momentum. Estimated batch profit adds up to 20 points based on demand, material supply and budget. Cooldowns count once. Risk stays separate.'],

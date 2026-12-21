@@ -87,14 +87,17 @@ function tableValue(e,key){
  const v=e[key]
  return v!=null&&(key==='cost'||key==='profit')?v/e.r.qty:v
 }
+function yieldText(r,n=1){
+ return r.max?(n*r.qty)+'–'+(n*r.max):String(n*r.qty)
+}
 function row(e){
  const im=catalog.icons[e.r.item]
- const yieldBadge=e.r.qty>1?`<span class="yieldBadge" title="Makes ${e.r.qty} per craft · Table prices per unit">×${e.r.qty}</span>`:''
+ const yieldBadge=(e.r.max||e.r.qty>1)?`<span class="yieldBadge" title="Makes ${yieldText(e.r)} per craft · Table prices per unit${e.r.max?' at minimum yield':''}">×${yieldText(e.r)}</span>`:''
  const icon=im?'https://render.worldofwarcraft.com/forever-us/icons/56/'+im:fallbackIcon
  const values=[
  '<div class="cell">'+star(e.id)+'<button class="item" aria-expanded="'+(expanded===e.id)+'"><img alt="" loading="lazy" src="'+icon+'">'+e.name+yieldBadge+'</button></div>',
  e.blocked?'Review':(e.estimate&&e.cost!=null?'≈ ':'')+money(tableValue(e,"cost")), 
- e.r.bop?'<span class="bound">Soulbound</span>':money(e.sale),signed(tableValue(e,"profit")),trendLabel(e),e.r.bop?missing:speedLabel(e),num(e.sold),
+ e.r.bop?`<span class="bound">${e.r.reload?'Reload':'Soulbound'}</span>`:money(e.sale),signed(tableValue(e,"profit")),trendLabel(e),e.r.bop?missing:speedLabel(e),num(e.sold),
  scoreBadge(e),riskLabel(e)]
  return '<tr class="recipe '+(expanded===e.id?'selected':'')+'" data-id="'+e.id+'">'+values.map((v,i)=>'<td data-label="'+columns[i][1]+'">'+v+'</td>').join('')+'</tr>'+
  (expanded===e.id?'<tr><td colspan="9" class="detail" id="detail">'+details(e)+'</td></tr>':'')
@@ -126,9 +129,9 @@ function recommendation(e){
 function details(e){
  const r=e.r,x=computeRow(r,batch),p=e.p
  return `<div class="details"><section class="craft"><h3>${r.name}</h3>
- <p>${r.cat} · Skill ${r.skill||'unknown'} · Makes ${r.qty}${r.spec?' · '+r.spec:''}${r.station?' · '+r.station:''}${cooldowns.has(r.id)?' · Cooldown':''}</p>
+ <p>${r.cat} · Skill ${r.skill||'unknown'} · ${r.reload?'Reloads an empty mortar':'Makes '+yieldText(r)}${r.max?' · Priced at minimum yield':''}${r.spec?' · '+r.spec:''}${r.station?' · '+r.station:''}${r.tools?' · '+r.tools:''}${cooldowns.has(r.id)?' · Cooldown':''}</p>
  ${e.blocked?'<p class="bad">Recipe under review · pricing paused</p>':''}
- <div class="batch">Crafts <div class="step"><button data-step="-1" aria-label="Decrease crafts">−</button><input aria-label="Crafts" type="number" id="batch" value="${batch}" min="1" max="9999"><button data-step="1" aria-label="Increase crafts">+</button></div>${r.qty>1?'→ '+fmt(batch*r.qty)+' units':''}</div>
+ <div class="batch">Crafts <div class="step"><button data-step="-1" aria-label="Decrease crafts">−</button><input aria-label="Crafts" type="number" id="batch" value="${batch}" min="1" max="9999"><button data-step="1" aria-label="Increase crafts">+</button></div>${r.max?'→ '+yieldText(r,batch)+' units':r.qty>1?'→ '+fmt(batch*r.qty)+' units':''}</div>
  ${recommendation(e)}
  ${catalog.materials?catalog.materials(x):`<div class="ingredients"><span>Material</span><span>Each</span><span>Total</span>
  ${x.parts.map(a=>`<span title="${a.method}"><img alt="" src="${catalog.icons[a.id]?'https://render.worldofwarcraft.com/forever-us/icons/56/'+catalog.icons[a.id]:fallbackIcon}">${fmt(a.n)} × ${catalog.names[a.id]}</span><span title="${a.method}">${money(a.total==null?null:a.total/a.n)}</span><span title="${a.method}">${a.estimate?'≈ ':''}${money(a.total)}</span>`).join('')}</div>`}
