@@ -21,7 +21,7 @@ function stamp(){
  $('stamp').title=state.time?new Date(state.time).toLocaleString():''
 }
 function computeRow(r,n=1){
- return compute(r,state.prices,state.books,+$('fee').value,state.check?.pending.includes(r.id),n)
+ return compute(r,state.prices,state.books,state.fee,state.check?.pending.includes(r.id),n)
 }
 function scoreBadge(score){
  const tone=score==null?'':score>=75?'good':score<40?'bad':''
@@ -52,7 +52,7 @@ function headerHint(k){
   name:'Select an item for ingredients and price history.',
   cost:'Materials for one craft. ≈ uses lowest asks until available stacks are checked.',
   sale:'Lowest buyout per unit and price change over '+period+' hours.',
-  profit:'Net profit per craft after the '+$('fee').value+'% AH cut, assuming all units sell.',
+  profit:'Net profit per craft after the '+state.fee+'% AH cut, assuming all units sell.',
   sell:'Estimated market turnover based on recent sales and competing listings. Faster sorts first.',
   sold:'Units estimated sold in the last 24 hours. Cancellations can affect estimates.',
   score:'Up to 100 points. Click a score for the guide.'
@@ -79,7 +79,7 @@ function details(e){
  ${cap?'<div class="rec">Recommended crafting amount: <button data-count="'+cap+'" title="Use this quantity">'+fmt(cap)+'</button></div>':''}
  <div class="ingredients"><span>Material</span><span>Each</span><span>Total</span>
  ${x.parts.map(a=>`<span title="${a.method}"><img alt="" src="${catalog.icons[a.id]?'https://render.worldofwarcraft.com/forever-us/icons/56/'+catalog.icons[a.id]:'../assets/trade_alchemy.jpg'}">${fmt(a.n)} × ${catalog.names[a.id]}</span><span title="${a.method}">${money(a.total==null?null:a.total/a.n)}</span><span title="${a.method}">${a.estimate?'≈ ':''}${money(a.total)}</span>`).join('')}</div>
- <div class="summary"><span>Materials ${money(x.cost)}</span><span>Revenue ${money(x.gross)}</span><span>AH fee ${money(x.fee)}</span></div>
+ <div class="summary"><span>Materials ${money(x.cost)}</span><span>Revenue ${money(x.gross)}</span><span>AH fee (${state.fee}%) ${money(x.fee)}</span></div>
  <h3>Net profit &nbsp;${signed(x.profit)}</h3>
  <a class="wowhead" target="_blank" rel="noopener" title="View Item on Wowhead (opens in a new tab)" href="https://www.wowhead.com/forever/item=${r.item}">View Item <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13L13 3M4 3H13V12"/></svg><img src="../assets/wowhead.png" alt="on Wowhead" width="18" height="18"></a></section>
  <section class="activity">${activity(e,false)}</section></div>`
@@ -179,11 +179,11 @@ function filter(){
 }
 for(const category of [...new Set(catalog.recipes.map(r=>r.cat))].sort())$('category').add(new Option(category,category))
 for(const h of houses)$('market').add(new Option(h.label,h.key))
-$('market').value=saved('market','us-2-113')||'us-2-113'
+$('market').value=selectedHouse().key
 function changeMarket(){
  expanded=null;inspect()
  const h=houses.find(h=>h.key===$('market').value)||houses[0]
- $('fee').value=saved('cut:'+h.key,h.fee);switchMarket(h.key)
+ switchMarket(h)
 }
 $('market').onchange=changeMarket
 $('cooldowns').onchange=filter
@@ -199,7 +199,6 @@ document.querySelector('.clearSearch').onclick=()=>{
 }
 $('find').value=new URLSearchParams(location.search).get('q')||''
 for(const key of ['find','category','skill','budget'])$(key).oninput=filter
-$('fee').onchange=()=>{save('cut:'+state.key,$('fee').value);refresh()}
 for(const id of ['stars','profit'])$(id).onclick=()=>{$(id).setAttribute('aria-pressed',!toggle(id));filter()}
 $('advanced').onclick=()=>{
  $('more').hidden=!$('more').hidden
@@ -234,7 +233,7 @@ $('explain').onclick=()=>{
  modal.showModal()
 }
 $('sources').onclick=()=>{
- $('help').innerHTML='<h2>Recipe checks</h2><p>181 Alchemy recipes from the <a href="https://auctionhouse.tk.gg/data/">Battle.net-derived feed</a> reviewed December 20, 2026. Season of Discovery excluded. Changes require review before pricing.</p><p>26 material changes matched <a href="https://worldofwarcraft.blizzard.com/en-us/news/24315281/wow-forever-hotfixes-december-18-2026">Blizzard hotfixes</a> and <a href="https://www.method.gg/wow-forever/all-alchemy-recipes-and-best-alchemy-consumables-in-wow-forever">Method</a>. Remaining ingredients matched <a href="https://guildloot.de/en/beruf/forever/alchemy/">GuildLoot</a>. Profit assumes a sale at the current ask after the selected AH fee. Deposits, cooldowns and extra procs are excluded. Estimated sales may include cancellations. Cooldown filter based on <a href="https://wow-forever.gg/professions/alchemy/">WoW Forever Alchemy</a>. Skill and source information is partial. Skill filters exclude unknown levels.</p><p>Unit vial prices assume packs of five. Costs use lowest asks until the expanded view can check stack depth. Estimated sales require complete periods. * RP market assignments are inferred by the provider.</p>'
+ $('help').innerHTML='<h2>Recipe checks</h2><p>181 Alchemy recipes from the <a href="https://auctionhouse.tk.gg/data/">Battle.net-derived feed</a> reviewed December 20, 2026. Season of Discovery excluded. Changes require review before pricing.</p><p>26 material changes matched <a href="https://worldofwarcraft.blizzard.com/en-us/news/24315281/wow-forever-hotfixes-december-18-2026">Blizzard hotfixes</a> and <a href="https://www.method.gg/wow-forever/all-alchemy-recipes-and-best-alchemy-consumables-in-wow-forever">Method</a>. Remaining ingredients matched <a href="https://guildloot.de/en/beruf/forever/alchemy/">GuildLoot</a>. Profit assumes a sale at the current ask after the automatic AH fee (15% on Blackwater, 5% on Horde and Alliance). Deposits, cooldowns and extra procs are excluded. Estimated sales may include cancellations. Cooldown filter based on <a href="https://wow-forever.gg/professions/alchemy/">WoW Forever Alchemy</a>. Skill and source information is partial. Skill filters exclude unknown levels.</p><p>Unit vial prices assume packs of five. Costs use lowest asks until the expanded view can check stack depth. Estimated sales require complete periods. * RP market assignments are inferred by the provider.</p>'
  modal.showModal()
 }
 document.onkeydown=e=>{if(!modal.open&&!$('large').open&&e.key==='/'&&!e.target.matches('input')){e.preventDefault();$('find').focus()}}

@@ -72,21 +72,22 @@ function money(c){
  return (c<0?'−':'')+Math.floor(a/10000)+'g '+Math.floor(a%10000/100)+'s '+(a%100)+'c'
 }
 function calculate(j,recipe){
+ const house=selectedHouse()
  const entries=recipe?Object.entries(recipe[1]):[['Craft cost',1]]
  const number=(label)=>'<label>'+label+'<input type="number" min="0" max="99999999" step="0.0001" inputmode="decimal" placeholder="0.00"></label>'
  show((j?'<div class="line">'+pic(j)+'<h2>'+j[0]+'</h2></div><small>Starter recipes</small><select aria-label="Recipe">'+j[4].map(r=>'<option '+(r===recipe?'selected':'')+'>'+r[0]+'</option>').join('')+'</select>':'<h2>Profit calculator</h2>')+
  '<p>Enter '+(j?'unit prices':'prices')+' in gold. Use 0.50 for 50 silver.</p>'+
  entries.map(([name,n])=>number((j?n+' × ':'')+name)).join('')+number('Sale price')+
- '<label>AH cut (%)<input id="fee" type="number" min="0" max="100" step="0.1" value="5"></label><output aria-live="polite">Enter prices to estimate profit.</output><small>Manual prices · One craft · Assumes a sale, excluding deposits.</small>'+
+ '<small>'+house.label+' · '+house.fee+'% AH fee</small><output aria-live="polite">Enter prices to estimate profit.</output><small>Manual prices · One craft · Assumes a sale, excluding deposits.</small>'+
  (j?'<p><a href="https://foreverwow.app/en/professions/'+j[0].toLowerCase().replace(' ','-')+'/" target="_blank" rel="noopener">Open '+j[0]+' guide ↗</a></p>':''))
  if(j)$('select').onchange=e=>calculate(j,j[4][e.target.selectedIndex])
  inside.oninput=()=>{
   const inputs=Array.from(inside.querySelectorAll('input'))
   const out=$('output')
-  if(inputs.some(el=>!el.value||!el.validity.valid)){out.textContent='Enter valid prices and an AH cut from 0 to 100%.';return}
+  if(inputs.some(el=>!el.value||!el.validity.valid)){out.textContent='Enter valid prices.';return}
   const vals=inputs.map(el=>Math.round(el.valueAsNumber*10000))
   const cost=entries.reduce((s,e,i)=>s+e[1]*vals[i],0),sale=vals[entries.length]
-  const profit=sale-cost-Math.floor(sale*$('#fee').valueAsNumber/100)
+  const profit=sale-cost-Math.floor(sale*house.fee/100)
   out.style.color=profit<0?'#ff9687':'var(--green)'
   out.innerHTML='Craft cost &nbsp; '+money(cost)+'<br>Net profit &nbsp; '+money(profit)+(cost?'<br>ROI &nbsp; '+(profit*100/cost).toFixed(1)+'%':'')
  }

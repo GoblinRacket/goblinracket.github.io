@@ -30,7 +30,7 @@ function samples(e,view=range){
    sold+=v
   }
   const ask=p?.ask??null,gross=ask*e.r.qty
-  const profit=cost==null||ask==null?null:gross-Math.floor(gross*+$('fee').value/100)-cost
+  const profit=cost==null||ask==null?null:gross-Math.floor(gross*state.fee/100)-cost
   return {t:p?.t??h*hour,ask,cost:cost==null?null:cost/e.r.qty,profit,sold}
  })
 }

@@ -2,13 +2,6 @@ const api='https://auctionhouse.tk.gg/api/'
 const saved=(key,fallback)=>{try{return JSON.parse(localStorage.getItem('gr:'+key))??fallback}catch{return fallback}}
 function save(key,value){try{localStorage.setItem('gr:'+key,JSON.stringify(value))}catch{}}
 const hour=3600000
-const houses=[]
-for(const region of ['us','eu']){
- for(const [group,start] of [['PvP',110],['Normal',111],['Hardcore',112],['RP*',119],['RP PvP*',123]]){
-  for(const [f,delta] of [['Horde',start<119?3:1],['Alliance',0],['Blackwater',start<119?6:2]])
-   houses.push({key:region+'-2-'+(start+delta),label:[region.toUpperCase(),group,f].join(' · '),fee:f==='Blackwater'?15:5})
- }
-}
 const state={prices:new Map(),books:new Map(),time:0,key:'',message:'',check:saved('check',null),loading:false}
 function json(url){return fetch(api+url,{signal:AbortSignal.timeout(18000)}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()})}
 async function checkRecipes(){
@@ -77,9 +70,10 @@ function subscribe(){
  }
  ws.onclose=()=>{if(gen===generation){clearInterval(ping);retry=setTimeout(subscribe,60000)}}
 }
-function switchMarket(key){
+function switchMarket(house){
+ const {key,fee}=house
  generation++;clearHistory();clearTimeout(timer);clearInterval(ping);clearTimeout(retry);socket?.close()
- Object.assign(state,{key,prices:new Map(),books:new Map(),time:0,message:'',loading:false})
+ Object.assign(state,{key,fee,prices:new Map(),books:new Map(),time:0,message:'',loading:false})
  save('market',key)
  const cache=saved('snapshot',null)
  if(key===baseline.house.key)use(baseline)

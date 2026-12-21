@@ -2,7 +2,8 @@ const assert=require('node:assert/strict')
 const src=require('node:fs').readFileSync(__dirname+'/../alchemy/history.js','utf8').split('function activity')[0]
 const hour=3600000, end=720
 const histories=new Map()
-const sample=new Function('histories','hour','state','catalog','$',src+';return (period,e)=>{range=period;return samples(e)}')(histories,hour,{time:end*hour},{vendor:{}},()=>({value:5}))
+const state={time:end*hour,fee:5}
+const sample=new Function('histories','hour','state','catalog',src+';return (period,e)=>{range=period;return samples(e)}')(histories,hour,state,{vendor:{}})
 const r={item:1,qty:1,r:[[2,2]]}
 const t=h=>h*hour+1234
 const prices=new Map(),mats=new Map()
@@ -14,6 +15,16 @@ for(let h=709;h<=720;h++){
 }
 const last=period=>sample(period,{r}).at(-1)
 assert.equal(last('7D').t,t(720))
+const houses=new Function(require('node:fs').readFileSync(__dirname+'/../houses.js','utf8')+';return houses')()
+assert.equal(new Set(houses.map(h=>h.key)).size,30)
+assert.equal(houses.filter(h=>h.fee===15).length,10)
+for(const h of houses){
+ state.fee=h.fee
+ const neutral=h.label.endsWith('Blackwater')
+ assert.equal(h.fee,neutral?15:5)
+ assert.equal(last('7D').profit,neutral?572:644)
+}
+state.fee=5
 prices.delete(720)
 assert.deepEqual(last('7D'),{t:t(719),ask:719,cost:38,profit:646,sold:null})
 assert.equal(last('1D').ask,null)
