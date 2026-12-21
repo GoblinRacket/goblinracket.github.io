@@ -1,8 +1,8 @@
 const $=id=>document.getElementById(id)
-const columns=catalog.gathering?[['name','Item'],['sale','AH price'],['trend','Price Trend'],['sell','Sell Speed'],['sold','Est. sold 24h'],['score','Racket Score'],['risk','Risk']]:[['name','Item'],['cost','Craft cost'],['sale','AH price'],['profit','Profit'],['trend','Profit Trend'],['sell','Sell Speed'],['sold','Est. sold 24h'],['score','Racket Score'],['risk','Risk']]
+const columns=catalog.enchants?[['name','Enchantment'],['slot','Slot'],['cost','Material cost'],['trend','Cost Trend']]:catalog.gathering?[['name','Item'],['sale','AH price'],['trend','Price Trend'],['sell','Sell Speed'],['sold','Est. sold 24h'],['score','Racket Score'],['risk','Risk']]:[['name','Item'],['cost','Craft cost'],['sale','AH price'],['profit','Profit'],['trend','Profit Trend'],['sell','Sell Speed'],['sold','Est. sold 24h'],['score','Racket Score'],['risk','Risk']]
 const fallbackIcon='../assets/'+(catalog.icon||'trade_alchemy.jpg')
 const stars=new Set(saved(storagePrefix+'stars',[]))
-let order=[['score',-1]],expanded=null,batch=1,historyToken=0
+let order=catalog.enchants?[['name',1]]:[['score',-1]],expanded=null,batch=1,historyToken=0
 const fmt=n=>n.toLocaleString('en-US')
 const missing='—'
 function money(n,colored=true){
@@ -30,6 +30,7 @@ function goldBudget(){
  return $('budget').value===''?Infinity:Math.round(+$('budget').value*10000)
 }
 function computeRow(r,n=1){
+ if(catalog.enchants)return enchantRow(r)
  if(catalog.gathering)return herbRow(r)
  return compute(r,state.prices,state.books,state.fee,state.check?.pending.includes(r.id),n,period,goldBudget())
 }
@@ -71,6 +72,7 @@ function riskLabel(e){
  return `<span class="risk risk${e.risk}" tabindex="0" data-hint="${hint}">${riskNames[e.risk]}</span>`
 }
 function headerHint(k){
+ if(catalog.enchants)return {name:'Select an enchantment for materials and cost history.',slot:'Equipment slot.',cost:'Lowest material prices for one enchant, excluding rods and tips.',trend:'Green means cheaper. ≈ uses the earliest price within 24 hours.'}[k]+' Click to sort. Shift-click to break ties.'
  return {
   name:catalog.gathering?'Select an item for gathering zones, uses and price history.':'Select an item for ingredients and price history.',
   cost:'Material cost per unit, rounded to the nearest copper. ≈ uses lowest asks until available stacks are checked.',
@@ -86,17 +88,17 @@ function headerHint(k){
 // The table compares individual items. Budgets and scores still use whole crafts.
 function tableValue(e,key){
  const v=e[key]
- return v!=null&&(key==='cost'||key==='profit')?v/e.r.qty:v
+ return v!=null&&!catalog.enchants&&(key==='cost'||key==='profit')?v/e.r.qty:v
 }
 function yieldText(r,n=1){
  return r.max?(n*r.qty)+'–'+(n*r.max):String(n*r.qty)
 }
 function row(e){
  const im=catalog.icons[e.r.item]
- const yieldBadge=(e.r.max||e.r.qty>1)?`<span class="yieldBadge" title="Makes ${yieldText(e.r)} per craft · Table prices per unit${e.r.max?' at minimum yield':''}">×${yieldText(e.r)}</span>`:''
+ const yieldBadge=!catalog.enchants&&(e.r.max||e.r.qty>1)?`<span class="yieldBadge" title="Makes ${yieldText(e.r)} per craft · Table prices per unit${e.r.max?' at minimum yield':''}">×${yieldText(e.r)}</span>`:''
  const icon=im?'https://render.worldofwarcraft.com/forever-us/icons/56/'+im:fallbackIcon
  const first='<div class="cell">'+star(e.id)+'<button class="item" aria-expanded="'+(expanded===e.id)+'"><img alt="" loading="lazy" src="'+icon+'">'+e.name+yieldBadge+'</button></div>'
- const values=catalog.gathering?[first,money(e.sale),herbTrend(e),speedLabel(e),num(e.sold),scoreBadge(e),riskLabel(e)]:[first,
+ const values=catalog.enchants?enchantCells(e,first):catalog.gathering?[first,money(e.sale),herbTrend(e),speedLabel(e),num(e.sold),scoreBadge(e),riskLabel(e)]:[first,
  e.blocked?'Review':(e.estimate&&e.cost!=null?'≈ ':'')+money(tableValue(e,"cost")), 
  e.r.bop?`<span class="bound">${e.r.reload?'Reload':'Soulbound'}</span>`:money(e.sale),signed(tableValue(e,"profit")),trendLabel(e),e.r.bop?missing:speedLabel(e),num(e.sold),
  scoreBadge(e),riskLabel(e)]
@@ -128,6 +130,7 @@ function recommendation(e){
  <div class="recTotals"><span>Investment ${money(plan.cost)}</span><span>Potential profit ${signed(plan.profit)}</span></div></div>`
 }
 function details(e){
+ if(catalog.enchants)return enchantDetails(e)
  if(catalog.gathering)return herbDetails(e)
  const r=e.r,x=computeRow(r,batch),p=e.p
  return `<div class="details"><section class="craft"><h3>${r.name}</h3>
@@ -150,7 +153,8 @@ function refresh(){
  if(expanded&&lastTime!==state.time)inspect(catalog.recipes.find(r=>r.id===expanded))
  lastTime=state.time
  const text=$('find').value.trim().toLowerCase(),category=$('category').value
- if(catalog.gathering)columns[2][1]='Price Trend ('+period+'h)'
+ if(catalog.enchants)columns[3][1]='Cost Trend ('+period+'h)'
+ else if(catalog.gathering)columns[2][1]='Price Trend ('+period+'h)'
  else columns[4][1]='Profit Trend ('+period+'h)'
  const maxRisk=$('riskFilter').value
  const spec=$('spec')?.value
@@ -172,9 +176,9 @@ function refresh(){
   const idx=order.findIndex(o=>o[0]===k)
   return '<th class="'+(idx>=0?'active':'')+'"><button data-hint="'+headerHint(k)+'" data-key="'+k+'">'+name+(idx<0?'':(order[idx][1]===1?' ↑':' ↓')+(order.length>1?idx+1:''))+'</button></th>'
  }).join('')
- $('count').textContent=list.length+' of '+catalog.recipes.length+(catalog.gathering?' items':' recipes · '+list.filter(e=>e.profit>0).length+' profitable')
+ $('count').textContent=list.length+' of '+catalog.recipes.length+(catalog.enchants?' enchantments':catalog.gathering?' items':' recipes · '+list.filter(e=>e.profit>0).length+' profitable')
  document.querySelectorAll('[data-hours]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.hours===period))
- const msg=[state.message,state.time&&Date.now()-state.time>2*hour?'Stale data · Prices and scores are over 2 hours old. Verify in game.':'',state.auditError?'Using reviewed recipes. Feed check unavailable.':'',state.check?.pending.length?state.check.pending.length+' recipe changes awaiting review.':'',state.check?.added?state.check.added+' new recipes awaiting review.':''].filter(Boolean)
+ const msg=[state.message,state.time&&Date.now()-state.time>2*hour?'Stale data · Market estimates are over 2 hours old. Verify in game.':'',state.auditError?'Using reviewed recipes. Feed check unavailable.':'',state.check?.pending.length?state.check.pending.length+' recipe changes awaiting review.':'',state.check?.added?state.check.added+' new recipes awaiting review.':''].filter(Boolean)
  $('warn').hidden=!msg.length;$('warn').textContent=msg.join(' ')
  const focused=document.activeElement?.id==='batch'
  const old=document.querySelector('.selected')?.getBoundingClientRect().top
@@ -239,7 +243,7 @@ $('heads').onclick=e=>{
  const i=order.findIndex(x=>x[0]===k)
  if(i===0&&e.shiftKey)order.length=1
  else if(i===0||i===1&&e.shiftKey)order[i][1]*=-1
- else order=[...(e.shiftKey?[order[0]]:[]),[k,k==='name'||k==='sell'||k==='risk'?1:-1]]
+ else order=[...(e.shiftKey?[order[0]]:[]),[k,k==='name'||k==='slot'||k==='sell'||k==='risk'?1:-1]]
  filter()
 }
 function filter(){

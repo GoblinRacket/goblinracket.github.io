@@ -9,7 +9,7 @@ function gatheringRows(key){
 const jobs=[
  ['Alchemy','trade_alchemy','Potions, flasks & elixirs','Crafting',catalog.recipes.map(r=>[r.name,Object.fromEntries(r.r.map(([i,n])=>[catalog.names[i],n]))])],
  ['Blacksmithing','trade_blacksmithing','Weapons, armor & tools','Crafting',tradeRows('blacksmithing')],
- ['Enchanting','trade_engraving','Enchants, rods & wands','Crafting',[['Enchanted Lute',{'Simple Wood':1,'Strange Dust':1}]]],
+ ['Enchanting','trade_engraving','Enchants, rods & wands','Crafting',[...enchantBook.recipes.map(r=>[r.alias,Object.fromEntries(r.r.map(([id,n])=>[enchantBook.names[id],n]))]),...tradeRows('enchanting').map(r=>[...r,true])]],
  ['Engineering','trade_engineering','Gadgets, bombs & ammo','Crafting',tradeRows('engineering')],
  ['Leatherworking','trade_leatherworking','Leather, mail & kits','Crafting',leatherCatalog.recipes.map(r=>[r.name,Object.fromEntries(r.r.map(([i,n])=>[leatherCatalog.names[i],n]))])],
  ['Tailoring','trade_tailoring','Cloth armor, bags & bolts','Crafting',tradeRows('tailoring')],
@@ -18,7 +18,7 @@ const jobs=[
  ['Skinning','inv_misc_pelt_wolf_01','Leather, hides & scales','Gathering',gatheringRows('skinning')],
  ['Cooking','inv_misc_food_15','Meals, buffs & campfires','Secondary',tradeRows('cooking')],
  ['Fishing','trade_fishing','Fish & aquatic catches','Secondary',gatheringRows('fishing')],
- ['First Aid','spell_holy_sealofsacrifice','Bandages & healing potions','Secondary',[['First Aid Kit',{'Linen Bandage':3,'Refreshing Spring Water':1}]]]
+ ['First Aid','spell_holy_sealofsacrifice','Bandages & healing potions','Secondary',tradeRows('first-aid')]
 ]
 const $=s=>document.querySelector(s), grid=$('#grid'),q=$('#search'),modal=$('dialog'),inside=$('#inside')
 let favorites=new Set(),filter='All',favOnly=false
@@ -47,7 +47,10 @@ function render(){
   card.className='card'
   card.innerHTML='<button class="open">'+pic(j)+'<span><strong>'+j[0]+'</strong><small>'+(query()&&hit?hit[0]:summaries.get(j[0])||j[2])+'</small></span>'+icon('arrow')+'</button>'+favorite(j)
   card.querySelector('.fav').onclick=()=>toggle(j)
-  card.querySelector('.open').onclick=()=>{if(j[0]==="Herbalism"||j[0]==="Alchemy"||j[0]==="Leatherworking"||tradeBooks[j[0].toLowerCase()])location.href=j[0].toLowerCase()+"/"+(query()&&hit?.[2]?"recipes.html":"")+(query()&&hit?"?q="+encodeURIComponent(query()):"");else calculate(j,hit||j[4][0])}
+  card.querySelector('.open').onclick=()=>{
+   const path=j[0].toLowerCase().replace(' ','-')
+   location.href=path+'/'+(query()&&hit?.[2]?'recipes.html':'')+(query()&&hit?'?q='+encodeURIComponent(query()):'')
+  }
   grid.append(card)
  }
  $('#empty').hidden=!!grid.children.length
@@ -75,31 +78,5 @@ modal.onclick=e=>{if(e.target===modal){
  const r=modal.getBoundingClientRect()
  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()
 }}
-function money(c){
- const a=Math.abs(c)
- return (c<0?'−':'')+Math.floor(a/10000)+'g '+Math.floor(a%10000/100)+'s '+(a%100)+'c'
-}
-function calculate(j,recipe){
- const house=selectedHouse()
- const entries=recipe?Object.entries(recipe[1]):[['Craft cost',1]]
- const number=(label)=>'<label>'+label+'<input type="number" min="0" max="99999999" step="0.0001" inputmode="decimal" placeholder="0.00"></label>'
- show((j?'<div class="line">'+pic(j)+'<h2>'+j[0]+'</h2></div><small>Starter recipes</small><select aria-label="Recipe">'+j[4].map(r=>'<option '+(r===recipe?'selected':'')+'>'+r[0]+'</option>').join('')+'</select>':'<h2>Profit calculator</h2>')+
- '<p>Enter '+(j?'unit prices':'prices')+' in gold. Use 0.50 for 50 silver.</p>'+
- entries.map(([name,n])=>number((j?n+' × ':'')+name)).join('')+number('Sale price')+
- '<small>'+house.label+' · '+house.fee+'% AH fee</small><output aria-live="polite">Enter prices to estimate profit.</output><small>Manual prices · One craft · Assumes a sale, excluding deposits.</small>'+
- (j?'<p><a href="https://foreverwow.app/en/professions/'+j[0].toLowerCase().replace(' ','-')+'/" target="_blank" rel="noopener">Open '+j[0]+' guide ↗</a></p>':''))
- if(j)inside.querySelector('select').onchange=e=>calculate(j,j[4][e.target.selectedIndex])
- inside.oninput=()=>{
-  const inputs=Array.from(inside.querySelectorAll('input'))
-  const out=$('output')
-  if(inputs.some(el=>!el.value||!el.validity.valid)){out.textContent='Enter valid prices.';return}
-  const vals=inputs.map(el=>Math.round(el.valueAsNumber*10000))
-  const cost=entries.reduce((s,e,i)=>s+e[1]*vals[i],0),sale=vals[entries.length]
-  const profit=sale-cost-Math.floor(sale*house.fee/100)
-  out.style.color=profit<0?'#ff9687':'var(--green)'
-  out.innerHTML='Craft cost &nbsp; '+money(cost)+'<br>Net profit &nbsp; '+money(profit)+(cost?'<br>ROI &nbsp; '+(profit*100/cost).toFixed(1)+'%':'')
- }
-}
-
-$('#about').onclick=()=>show('<h2>Data & credits</h2><p>Hourly market estimates cover Alchemy, Leatherworking, Tailoring, Blacksmithing, Engineering, Herbalism, Mining, Skinning, Cooking and Fishing. Other professions use manual starter calculators.</p><p>Profession references and camp recipes from <a href="https://foreverwow.app/en/professions/">Forever Campfire</a>. Market data from <a href="https://auctionhouse.tk.gg/data/">Auction House</a> and Blizzard hotfixes. Check quantities in game after patches.</p><p>World of Warcraft and profession icons belong to Blizzard Entertainment. Icons sourced via <a href="https://www.wowhead.com/">Wowhead</a>. Goblin Racket is an independent fan project.</p><a href="assets/OFL.txt">Cinzel font license</a>')
+$('#about').onclick=()=>show('<h2>Data & credits</h2><p>Hourly market estimates cover all 12 professions. Enchantment costs exclude tips and reusable tools.</p><p>Profession references and camp recipes from <a href="https://foreverwow.app/en/professions/">Forever Campfire</a>. Market data from <a href="https://auctionhouse.tk.gg/data/">Auction House</a> and Blizzard hotfixes. Check quantities in game after patches.</p><p>World of Warcraft and profession icons belong to Blizzard Entertainment. Icons sourced via <a href="https://www.wowhead.com/">Wowhead</a>. Goblin Racket is an independent fan project.</p><a href="assets/OFL.txt">Cinzel font license</a>')
 render()

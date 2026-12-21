@@ -52,7 +52,7 @@ catalog.dependencies=r=>{
 // Prices in copper. Compare complete, order-independent material lists and output.
 const signature=r=>JSON.stringify([r.item,r.qty,r.r.map(x=>x.slice()).sort((a,b)=>a[0]-b[0])])
 function audit(data){
- const feed=data.recipes.filter(r=>!catalog.ignored?.includes(r.id)&&r.prof===(catalog.prof||'Alchemy')&&!r.cat.toUpperCase().includes('SEASON OF DISCOVERY'))
+ const feed=data.recipes.filter(r=>!catalog.ignored?.includes(r.id)&&r.prof===(catalog.prof||'Alchemy')&&(r.prof!=='Enchanting'||(r.item==null)===!!catalog.enchants)&&!r.cat.toUpperCase().includes('SEASON OF DISCOVERY'))
  if(!feed.length)throw Error('Empty catalog')
  const map=new Map(feed.map(r=>[r.id,signature(r)]))
  const pending=new Set()

@@ -50,7 +50,7 @@ function herbDetails(e){
  const open=openUses===e.id
  const r=e.r,uses=herbUses[e.id],sold=x=>state.prices.get(x[2])?.sold??-1
  const links=[...uses].sort((a,b)=>sold(b)-sold(a)).map(([key,id,item,name,icon,n])=>
-  `<a class="use" href="../${key}/${['mining','skinning','fishing'].includes(key)?'recipes.html':''}?recipe=${id}"><img alt="" loading="lazy" src="${icon?'https://render.worldofwarcraft.com/forever-us/icons/56/'+icon:fallbackIcon}"><span>${name}</span><small>×${n}</small></a>`)
+  `<a class="use" href="../${key}/${(key==='enchanting'&&item||['mining','skinning','fishing'].includes(key))?'recipes.html':''}?recipe=${id}"><img alt="" loading="lazy" src="${icon?'https://render.worldofwarcraft.com/forever-us/icons/56/'+icon:fallbackIcon}"><span>${name}</span><small>×${n}</small></a>`)
  return `<div class="details"><section class="gather"><h3>${r.name}</h3>
  <p>${r.skill?'Skill '+r.skill+' · ':''}${r.source}</p>
  ${r.zones.length?'<h4>Gathering zones</h4>':''}<div class="regions">${r.zones.map(z=>'<span>'+z+'</span>').join('')}</div>

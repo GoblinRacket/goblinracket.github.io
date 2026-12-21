@@ -117,11 +117,11 @@ function rank(data,house,feed){
    if(x.score>0)ranked.push({x,book})
   }
   const gathered=gatherBooks[book.prof.toLowerCase()]
-  summaries.set(book.prof,gathered?gathered.items.length+' '+(book.prof==='Fishing'?'catches & more':'materials')+' · '+book.recipes.length+' recipes':'<span class="up">'+n+' profitable</span> · '+book.recipes.length+' recipes')
+  summaries.set(book.prof,book.prof==='Enchanting'?enchantBook.recipes.length+' enchants · '+book.recipes.length+' craftable items':gathered?gathered.items.length+' '+(book.prof==='Fishing'?'catches & more':'materials')+' · '+book.recipes.length+' recipes':'<span class="up">'+n+' profitable</span> · '+book.recipes.length+' recipes')
  }
  render()
  ranked.sort((a,b)=>b.x.score-a.x.score||b.x.profit-a.x.profit)
- $('#topRows').innerHTML=ranked.slice(0,5).map(({x,book})=>'<a class="hit" href="'+book.prof.toLowerCase()+'/'+(gatherBooks[book.prof.toLowerCase()]?'recipes.html':'')+'?recipe='+x.id+'">'+iconFor(book.icons[x.r.item])+'<span>'+safe(x.name)+'<small>'+book.prof+'</small></span><span>'+coin(Math.round(x.profit/x.r.qty))+'</span><b>'+x.score+'</b></a>').join('')||'No ranked opportunities'
+ $('#topRows').innerHTML=ranked.slice(0,5).map(({x,book})=>'<a class="hit" href="'+book.prof.toLowerCase().replace(' ','-')+'/'+(book.prof==='Enchanting'||gatherBooks[book.prof.toLowerCase()]?'recipes.html':'')+'?recipe='+x.id+'">'+iconFor(book.icons[x.r.item])+'<span>'+safe(x.name)+'<small>'+book.prof+'</small></span><span>'+coin(Math.round(x.profit/x.r.qty))+'</span><b>'+x.score+'</b></a>').join('')||'No ranked opportunities'
 }
 function stamp(){
  if(!time)return

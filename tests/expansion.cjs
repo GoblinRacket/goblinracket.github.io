@@ -24,7 +24,7 @@ for(const [key,count,total] of [['mining',17,41],['skinning',3,41],['cooking',12
   for(const x of rows){
    assert.ok(x.name&&x.source&&Array.isArray(uses[x.id]))
    for(const [prof,rid,item,,,qty] of uses[x.id]){
-    const raw=read(prof+'/catalog'),recipes=JSON.parse(raw.slice(raw.indexOf('{"')).trim().replace(/;$/,'')).recipes
+    const raw=read(prof+(item==null?'/spells':'/catalog')),recipes=JSON.parse(raw.slice(raw.indexOf('{"')).trim().replace(/;$/,'')).recipes
     assert.ok(recipes.some(r=>r.id===rid&&r.item===item&&r.r.some(([id,n])=>id===x.id&&n===qty)))
    }
   }

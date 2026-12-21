@@ -2,7 +2,7 @@ const api='https://auctionhouse.tk.gg/api/'
 const saved=(key,fallback)=>{try{return JSON.parse(localStorage.getItem('gr:'+key))??fallback}catch{return fallback}}
 function save(key,value){try{localStorage.setItem('gr:'+key,JSON.stringify(value))}catch{}}
 const hour=3600000
-const storagePrefix=catalog.prof?catalog.prof+':':''
+const storagePrefix=catalog.enchants?'casts:':catalog.prof?catalog.prof+':':''
 const checkKey=storagePrefix+'check',snapshotKey=storagePrefix+'snapshot'
 const state={prices:new Map(),books:new Map(),time:0,key:'',message:'',check:saved(checkKey,null),loading:false}
 function json(url){return fetch(api+url,{signal:AbortSignal.timeout(18000)}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()})}
@@ -135,7 +135,7 @@ function inspect(r){
  clearTimeout(hoverTimer);previewTarget=null
  if(!r||!state.time)return
  const materials=catalog.dependencies?.(r)||r.r.map(a=>a[0])
- const ids=[...new Set([...(r.bop?[]:[r.item]),...materials])]
+ const ids=[...new Set([...(r.bop||catalog.enchants?[]:[r.item]),...materials])]
  ids.forEach(prepare)
  queueHistory(ids,range==='1M'?720:168,()=>token===historyToken,r.item)
 }
@@ -189,7 +189,7 @@ document.addEventListener('pointerover',ev=>{
  hoverTimer=setTimeout(()=>{
   if(!el.isConnected||previewTarget!==el)return
   const r=catalog.recipes.find(r=>r.id===+el.closest('tr').dataset.id)
-  if(r.bop)return
+  if(r.bop||catalog.enchants)return
   prepare(r.item)
   queueHistory([r.item],720,()=>previewTarget===el)
  },350)

@@ -8,6 +8,7 @@ function indexHours(series){
 // Intervals end at h. Use the closest valid ask inside that interval only.
 // Material prices follow the selected snapshot. Sales keep the original bounds.
 function samples(e,view=range){
+ if(catalog.enchants)return enchantSamples(e,view)
  const [hours,step]=windows[view],end=Math.floor(state.time/hour)
  const out=histories.get(e.r.item)
  return Array.from({length:hours/step},(_,i)=>{
@@ -40,10 +41,10 @@ function samples(e,view=range){
  })
 }
 function activity(e,wide){
- return `<div class="chartHead"><h3>${wide?e.name:'Market Activity'}</h3><div class="periods">${Object.keys(windows).map(k=>`<button data-range="${k}" aria-pressed="${k===range}">${k}</button>`).join('')}</div>${wide?'':'<button id="expand" aria-label="Expand chart" title="Expand chart"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3H8 M12 3H17V8 M17 12V17H12 M8 17H3V12"/></svg></button>'}</div>
- <div class="metrics"><span>Listed <b>${num(e.p.listed)}</b></span><span>Est. sold 3h <b>${num(e.p.recent)}</b></span><span>Est. sold 24h <b>${num(e.sold)}</b></span><span>Racket Score ${scoreBadge(e)}</span></div>
- <div class="plot" tabindex="0" aria-label="Price history. Left and right select a snapshot. Down shows sales. Up shows prices."></div>
- <div class="legend"><span>● Lowest buyout</span>${catalog.gathering?'':'<span title="Estimated per unit from historical lowest asks and vendor prices">◆ Est. craft cost</span>'}<span>▥ Est. sales</span><small>${zonePicker()} · <span>${windows[range][1]}h</span></small></div><div class="extremes"></div>`
+ return `<div class="chartHead"><h3>${wide?(e.r.alias||e.name):catalog.enchants?'Material Cost History':'Market Activity'}</h3><div class="periods">${Object.keys(windows).map(k=>`<button data-range="${k}" aria-pressed="${k===range}">${k}</button>`).join('')}</div>${wide?'':'<button id="expand" aria-label="Expand chart" title="Expand chart"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3H8 M12 3H17V8 M17 12V17H12 M8 17H3V12"/></svg></button>'}</div>
+ ${catalog.enchants?'<div class="metrics">Current &nbsp;'+money(e.cost)+'</div>':`<div class="metrics"><span>Listed <b>${num(e.p.listed)}</b></span><span>Est. sold 3h <b>${num(e.p.recent)}</b></span><span>Est. sold 24h <b>${num(e.sold)}</b></span><span>Racket Score ${scoreBadge(e)}</span></div>`}
+ <div class="plot" tabindex="0" aria-label="Price history. Left and right select a snapshot.${catalog.enchants?'':' Down shows sales. Up shows prices.'}"></div>
+ <div class="legend"><span>● ${catalog.enchants?'Material cost':'Lowest buyout'}</span>${catalog.gathering||catalog.enchants?'':'<span title="Estimated per unit from historical lowest asks and vendor prices">◆ Est. craft cost</span>'}${catalog.enchants?'':'<span>▥ Est. sales</span>'}<small>${zonePicker()} · <span>${windows[range][1]}h</span></small></div><div class="extremes"></div>`
 }
 const gold='#ffce58',mint='#68e5b0'
 const zones=[['auto','Automatic (local)'],['America/New_York','Eastern'],['America/Chicago','Central'],['America/Denver','Mountain'],['America/Los_Angeles','Pacific'],['UTC','UTC']]
@@ -76,25 +77,25 @@ function draw(el){
  const r=catalog.recipes.find(r=>r.id===expanded)
  if(!r||!el.clientWidth)return
  const e=computeRow(r)
- const available=Math.max(24,loaded.get(r.item)||24)
+ const available=catalog.enchants?Math.max(24,Math.min(...r.r.map(([id])=>loaded.get(id)||24))):Math.max(24,loaded.get(r.item)||24)
  const view=windows[range][0]<=available?range:available>=168?'7D':'1D'
  const span=windows[view][1]
  const data=samples(e,view),asks=data.map(d=>d.ask).filter(Number.isFinite)
  const stats=el.parentNode.querySelector('.extremes')
  if(!asks.length){
-  el.textContent=histories.has(r.item)||!state.time?'No price history for this period':'Loading price history…'
+  el.textContent=catalog.enchants?(e.blocked?'Recipe under review':r.r.some(([id])=>pending.has(id))?'Loading material prices…':'No complete material prices for this period'):histories.has(r.item)||!state.time?'No price history for this period':'Loading price history…'
   stats.textContent='';return
  }
  const diff=(asks.at(-1)/asks[0]-1)*100
  const dependencies=catalog.dependencies?.(r)||r.r.map(a=>a[0])
  const waiting=!e.blocked&&dependencies.some(id=>!loaded.has(id)||pending.has(id))
- const preview=range!==view?view+' preview':(!loaded.get(r.item)||loaded.get(r.item)<0?'Hourly preview':null)
+ const preview=range!==view?view+' preview':(!catalog.enchants&&(!loaded.get(r.item)||loaded.get(r.item)<0)?'Hourly preview':null)
  const incomplete=dependencies.some(id=>!(loaded.get(id)>=windows[view][0]))
  const note=preview||(!waiting&&incomplete?'Partial cost history':waiting?'Loading costs…':null)
  const costs=data.map(d=>d.cost).filter(Number.isFinite)
- stats.innerHTML=`<span>Low ${money(Math.min(...asks))}</span><span>High ${money(Math.max(...asks))}</span><span>Change <b class="${tint(diff)}">${asks.length<2?'—':(diff>0?'+':'')+diff.toFixed(1)+'%'}</b></span>`+(note?'<small>'+note+'</small>':!costs.length?'<small>Cost unavailable</small>':'')
+ stats.innerHTML=`<span>Low ${money(Math.min(...asks))}</span><span>High ${money(Math.max(...asks))}</span><span>Change <b class="${tint(catalog.enchants?-diff:diff)}">${asks.length<2?'—':(diff>0?'+':'')+diff.toFixed(1)+'%'}</b></span>`+(note?'<small>'+note+'</small>':!catalog.enchants&&!catalog.gathering&&!costs.length?'<small>Cost unavailable</small>':'')
  el.parentNode.querySelector('.legend small>span').textContent=span+'h'
- const W=el.clientWidth,H=el.clientHeight,L=W<420?48:65,R=W-9,T=12,B=H-141,V=H-28
+ const W=el.clientWidth,H=el.clientHeight,L=W<420?48:65,R=W-9,T=12,B=H-(catalog.enchants?28:141),V=H-28
  const top=Math.max(...asks,...costs),bottom=Math.min(...asks,...costs)
  const raw=Math.max((top-bottom)/4,top*.01,1),unit=10**Math.floor(Math.log10(raw))
  const step=Math.ceil(raw/unit)*unit,lo=Math.floor(bottom/step)*step,hi=Math.max(lo+step*2,Math.ceil(top/step)*step)
@@ -111,7 +112,7 @@ function draw(el){
   const label=dateLabel(data[i].t,view==='1D'?{hour:'numeric'}:{month:'short',day:'numeric',...(view==='3D'?{hour:'numeric'}:{})})
   svg+=`<path stroke="#22352e" d="M${x(i)} ${T}V${B}"/><text text-anchor="${j===0?'start':j===ticks-1?'end':'middle'}" x="${x(i)}" y="${H-7}">${label}</text>`
  }
- svg+=`<path d="M0 ${B+14}H${W}" stroke="#36473f"/>
+ if(!catalog.enchants)svg+=`<path d="M0 ${B+14}H${W}" stroke="#36473f"/>
  <text x="0" y="${B+32}" class="sales-title">Estimated Sales Volume</text>
  <text x="${R}" text-anchor="end" y="${B+32}">${span===1?'Hourly':'Every '+span+' hours'}</text>
  <text x="${L-7}" y="${V-62}" text-anchor="end">${fmt(max)}</text><text x="${L-7}" y="${V}" text-anchor="end">0</text>`
@@ -135,6 +136,7 @@ function draw(el){
  const mark=el.querySelector('g'),tip=el.lastElementChild
  let index=data.length-1
  function show(i,sales=false){
+  if(catalog.enchants)sales=false
   index=Math.min(data.length-1,Math.max(0,i))
   el.firstElementChild.dataset.index=index
   const d=data[index],X=x(index)
@@ -148,8 +150,8 @@ function draw(el){
   }else{
   mark.innerHTML=`<path stroke="#d9ddcf" stroke-dasharray="3 3" d="M${X} 0V${V}"/>`+['ask','cost'].map(k=>d[k]==null?'':dot(k,index,5)).join('')
   tip.innerHTML=`<b>${dateLabel(d.t,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})}</b>
-   <span>Buyout</span><span>${money(d.ask)}</span>
-   ${catalog.gathering?'':`<span>Est. cost${r.qty>1?' / unit':''}</span><span>${money(d.cost)}</span>
+   <span>${catalog.enchants?'Material cost':'Buyout'}</span><span>${money(d.ask)}</span>
+   ${catalog.gathering||catalog.enchants?'':`<span>Est. cost${r.qty>1?' / unit':''}</span><span>${money(d.cost)}</span>
    <span>Net${r.qty>1?' / unit':' profit'}</span>${signed(d.profit)}`}`
   }
   tip.hidden=false

@@ -1,0 +1,17 @@
+.castView [hidden]{display:none!important}
+.castView table{min-width:0}
+.castView .totalCost{margin:18px 0 8px}
+.castView .craft{border-right:1px solid #26352f}
+.castView .item>img{display:none}
+.castView .legend{justify-content:space-between}
+.castView .plot{height:240px}
+.castView .recipe td:nth-child(2){color:#bcd2c6}
+@media(max-width:600px){
+ .castView .recipe td:last-child{padding-right:0}
+ .castView .recipe td{font-size:12px}
+ .castView .recipe td:first-child{font-size:15px}
+ .castView .tools select{max-width:36%}
+}
+.castView .metrics>span{display:inline}
+.castView .ingredients>span:nth-child(3n){padding-left:14px}
+.castView .recipe td:last-child{white-space:nowrap}
