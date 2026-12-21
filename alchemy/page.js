@@ -84,14 +84,27 @@ function row(e){
  return '<tr class="recipe '+(expanded===e.id?'selected':'')+'" data-id="'+e.id+'">'+values.map((v,i)=>'<td data-label="'+columns[i][1]+'">'+v+'</td>').join('')+'</tr>'+
  (expanded===e.id?'<tr><td colspan="9" class="detail" id="detail">'+details(e)+'</td></tr>':'')
 }
+function recommendation(e){
+ if(!state.time||Date.now()-state.time>2*hour)return ''
+ const budget=$('budget').value
+ const plan=craftPlan(e,state.prices,state.books,state.fee,budget===''?Infinity:Math.round(+budget*10000))
+ if(!plan)return ''
+ if(plan.waiting){
+  const ids=catalog.dependencies?.(e.r)||e.r.r.map(([id])=>id)
+  const checking=ids.some(id=>!loaded.has(id)||pending.has(id))
+  return '<div class="rec pendingPlan">'+(checking?'Checking material prices…':'Material depth unavailable')+'</div>'
+ }
+ if(!plan.count)return ''
+ const hint=[plan.reason,'Demand and risk   '+fmt(plan.target),'After competition   '+fmt(plan.limit),'Units within 5% of buyout   '+fmt(e.p.depth5),'Batch cost   '+money(plan.cost,false),'Est. net profit   '+money(plan.profit,false),budget!==''?'Budget   '+money(+budget*10000,false):null,'Assumes all output sells at the current ask. Based on available units by price, excluding deposits.'].filter(Boolean).join('\n')
+ return `<div class="rec">Recommended crafting amount: <button data-count="${plan.count}" aria-label="Use ${plan.count} crafts" data-hint="${hint}">${fmt(plan.count)}</button></div>`
+}
 function details(e){
  const r=e.r,x=computeRow(r,batch),p=e.p
- const cap=state.time&&Date.now()-state.time<=2*hour?suggested(e):0
  return `<div class="details"><section class="craft"><h3>${r.name}</h3>
  <p>${r.cat} · Skill ${r.skill||'unknown'} · Makes ${r.qty}${r.spec?' · '+r.spec:''}${r.station?' · '+r.station:''}${cooldowns.has(r.id)?' · Cooldown':''}</p>
  ${e.blocked?'<p class="bad">Recipe under review · pricing paused</p>':''}
  <div class="batch">Crafts <div class="step"><button data-step="-1" aria-label="Decrease crafts">−</button><input aria-label="Crafts" type="number" id="batch" value="${batch}" min="1" max="9999"><button data-step="1" aria-label="Increase crafts">+</button></div>${r.qty>1?'→ '+fmt(batch*r.qty)+' units':''}</div>
- ${cap?'<div class="rec">Recommended crafting amount: <button data-count="'+cap+'" title="Use this quantity">'+fmt(cap)+'</button></div>':''}
+ ${recommendation(e)}
  ${catalog.materials?catalog.materials(x):`<div class="ingredients"><span>Material</span><span>Each</span><span>Total</span>
  ${x.parts.map(a=>`<span title="${a.method}"><img alt="" src="${catalog.icons[a.id]?'https://render.worldofwarcraft.com/forever-us/icons/56/'+catalog.icons[a.id]:fallbackIcon}">${fmt(a.n)} × ${catalog.names[a.id]}</span><span title="${a.method}">${money(a.total==null?null:a.total/a.n)}</span><span title="${a.method}">${a.estimate?'≈ ':''}${money(a.total)}</span>`).join('')}</div>`}
  <div class="summary"><span>Materials ${money(x.cost)}</span>${r.bop?'':`<span>Revenue ${money(x.gross)}</span><span>AH fee (${state.fee}%) ${money(x.fee)}</span>`}</div>
@@ -113,7 +126,7 @@ function refresh(){
  const list=catalog.recipes.filter(r=>(!$('tradeable')?.checked||!r.bop)&&(!spec||(r.spec||'General')===spec)&&(!$('cooldowns').checked||!cooldowns.has(r.id))&&(!category||category===r.cat)&&(!toggle('stars')||stars.has(r.id))&&
  (!$('skill').value||(r.skill&&r.skill<=+$('skill').value))&&
  (!text||r.name.toLowerCase().includes(text)||r.r.some(([i])=>catalog.names[i].toLowerCase().includes(text))))
- .map(r=>computeRow(r)).filter(e=>(maxRisk===''||e.risk!=null&&e.risk<=+maxRisk)&&(!toggle('profit')||e.profit>0)&&(!$('budget').value||(e.cost!=null&&e.cost<=+$('budget').value*10000)))
+ .map(r=>computeRow(r)).filter(e=>(maxRisk===''||e.risk!=null&&e.risk<=+maxRisk)&&(!toggle('profit')||e.profit>0)&&(!$('budget').value||(e.cost!=null&&e.cost<=Math.round(+$('budget').value*10000))))
  list.sort((a,b)=>{
   for(const [key,dir] of order){
    const x=a[key],y=b[key]
@@ -151,7 +164,7 @@ function refresh(){
 $('body').addEventListener('error',e=>{if(e.target.tagName==='IMG'&&!e.target.src.endsWith(catalog.icon||'trade_alchemy.jpg'))e.target.src=fallbackIcon},true)
 $('body').onclick=e=>{
  const b=e.target.closest('button')
- if(b?.hasAttribute('data-info')||e.target.closest('[data-hint]'))return
+ if(b?.hasAttribute('data-info')||(!b?.dataset.count&&e.target.closest('[data-hint]')))return
  if(b?.dataset.step||b?.dataset.count){
   setBatch(b.dataset.count||batch+Number(b.dataset.step));return
  }
@@ -182,6 +195,7 @@ $('body').onclick=e=>{
 }
 function setBatch(n){
  batch=Math.max(1,Math.min(9999,Math.floor(+n||1)))
+ hideHint()
  $('detail').innerHTML=details(computeRow(catalog.recipes.find(r=>r.id===expanded)))
  syncCharts()
 }
@@ -220,7 +234,8 @@ document.querySelector('.clearSearch').onclick=()=>{
  $('find').focus()
 }
 $('find').value=new URLSearchParams(location.search).get('q')||''
-for(const key of ['find','category','skill','budget'])$(key).oninput=filter
+for(const key of ['find','category','skill'])$(key).oninput=filter
+$('budget').oninput=()=>{refresh();if(expanded&&!$('detail')){expanded=null;inspect()}}
 for(const id of ['stars','profit'])$(id).onclick=()=>{$(id).setAttribute('aria-pressed',!toggle(id));filter()}
 $('advanced').onclick=()=>{
  $('more').hidden=!$('more').hidden

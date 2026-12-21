@@ -132,9 +132,55 @@ function suggested(e){
  const n=Math.min(Math.ceil(e.sold*.02/qty),Math.ceil(e.p.recent*.1/qty))
  return e.risk===2?Math.min(5,Math.ceil(n*.1)):e.risk===1?Math.ceil(n/2):n
 }
+// Reprice repeated purchases together so two leatherworking subrecipes
+// cannot both consume the same cheap units. Preserve the selected routes.
+function materialOrder(r,n,market,books){
+ const parts=r.r.map(([id,q])=>(catalog.price||quote)(id,n*q,market,books))
+ let verified=true
+ const used=new Map()
+ function allocate(a){
+  if(a.plan?.use){
+   a.plan.parts.forEach(allocate)
+   a.total=a.plan.parts.every(b=>b.total!=null)?a.plan.parts.reduce((s,b)=>s+b.total,0):null
+   a.plan.make=a.total
+   return
+  }
+  if(!books.has(a.id)&&a.method!=='Vendor')verified=false
+  const prior=used.get(a.id)
+  if(prior){
+   const full=quote(a.id,prior.n+a.n,market,books)
+   a.total=full.total==null||prior.total==null?null:full.total-prior.total
+   used.set(a.id,full)
+  }else used.set(a.id,a)
+ }
+ parts.forEach(allocate)
+ const cost=parts.every(a=>a.total!=null)?parts.reduce((s,a)=>s+a.total,0):null
+ return {parts,cost,verified}
+}
+function craftPlan(e,market,books,cut,budget=Infinity){
+ const target=suggested(e)
+ if(!target)return null
+ // Discount the demand target by supply near the current ask, relative
+ // to three hours of blended demand. Never raise the risk-adjusted limit.
+ const demand=e.speed.rate*3
+ const limit=Math.min(9999,Math.ceil(target*demand/(demand+e.p.depth5)))
+ let count=0,cost=0,profit=0,reason=limit<target?'Nearby competition':'Demand and risk'
+ for(let n=1;n<=limit;n++){
+  const order=materialOrder(e.r,n,market,books)
+  if(!order.verified)return {waiting:true}
+  if(order.cost==null){reason='Available material supply';break}
+  if(order.cost>budget){reason='Gold budget';break}
+  const gross=e.sale*e.r.qty*n
+  const net=gross-Math.floor(gross*cut/100)-order.cost
+  if(net<=profit){reason='Next craft adds no profit';break}
+  count=n;cost=order.cost;profit=net
+ }
+ return {count,cost,profit,reason,target,limit}
+}
 function compute(r,market,books,cut,blocked=false,batch=1,period=3){
- const p=r.bop?{}:market.get(r.item)||{},parts=r.r.map(([id,n])=>(catalog.price||quote)(id,n*batch,market,books))
- const cost=!blocked&&parts.every(a=>a.total!=null)?parts.reduce((s,a)=>s+a.total,0):null
+ const p=r.bop?{}:market.get(r.item)||{}
+ const {parts,cost:total}=materialOrder(r,batch,market,books)
+ const cost=blocked?null:total
  const sale=p.ask>0?p.ask:null,gross=sale==null?null:sale*r.qty*batch
  const fee=gross==null?null:Math.floor(gross*cut/100)
  const profit=cost==null||gross==null?null:gross-fee-cost

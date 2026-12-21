@@ -1,0 +1,20 @@
+const assert=require('node:assert/strict'),fs=require('node:fs')
+const src=['catalog','model'].map(k=>fs.readFileSync(__dirname+'/../alchemy/'+k+'.js','utf8')).join('\n')
+const {craftPlan,materialOrder}=new Function(src+';return {craftPlan,materialOrder}')()
+const e={id:-1,r:{qty:1,r:[[100001,1]]},sale:100,profit:55,sold:1000,risk:0,p:{recent:150,depth5:0},speed:{rate:50}}
+const plan=(levels,cut=5,budget=Infinity,item=e)=>craftPlan(item,new Map(),new Map([[100001,levels]]),cut,budget)
+const rising=[[40,4],[90,2],[95,10]]
+// A 7th craft still leaves the batch profitable but adds no profit.
+assert.deepEqual(plan(rising),{count:6,cost:340,profit:230,reason:'Next craft adds no profit',target:15,limit:15})
+assert.equal(plan(rising,15).count,4)
+assert.equal(plan(rising,5,249).count,4)
+assert.equal(plan(rising,5,250).count,5)
+assert.equal(plan([[40,5]]).count,5)
+assert.equal(plan([[40,50]]).count,15)
+assert.equal(plan([[40,50]],5,Infinity,{...e,p:{...e.p,depth5:150}}).count,8)
+assert.equal(plan([[40,50]],5,Infinity,{...e,risk:2}).count,2)
+assert.equal(plan([[40,50]],5,Infinity,{...e,risk:3}),null)
+assert.equal(plan([[110,50]],5,Infinity,{...e,r:{...e.r,qty:2}}).count,8)
+assert.equal(craftPlan(e,new Map([[100001,{ask:40,listed:100}]]),new Map(),5).waiting,true)
+assert.equal(materialOrder({r:[[100001,1],[100001,2]]},1,new Map(),new Map([[100001,[[40,2],[100,1]]]])).cost,180)
+console.log('Passed batch cost, supply, competition, marginal profit, risk, budget and fee checks')
