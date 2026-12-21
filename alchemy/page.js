@@ -52,12 +52,13 @@ function deltaText(now,old){
 function trendLabel(e,expandedView=false){
  const a=e.before,d=e.change
  const cost=deltaText(e.cost,a.cost),sale=deltaText(e.sale,a.sale)
- const change=d?.rank==null?missing:(d.rank>0?'+':'')+d.rank.toFixed(1)+'%'
+ const points=d?Number(d.rank.toFixed(1)):null
+ const change=d?(points>0?'+':'')+points.toFixed(1)+' pp':missing
  const interval=a.approximate?'≈24h (23h available)':period+'h'
- if(expandedView)return `<div class="changes"><small>Per unit · ${interval}</small><span>Craft cost <b class="${cost===missing?'':tint(a.cost-e.cost)}">${cost}</b></span><span>AH price <b class="${sale===missing?'':tint(e.sale-a.sale)}">${sale}</b></span><span>Profit <b class="${d?.rank==null?'':tint(d.delta)}">${change}</b></span></div>`
+ if(expandedView)return `<div class="changes"><small>Per unit · ${interval}</small><span>Craft cost <b class="${cost===missing?'':tint(a.cost-e.cost)}">${cost}</b></span><span>AH price <b class="${sale===missing?'':tint(e.sale-a.sale)}">${sale}</b></span><span>ROI change <b class="${tint(points)}">${change}</b></span></div>`
  if(!d)return missing
- const hint=[interval+' · Per unit','Craft cost   '+cost,'AH price   '+sale,'Profit   '+change,'Previous profit   '+money(a.profit==null?null:a.profit/e.r.qty,false),'Current profit   '+money(tableValue(e,'profit'),false),d.label,d.rank==null?'Previous profit was zero. Percentage unavailable.':null].filter(Boolean).join('\n')
- return `<span class="profitTrend ${d.rank==null?'':tint(d.delta)}" tabindex="0" data-hint="${hint}">${a.approximate&&d.rank!=null?'≈ ':''}${change}</span>`
+ const hint=[interval+' · Per unit','Previous ROI   '+d.previous.toFixed(1)+'%','Current ROI   '+d.current.toFixed(1)+'%','ROI change   '+change+' (percentage points)','Profit change   '+(d.delta>0?'+':'')+money(d.delta/e.r.qty,false),'Craft cost   '+cost,'AH price   '+sale,d.label].filter(Boolean).join('\n')
+ return `<span class="profitTrend ${tint(points)}" tabindex="0" data-hint="${hint}">${a.approximate&&d.rank!=null?'≈ ':''}${change}</span>`
 }
 function riskLabel(e){
  if(e.risk==null)return missing
@@ -70,7 +71,7 @@ function headerHint(k){
   name:'Select an item for ingredients and price history.',
   cost:'Material cost per unit, rounded to the nearest copper. ≈ uses lowest asks until available stacks are checked.',
   sale:'Lowest buyout per unit.',
-  trend:'Change in net profit per unit. Change is divided by the size of the previous profit or loss. A dash means zero prior profit or missing data. ≈ uses the nearest available hour.',
+  trend:'Change in return on investment (net profit divided by material cost), in percentage points. A dash means insufficient data. ≈ uses the nearest available hour.',
   risk:'Low to Extreme. Hover over a rating for its reasons. Independent of Racket Score.',
   profit:'Net profit per unit after the '+state.fee+'% AH cut, assuming all units sell.',
   sell:'Estimated market turnover based on recent sales and competing listings. Faster sorts first.',
@@ -272,7 +273,7 @@ function explainScore(id){
  ['Return on investment',25,'Net profit divided by material cost. A 100% return earns full points.'],
  ['Sell speed',20,'Fast earns 20, Medium 12, Slow 5 and Very Slow 0.'],
  ['Sales volume',15,'Daily demand blends 24h sales (65%) and recent 3h sales projected over a day (35%). Full points at 1,000 units on a logarithmic scale.'],
- ['Profit momentum (3h)',10,'A 100% gain earns full points. The comparison uses at least 1s as the base. Flat or declining profit earns zero.']
+ ['Profit momentum (3h)',10,'Each 10 percentage points of ROI gained over 3 hours earns one point, rounded to the nearest point. A gain of 100 points earns the full 10. Flat or falling ROI earns zero.']
  ]
  const why=e?.why
  const message=!e?'Break-even or loss earns zero. Without estimated sales in 24h, the score is capped at 10. A dash means data is missing.':e.score==null?'Insufficient price, demand or 3h history.':e.profit<=0?'No positive net profit.':why.raw>e.score?'No estimated sales in 24h. Score capped at 10.':''

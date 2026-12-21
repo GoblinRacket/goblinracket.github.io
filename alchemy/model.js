@@ -86,23 +86,23 @@ function comparison(r,market,cut,h){
  const gross=sale*r.qty
  return {approximate,cost,sale:sale>0?sale:null,profit:sale>0&&cost!=null?gross-Math.floor(gross*cut/100)-cost:null}
 }
-function profitTrend(now,old){
- if(now==null||old==null)return null
- const delta=now-old
- const rank=old===0?null:100*delta/Math.abs(old)
+// ROI is expressed as a percentage. Its difference is in percentage points.
+function profitTrend(now,old,cost,oldCost){
+ if(now==null||old==null||!(cost>0)||!(oldCost>0))return null
+ const current=now*100/cost,previous=old*100/oldCost
  const label=now>0&&old<=0?'Newly profitable':now<0&&old>=0?'Now unprofitable':null
- return {delta,rank,label}
+ return {delta:now-old,rank:current-previous,current,previous,label}
 }
-function scoreFor(profit,roi,p,speed,previous){
+function scoreFor(profit,roi,p,speed,momentum){
  if(profit==null)return {value:null}
  if(profit<=0)return {value:0}
- if(!speed||!Number.isFinite(roi)||previous==null)return {value:null}
+ if(!speed||!Number.isFinite(roi)||!Number.isFinite(momentum))return {value:null}
  const cap=x=>Math.min(1,Math.max(0,x))
  const parts=[
   30*cap(Math.log1p(profit/100)/Math.log(101)),
   25*cap(roi/100),speedBands[speed.band][2],
   15*cap(Math.log1p(speed.rate*24)/Math.log(1001)),
-  10*cap((profit-previous)/Math.max(100,Math.abs(previous)))
+  10*cap(momentum/100)
  ].map(Math.round)
  const raw=parts.reduce((a,b)=>a+b,0)
  return {value:Math.min(p.sold?100:10,raw),parts,raw}
@@ -197,8 +197,9 @@ function compute(r,market,books,cut,blocked=false,batch=1,period=3){
  const speed=turnover(p,r.qty)
  const three=blocked||r.bop||batch!==1?{}:comparison(r,market,cut,3)
  const before=period===3||blocked||r.bop||batch!==1?three:comparison(r,market,cut,period)
- const change=profitTrend(profit,before.profit)
+ const fixed=profitTrend(profit,three.profit,cost,three.cost)
+ const change=before===three?fixed:profitTrend(profit,before.profit,cost,before.cost)
  const riskInfo=marketRisk(p,cost,three.cost,profit,gross)
- const score=scoreFor(profit,roi,p,speed,three.profit)
+ const score=scoreFor(profit,roi,p,speed,fixed?.rank)
  return {before,change,trend:change?.rank??null,riskInfo,risk:riskInfo?.level??null,r,id:r.id,name:r.name,p,parts,cost,sale,gross,fee,profit,roi,speed,sell:speed?.hours??null,score:score.value,why:score,sold:p.sold??null,estimate:parts.some(a=>a.estimate),blocked}
 }
