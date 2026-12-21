@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id)
-const columns=[['name','Item'],['cost','Craft cost'],['sale','AH price'],['profit','Profit'],['sell','Sell Speed'],['sold','Est. sold 24h'],['score','Racket Score']]
+const columns=[['name','Item'],['cost','Craft cost'],['sale','AH price'],['profit','Profit'],['trend','Profit Trend'],['sell','Sell Speed'],['sold','Est. sold 24h'],['score','Racket Score'],['risk','Risk']]
 const fallbackIcon='../assets/'+(catalog.icon||'trade_alchemy.jpg')
 const stars=new Set(saved(storagePrefix+'stars',[]))
 let order=[['score',-1]],expanded=null,batch=1,historyToken=0
@@ -17,16 +17,17 @@ function num(v){return v==null?missing:fmt(v)}
 function star(id){return '<button class="star" data-star="'+id+'" aria-label="Favorite recipe" aria-pressed="'+stars.has(id)+'">'+(stars.has(id)?'★':'☆')+'</button>'}
 function stamp(){
  const mins=Math.max(0,Math.floor((Date.now()-state.time)/60000))
- $('stamp').dataset.age=mins>120?'old':mins>75?'late':'new'
+ $('stamp').dataset.age=Date.now()-state.time>2*hour?'old':mins>75?'late':'new'
  $('stamp').textContent=state.time?'● '+(mins<60?mins+'m':Math.floor(mins/60)+'h '+mins%60+'m')+' ago':state.loading?'Loading market…':'No snapshot'
  $('stamp').title=state.time?new Date(state.time).toLocaleString():''
 }
 function computeRow(r,n=1){
- return compute(r,state.prices,state.books,state.fee,state.check?.pending.includes(r.id),n)
+ return compute(r,state.prices,state.books,state.fee,state.check?.pending.includes(r.id),n,period)
 }
-function scoreBadge(score){
+function scoreBadge(e){
+ const score=e.score
  const tone=score==null?'':score>=75?'good':score<40?'bad':''
- return `<button class="score ${tone}" data-info aria-haspopup="dialog" aria-label="Racket Score ${num(score)}. How Racket Score Works" title="How Racket Score Works">${num(score)}</button>`
+ return `<button class="score ${tone}" data-info="${e.id}" aria-haspopup="dialog" aria-label="Racket Score ${num(score)}. View score breakdown" title="View score breakdown">${num(score)}</button>`
 }
 let period=[3,12,24].includes(saved('trendHours',3))?saved('trendHours',3):3
 function signed(v){
@@ -39,20 +40,34 @@ function speedLabel(e){
  const info=s?'Estimated turnover in '+band+' from recent demand and units listed within 5% of buyout. Your sale may take longer.':'Insufficient price, supply or sales data.'
  return `<span class="speed band${s?.band??4}" tabindex="0" data-hint="${info}">${label}</span>`
 }
-function priceLabel(e){
- const p=e.p,previous=p.previous?.[period]
- if(!e.sale)return missing
- if(!(previous>0))return money(e.sale)+'<span class="trend" title="No comparison price">—</span>'
- const delta=e.sale-previous,change=delta/previous*100
- const label=period===24&&p.windowStart?'24h window opening price':period+'h ago'
- const hint=label+' · '+money(previous,false)+' · Change '+(delta>0?'+':'')+money(delta,false)
- return money(e.sale)+`<span tabindex="0" data-hint="${hint}" class="trend ${tint(delta)}">${delta>0?'+':''}${change.toFixed(1)}%</span>`
+function deltaText(now,old){
+ if(now==null||old==null||old<=0)return missing
+ return (now>old?'+':'')+((now/old-1)*100).toFixed(1)+'%'
+}
+function trendLabel(e,expandedView=false){
+ const a=e.before,d=e.change
+ const cost=deltaText(e.cost,a.cost),sale=deltaText(e.sale,a.sale)
+ const change=!d?missing:d.absolute?(d.delta>0?'+':'')+money(d.delta,false):(d.rank>0?'+':'')+d.rank.toFixed(1)+'%'
+ const label=d?.label||change
+ const interval=a.approximate?'≈24h (23h available)':period+'h'
+ if(expandedView)return `<div class="changes"><small>Per craft · ${interval}</small><span>Craft cost <b class="${cost===missing?'':tint(a.cost-e.cost)}">${cost}</b></span><span>AH price <b class="${sale===missing?'':tint(e.sale-a.sale)}">${sale}</b></span><span>Profit <b class="${tint(d?.delta)}">${label}</b></span></div>`
+ if(!d)return missing
+ const hint=[interval+' · Per craft','Craft cost   '+cost,'AH price   '+sale,'Profit   '+change,'Previous profit   '+money(a.profit,false),'Current profit   '+money(e.profit,false)].join('\n')
+ return `<span class="profitTrend ${tint(d.delta)}" tabindex="0" data-hint="${hint}">${a.approximate?'≈ ':''}${label}</span>`
+}
+function riskLabel(e){
+ if(e.risk==null)return missing
+ const reasons=e.riskInfo.reasons
+ const hint=reasons.length?reasons.map(t=>'• '+t).join('\n'):'No current warning signs. Sales are estimated.'
+ return `<span class="risk risk${e.risk}" tabindex="0" data-hint="${hint}">${riskNames[e.risk]}</span>`
 }
 function headerHint(k){
  return {
   name:'Select an item for ingredients and price history.',
   cost:'Materials for one craft. ≈ uses lowest asks until available stacks are checked.',
-  sale:'Lowest buyout per unit and price change over '+period+' hours.',
+  sale:'Lowest buyout per unit.',
+  trend:'Change in net profit per craft. Below 1s of prior profit, shows the coin change and ranks against a 1s base. ≈ uses the nearest available hour.',
+  risk:'Low to Extreme. Hover over a rating for its reasons. Independent of Racket Score.',
   profit:'Net profit per craft after the '+state.fee+'% AH cut, assuming all units sell.',
   sell:'Estimated market turnover based on recent sales and competing listings. Faster sorts first.',
   sold:'Units estimated sold in the last 24 hours. Cancellations can affect estimates.',
@@ -65,14 +80,14 @@ function row(e){
  const values=[
  '<div class="cell">'+star(e.id)+'<button class="item" aria-expanded="'+(expanded===e.id)+'"><img alt="" loading="lazy" src="'+icon+'">'+e.name+'</button></div>',
  e.blocked?'Review':(e.estimate&&e.cost!=null?'≈ ':'')+money(e.cost), 
- e.r.bop?'<span class="bound">Soulbound</span>':priceLabel(e),signed(e.profit),e.r.bop?missing:speedLabel(e),num(e.sold),
- scoreBadge(e.score)]
+ e.r.bop?'<span class="bound">Soulbound</span>':money(e.sale),signed(e.profit),trendLabel(e),e.r.bop?missing:speedLabel(e),num(e.sold),
+ scoreBadge(e),riskLabel(e)]
  return '<tr class="recipe '+(expanded===e.id?'selected':'')+'" data-id="'+e.id+'">'+values.map((v,i)=>'<td data-label="'+columns[i][1]+'">'+v+'</td>').join('')+'</tr>'+
- (expanded===e.id?'<tr><td colspan="7" class="detail" id="detail">'+details(e)+'</td></tr>':'')
+ (expanded===e.id?'<tr><td colspan="9" class="detail" id="detail">'+details(e)+'</td></tr>':'')
 }
 function details(e){
  const r=e.r,x=computeRow(r,batch),p=e.p
- const cap=cooldowns.has(r.id)?0:e.profit>0&&e.sold&&p.recent?Math.min(Math.ceil(e.sold*.02/r.qty),Math.ceil(p.recent*.1/r.qty)):0
+ const cap=state.time&&Date.now()-state.time<=2*hour?suggested(e):0
  return `<div class="details"><section class="craft"><h3>${r.name}</h3>
  <p>${r.cat} · Skill ${r.skill||'unknown'} · Makes ${r.qty}${r.spec?' · '+r.spec:''}${r.station?' · '+r.station:''}${cooldowns.has(r.id)?' · Cooldown':''}</p>
  ${e.blocked?'<p class="bad">Recipe under review · pricing paused</p>':''}
@@ -82,7 +97,8 @@ function details(e){
  ${x.parts.map(a=>`<span title="${a.method}"><img alt="" src="${catalog.icons[a.id]?'https://render.worldofwarcraft.com/forever-us/icons/56/'+catalog.icons[a.id]:fallbackIcon}">${fmt(a.n)} × ${catalog.names[a.id]}</span><span title="${a.method}">${money(a.total==null?null:a.total/a.n)}</span><span title="${a.method}">${a.estimate?'≈ ':''}${money(a.total)}</span>`).join('')}</div>`}
  <div class="summary"><span>Materials ${money(x.cost)}</span>${r.bop?'':`<span>Revenue ${money(x.gross)}</span><span>AH fee (${state.fee}%) ${money(x.fee)}</span>`}</div>
  ${r.bop?'':`<h3>Net profit &nbsp;${signed(x.profit)}</h3>`}
- <a class="wowhead" target="_blank" rel="noopener" title="View Item on Wowhead (opens in a new tab)" href="https://www.wowhead.com/forever/item=${r.item}">View Item <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13L13 3M4 3H13V12"/></svg><img src="../assets/wowhead.png" alt="on Wowhead" width="18" height="18"></a></section>
+ ${r.bop||e.blocked?'':trendLabel(e,true)}
+ <a class="wowhead"  target="_blank" rel="noopener" title="View Item on Wowhead (opens in a new tab)" href="https://www.wowhead.com/forever/item=${r.item}">View Item <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13L13 3M4 3H13V12"/></svg><img src="../assets/wowhead.png" alt="on Wowhead" width="18" height="18"></a></section>
  <section class="activity">${r.bop?catalog.personal(x):activity(e,false)}</section></div>`
 }
 let lastTime=0
@@ -92,11 +108,13 @@ function refresh(){
  if(expanded&&lastTime!==state.time)inspect(catalog.recipes.find(r=>r.id===expanded))
  lastTime=state.time
  const text=$('find').value.trim().toLowerCase(),category=$('category').value
+ columns[4][1]='Profit Trend ('+period+'h)'
+ const maxRisk=$('riskFilter').value
  const spec=$('spec')?.value
  const list=catalog.recipes.filter(r=>(!$('tradeable')?.checked||!r.bop)&&(!spec||(r.spec||'General')===spec)&&(!$('cooldowns').checked||!cooldowns.has(r.id))&&(!category||category===r.cat)&&(!toggle('stars')||stars.has(r.id))&&
  (!$('skill').value||(r.skill&&r.skill<=+$('skill').value))&&
  (!text||r.name.toLowerCase().includes(text)||r.r.some(([i])=>catalog.names[i].toLowerCase().includes(text))))
- .map(r=>computeRow(r)).filter(e=>(!toggle('profit')||e.profit>0)&&(!$('budget').value||(e.cost!=null&&e.cost<=+$('budget').value*10000)))
+ .map(r=>computeRow(r)).filter(e=>(maxRisk===''||e.risk!=null&&e.risk<=+maxRisk)&&(!toggle('profit')||e.profit>0)&&(!$('budget').value||(e.cost!=null&&e.cost<=+$('budget').value*10000)))
  list.sort((a,b)=>{
   for(const [key,dir] of order){
    const x=a[key],y=b[key]
@@ -113,7 +131,7 @@ function refresh(){
  }).join('')
  $('count').textContent=list.length+' of '+catalog.recipes.length+' recipes · '+list.filter(e=>e.profit>0).length+' profitable'
  document.querySelectorAll('[data-hours]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.hours===period))
- const msg=[state.message,state.time&&Date.now()-state.time>2*hour?'Prices are over 2 hours old. Verify in game.':'',state.auditError?'Using reviewed recipes. Feed check unavailable.':'',state.check?.pending.length?state.check.pending.length+' recipe changes awaiting review.':'',state.check?.added?state.check.added+' new recipes awaiting review.':''].filter(Boolean)
+ const msg=[state.message,state.time&&Date.now()-state.time>2*hour?'Stale data · Prices and scores are over 2 hours old. Verify in game.':'',state.auditError?'Using reviewed recipes. Feed check unavailable.':'',state.check?.pending.length?state.check.pending.length+' recipe changes awaiting review.':'',state.check?.added?state.check.added+' new recipes awaiting review.':''].filter(Boolean)
  $('warn').hidden=!msg.length;$('warn').textContent=msg.join(' ')
  const focused=document.activeElement?.id==='batch'
  const old=document.querySelector('.selected')?.getBoundingClientRect().top
@@ -158,7 +176,7 @@ $('body').onclick=e=>{
  if(r){
   tr.classList.add('selected')
   tr.querySelector('.item').setAttribute('aria-expanded','true')
-  tr.insertAdjacentHTML('afterend','<tr><td colspan="7" class="detail" id="detail">'+details(computeRow(r))+'</td></tr>')
+  tr.insertAdjacentHTML('afterend','<tr><td colspan="9" class="detail" id="detail">'+details(computeRow(r))+'</td></tr>')
   $('detail').scrollIntoView({block:'nearest'})
  }
  syncCharts()
@@ -175,7 +193,7 @@ $('heads').onclick=e=>{
  const i=order.findIndex(x=>x[0]===k)
  if(i===0&&e.shiftKey)order.length=1
  else if(i===0||i===1&&e.shiftKey)order[i][1]*=-1
- else order=[...(e.shiftKey?[order[0]]:[]),[k,k==='name'||k==='sell'?1:-1]]
+ else order=[...(e.shiftKey?[order[0]]:[]),[k,k==='name'||k==='sell'||k==='risk'?1:-1]]
  filter()
 }
 function filter(){
@@ -190,7 +208,7 @@ function changeMarket(){
  switchMarket(h)
 }
 $('market').onchange=changeMarket
-$('cooldowns').onchange=filter
+$('riskFilter').onchange=$('cooldowns').onchange=filter
 if($('spec'))$('spec').onchange=$('tradeable').onchange=filter
 $('note').onclick=ev=>{
  const h=+ev.target.dataset.hours
@@ -211,6 +229,7 @@ $('advanced').onclick=()=>{
  $('advanced').setAttribute('aria-expanded',!$('more').hidden)
 }
 $('reset').onclick=$('clear').onclick=()=>{
+ $('riskFilter').value=''
  $('cooldowns').checked=false
  if($('spec')){$('spec').value='';$('tradeable').checked=false}
  for(const key of ['find','category','skill','budget'])$(key).value=''
@@ -219,23 +238,26 @@ $('reset').onclick=$('clear').onclick=()=>{
 }
 const modal=document.querySelector('dialog')
 $('close').onclick=()=>modal.close()
-$('explain').onclick=()=>{
- const group=(title,rows,tone='')=>`<h3>${title}</h3><ul>${rows.map(([label,value,hint])=>`<li ${hint?'tabindex="0" data-hint="'+hint+'"':''}>${label}<b class="${tone}">${value}</b></li>`).join('')}</ul>`
- $('help').innerHTML=`<div class="guide"><h2>How Racket Score Works</h2><small>0–100 · Hover or tap a factor for details</small>
- ${group('Maximum points',[
- ['Net profit per craft','+30','Gold left after materials and the AH cut. Higher profit earns more points, up to 20g per craft.'],
- ['Sell Speed','+25','Estimates how quickly sales could cover nearby listings plus your craft. Fast earns 25, Medium 15, Slow 5 and Very Slow 0.'],
- ['Return on investment','+20','Profit compared with the gold spent on materials. Doubling your investment after fees earns all 20 points.'],
- ['Price stability','+10','Smaller price changes over the last three hours earn more points. The table selector does not affect scoring.'],
- ['Profit consistency (24h)','+10','How often the craft was profitable at hourly asking prices over the last day. At least 22 profitable hours earns all 10 points.'],
- ['Estimated sales volume','+5','Demand combines the last 24 hours (65%) and the last 3 hours (35%). Sales are estimated from listings.']
- ],'up')}
- ${group('Risk penalties',[
- ['Price down over 12% in 3h','−15%'],['Price up over 50% in 3h','−20%'],['Only one listing','−25%'],['Next price over 50% higher','−15%']
- ],'down')}
- ${group('Score limits',[
- ['Combined penalties','50% max'],['No estimated sales in 24h','10 max'],['No net profit','0'],['Insufficient data','—']
- ])}</div>`
+$('explain').onclick=()=>explainScore()
+function explainScore(id){
+ const recipe=catalog.recipes.find(r=>r.id===id)
+ const e=recipe&&computeRow(recipe)
+ const rows=[
+ ['Profit potential',30,'Profit per craft on a logarithmic scale. 1g or more earns full points.'],
+ ['Return on investment',25,'Net profit divided by material cost. A 100% return earns full points.'],
+ ['Sell speed',20,'Fast earns 20, Medium 12, Slow 5 and Very Slow 0.'],
+ ['Sales volume',15,'Daily demand blends 24h sales (65%) and recent 3h sales projected over a day (35%). Full points at 1,000 units on a logarithmic scale.'],
+ ['Profit momentum (3h)',10,'A 100% gain earns full points. The comparison uses at least 1s as the base. Flat or declining profit earns zero.']
+ ]
+ const why=e?.why
+ const message=!e?'No profit earns zero. No estimated sales in 24h caps the score at 10. Missing data shows a dash.':e.score==null?'Insufficient price, demand or 3h history.':e.profit<=0?'No positive net profit.':why.raw>e.score?'No estimated sales in 24h. Score capped at 10.':''
+ $('help').innerHTML=`<div class="guide"><h2>${e?e.name:'How Racket Score Works'}</h2>
+ <small>${e?'Racket Score · '+num(e.score)+' / 100':'0–100'} · Hover or tap a factor for details</small>
+ ${!e||why.parts?'<ul>'+rows.map(([name,max,info],i)=>'<li tabindex="0" data-hint="'+info+'">'+name+'<b class="up">'+(e?why.parts[i]+' / ':'+')+max+'</b></li>').join('')+'</ul>':''}
+ ${message?'<p>'+message+'</p>':''}
+ <h3>Risk ${e?riskLabel(e):''}</h3>
+ ${e?.riskInfo?.reasons.length?'<ul>'+e.riskInfo.reasons.map(t=>'<li>• '+t+'</li>').join('')+'</ul>':''}
+ <small>Risk tracks price swings, supply, listing gaps, demand and material costs separately. It limits suggested batches without reducing your score. Both ratings stay fixed when you switch trend periods.</small></div>`
  modal.showModal()
 }
 $('sources').onclick=()=>{
@@ -270,4 +292,4 @@ document.addEventListener('pointerdown',e=>{hideHint();if(e.pointerType==='touch
 document.addEventListener('scroll',hideHint,true)
 document.addEventListener('keydown',e=>{if(e.key==='Escape')hideHint()})
 
-changeMarket();checkRecipes();setInterval(stamp,60000)
+changeMarket();checkRecipes();setInterval(()=>{if(state.time&&Date.now()-state.time>2*hour&&$('stamp').dataset.age!=='old')refresh();else stamp()},60000)

@@ -57,7 +57,7 @@ function quote(id,n,market,books){
 // Recipe IDs checked against wow-forever.gg/professions/alchemy/ (Dec 20).
 const cooldowns=new Set(catalog.cooldowns||[12216,6020,6021,9943,9944,9945,9946,9947,9948,9949,9950,13146,9840,59405])
 const speedBands=[
- ['Fast','under 2h',25],['Medium','2 to under 8h',15],
+ ['Fast','under 2h',20],['Medium','2 to under 8h',12],
  ['Slow','8 to under 24h',5],['Very Slow','24h or longer',0]
 ]
 function turnover(p,qty){
@@ -66,48 +66,74 @@ function turnover(p,qty){
  const hours=rate?(p.depth5+qty)/rate:Infinity
  return {rate,hours,band:hours<2?0:hours<8?1:hours<24?2:3}
 }
-function consistency(r,market,cut){
- let gains=0
- for(let i=1;i<=24;i++){
-  const price=market.get(r.item)?.asks?.at(-i)
-  if(!(price>0))return null
-  let cost=0
-  if(catalog.pastCost){
-   cost=catalog.pastCost(r,id=>market.get(id)?.asks?.at(-i))
-   if(cost==null)return null
-  }else for(const [id,n] of r.r){
-   const ask=market.get(id)?.asks?.at(-i)
-   const unit=Math.min(ask>0?ask:Infinity,catalog.vendor[id]??Infinity)
-   if(!Number.isFinite(unit))return null
-   cost+=unit*n
-  }
-  const gross=r.qty*price
-  if(gross-Math.floor(gross*cut/100)>cost)gains++
+// Use a single historical horizon for the output and all material routes.
+// The bulk snapshot includes now and 23 previous hours.
+function comparison(r,market,cut,h){
+ const ids=[r.item,...(catalog.dependencies?.(r)||r.r.map(([id])=>id))]
+ const approximate=h===24&&ids.some(id=>market.get(id)?.windowStart)
+ const price=id=>{
+  const p=market.get(id)
+  return approximate?p?.asks?.at(-24):p?.previous?.[h]
  }
- return gains/24
+ const sale=price(r.item)
+ let cost=0
+ if(catalog.pastCost)cost=catalog.pastCost(r,price)
+ else for(const [id,n] of r.r){
+  const ask=price(id),unit=Math.min(ask>0?ask:Infinity,catalog.vendor[id]??Infinity)
+  if(!Number.isFinite(unit)){cost=null;break}
+  cost+=unit*n
+ }
+ const gross=sale*r.qty
+ return {approximate,cost,sale:sale>0?sale:null,profit:sale>0&&cost!=null?gross-Math.floor(gross*cut/100)-cost:null}
 }
-function scoreFor(profit,roi,p,speed,frequency){
+function profitTrend(now,old){
+ if(now==null||old==null)return null
+ const delta=now-old
+ // Rank small bases by a 1s floor. Show copper instead of an inflated percentage.
+ const rank=100*delta/Math.max(100,Math.abs(old))
+ const label=now>0&&old<=0?'Newly profitable':now<0&&old>=0?'Now unprofitable':null
+ return {delta,rank,label,absolute:Math.abs(old)<100}
+}
+function scoreFor(profit,roi,p,speed,previous){
  if(profit==null)return {value:null}
  if(profit<=0)return {value:0}
- if(!speed||![roi,frequency,p.trend,p.listings].every(Number.isFinite))return {value:null}
+ if(!speed||!Number.isFinite(roi)||previous==null)return {value:null}
  const cap=x=>Math.min(1,Math.max(0,x))
  const parts=[
-  30*cap(Math.log1p(profit/1000)/Math.log(201)),
-  speedBands[speed.band][2],20*cap(roi/100),
-  10*cap(1-Math.abs(p.trend)/50),
-  frequency>=.90?10:frequency>=.75?8:frequency>=.5?5:frequency>=.25?2:0,
-  5*cap(Math.log1p(speed.rate*24)/Math.log(1001))
- ]
- let multiplier=1
- if(p.trend< -12)multiplier*=.85
- if(p.trend>50)multiplier*=.8
- if(p.listings===1)multiplier*=.75
- if(p.ask2>1.5*p.ask)multiplier*=.85
- multiplier=Math.max(.5,multiplier)
- const total=Math.round(parts.reduce((a,b)=>a+b,0)*multiplier)
- return {value:Math.min(p.sold?100:10,Math.max(1,total)),parts,multiplier}
+  30*cap(Math.log1p(profit/100)/Math.log(101)),
+  25*cap(roi/100),speedBands[speed.band][2],
+  15*cap(Math.log1p(speed.rate*24)/Math.log(1001)),
+  10*cap(profitTrend(profit,previous).rank/100)
+ ].map(Math.round)
+ const raw=parts.reduce((a,b)=>a+b,0)
+ return {value:Math.min(p.sold?100:10,raw),parts,raw}
 }
-function compute(r,market,books,cut,blocked=false,batch=1){
+const riskNames=['Low','Medium','High','Extreme']
+function marketRisk(p,cost,prior){
+ if(!p.ask||!Number.isFinite(p.trend)||!p.listings||p.sold==null||cost==null||!prior)return null
+ let points=0
+ const reasons=[]
+ function flag(n,msg){points+=n;reasons.push(msg)}
+ if(p.trend>50||p.trend< -12)flag(2,'AH price '+(p.trend>0?'up ':'down ')+Math.abs(p.trend).toFixed(1)+'% in 3h')
+ if(p.avgListed24>0&&p.listed<p.avgListed24*.25)flag(2,'Supply '+Math.round(100*(1-p.listed/p.avgListed24))+'% below daily average')
+ if(p.listings===1)flag(3,'Only one listing')
+ else if(p.listings<5)flag(1,'Only '+p.listings+' listings')
+ if(p.ask2>p.ask*1.5)flag(2,'Next ask over 50% higher')
+ if(!p.sold)flag(4,'No estimated sales in 24h')
+ else if(p.lastSoldP>0&&p.ask>p.lastSoldP*1.25)flag(2,'Current ask '+Math.round(100*(p.ask/p.lastSoldP-1))+'% above last inferred sale')
+ else if(!p.recent)flag(1,'No estimated sales in 3h')
+ if(cost>prior*1.2)flag(1,'Craft cost up '+Math.round(100*(cost/prior-1))+'% in 3h')
+ const changes=(p.asks||[]).filter((v,i,a)=>i&&v>0&&a[i-1]>0&&Math.abs(v/a[i-1]-1)>.15)
+ if(changes.length>=4)flag(1,'Repeated hourly price swings over 15%')
+ return {level:points>=9?3:points>=4?2:points>=2?1:0,reasons}
+}
+function suggested(e){
+ if(cooldowns.has(e.id)||!(e.profit>0)||!e.sold||!e.p.recent||e.risk==null||e.risk===3)return 0
+ const qty=e.r.qty
+ const n=Math.min(Math.ceil(e.sold*.02/qty),Math.ceil(e.p.recent*.1/qty))
+ return e.risk===2?Math.min(5,Math.ceil(n*.1)):e.risk===1?Math.ceil(n/2):n
+}
+function compute(r,market,books,cut,blocked=false,batch=1,period=3){
  const p=r.bop?{}:market.get(r.item)||{},parts=r.r.map(([id,n])=>(catalog.price||quote)(id,n*batch,market,books))
  const cost=!blocked&&parts.every(a=>a.total!=null)?parts.reduce((s,a)=>s+a.total,0):null
  const sale=p.ask>0?p.ask:null,gross=sale==null?null:sale*r.qty*batch
@@ -115,6 +141,10 @@ function compute(r,market,books,cut,blocked=false,batch=1){
  const profit=cost==null||gross==null?null:gross-fee-cost
  const roi=cost>0&&profit!=null?profit*100/cost:null
  const speed=turnover(p,r.qty)
- const score=scoreFor(profit,roi,p,speed,profit>0?consistency(r,market,cut):null)
- return {r,id:r.id,name:r.name,p,parts,cost,sale,gross,fee,profit,roi,speed,sell:speed?.hours??null,score:score.value,why:score,sold:p.sold??null,estimate:parts.some(a=>a.estimate),blocked}
+ const three=blocked||r.bop||batch!==1?{}:comparison(r,market,cut,3)
+ const before=period===3||blocked||r.bop||batch!==1?three:comparison(r,market,cut,period)
+ const change=profitTrend(profit,before.profit)
+ const riskInfo=marketRisk(p,cost,three.cost)
+ const score=scoreFor(profit,roi,p,speed,three.profit)
+ return {before,change,trend:change?.rank??null,riskInfo,risk:riskInfo?.level??null,r,id:r.id,name:r.name,p,parts,cost,sale,gross,fee,profit,roi,speed,sell:speed?.hours??null,score:score.value,why:score,sold:p.sold??null,estimate:parts.some(a=>a.estimate),blocked}
 }

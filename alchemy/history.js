@@ -41,7 +41,7 @@ function samples(e,view=range){
 }
 function activity(e,wide){
  return `<div class="chartHead"><h3>${wide?e.name:'Market Activity'}</h3><div class="periods">${Object.keys(windows).map(k=>`<button data-range="${k}" aria-pressed="${k===range}">${k}</button>`).join('')}</div>${wide?'':'<button id="expand" aria-label="Expand chart" title="Expand chart"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3H8 M12 3H17V8 M17 12V17H12 M8 17H3V12"/></svg></button>'}</div>
- <div class="metrics"><span>Listed <b>${num(e.p.listed)}</b></span><span>Est. sold 3h <b>${num(e.p.recent)}</b></span><span>Est. sold 24h <b>${num(e.sold)}</b></span><span>Racket Score ${scoreBadge(e.score)}</span></div>
+ <div class="metrics"><span>Listed <b>${num(e.p.listed)}</b></span><span>Est. sold 3h <b>${num(e.p.recent)}</b></span><span>Est. sold 24h <b>${num(e.sold)}</b></span><span>Racket Score ${scoreBadge(e)}</span></div>
  <div class="plot" tabindex="0" aria-label="Price history. Left and right select a snapshot. Down shows sales. Up shows prices."></div>
  <div class="legend"><span>● Lowest buyout</span><span title="Estimated per unit from historical lowest asks and vendor prices">◆ Est. craft cost</span><span>▥ Est. sales</span><small>UTC · ${windows[range][1]}h</small></div><div class="extremes"></div>`
 }
@@ -153,7 +153,7 @@ document.addEventListener('click',ev=>{
  if(!b)return
  if(b.id==='expand'){$('large').showModal();syncCharts()}
  if(b.id==='shrink')$('large').close()
- if(b.hasAttribute('data-info'))$('explain').click()
+ if(b.hasAttribute('data-info'))explainScore(+b.dataset.info)
  if(b.dataset.range){
   range=b.dataset.range
   inspect(catalog.recipes.find(r=>r.id===expanded))

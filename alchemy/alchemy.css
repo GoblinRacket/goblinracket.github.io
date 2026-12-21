@@ -110,3 +110,13 @@ strong.gain,.tip strong{font:inherit;font-weight:700;letter-spacing:normal;displ
 .tip strong{font-size:12px}
 .gain>span:first-child{vertical-align:baseline}
 .guide [data-hint]{border-bottom:1px dotted #34443c}
+.hint{white-space:pre-line;line-height:1.55}
+.profitTrend,.risk{font-size:13px;font-weight:600;cursor:help}
+.risk0{color:#79dfb7}.risk1{color:#f4cf7b}.risk2{color:#ff9480}.risk3{color:#d4a3ff}
+.changes{display:flex;align-items:center;gap:7px 15px;flex-wrap:wrap;margin:12px 0;color:#bbcbc4;font-size:13px}
+.details .changes small{margin:0;width:100%;color:#9fb7ad}
+.changes span{white-space:nowrap}
+.guide ul{margin-top:12px}
+@media(min-width:601px){td:not(.detail),th{padding:0 9px}.item{min-width:160px}.profitTrend{display:inline-block;max-width:120px;white-space:normal}}
+@media(max-width:600px){table:has(.detail) thead{position:static}.meta{flex-wrap:wrap;gap:8px}.recipe td:last-child{grid-column:3}.recipe td:nth-child(8){grid-column:2}.profitTrend,.risk{font-size:12px}}
+.details .changes .up{color:#72dfad}.details .changes .down{color:#fc9986}

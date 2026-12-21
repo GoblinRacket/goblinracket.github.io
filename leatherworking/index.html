@@ -1,8 +1,8 @@
 <!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Leatherworking • Goblin Racket</title>
-<link rel="icon" href="../assets/logo.webp"><link rel="stylesheet" href="../style.css?v=89dfa5928d"><link rel="stylesheet" href="../alchemy/alchemy.css?v=e065437f12">
-<script defer src="../houses.js?v=74f65b4152"></script><script defer src="catalog.js?v=1b5c11cf86"></script><script defer src="baseline.js?v=2998478d2a"></script><script defer src="planner.js?v=cd0edcdf5f"></script><script defer src="../alchemy/model.js?v=3d252f56e4"></script><script defer src="../alchemy/market.js?v=8d64e627d3"></script><script defer src="../alchemy/history.js?v=c2c0681033"></script><script defer src="../alchemy/page.js?v=662699e807"></script>
+<link rel="icon" href="../assets/logo.webp"><link rel="stylesheet" href="../style.css?v=89dfa5928d"><link rel="stylesheet" href="../alchemy/alchemy.css?v=f027147cb2">
+<script defer src="../houses.js?v=74f65b4152"></script><script defer src="catalog.js?v=1b5c11cf86"></script><script defer src="baseline.js?v=2998478d2a"></script><script defer src="planner.js?v=cd0edcdf5f"></script><script defer src="../alchemy/model.js?v=acc9d7e772"></script><script defer src="../alchemy/market.js?v=8d64e627d3"></script><script defer src="../alchemy/history.js?v=d8be82e063"></script><script defer src="../alchemy/page.js?v=25ab08f26d"></script>
 <link rel="stylesheet" href="leather.css?v=6a11e9ba20"></head><body>
 <header><div class="wrap bar"><a href="../" class="brand"><img src="../assets/logo.webp" alt="">Goblin Racket</a>
 <a href="../#professions" class="back">← Professions</a>
@@ -15,8 +15,8 @@
 <select id="category" aria-label="Category"><option value="">All categories</option></select>
 <button id="profit" aria-pressed="false">Profitable only</button><button id="stars" aria-pressed="false">☆ Favorites</button>
 <button id="advanced" aria-expanded="false">Filters +</button></section>
-<div id="more" hidden><label>My skill <input id="skill" type="number" min="1" max="300" placeholder="1–300"></label><label>Budget in gold <input id="budget" type="number" min="0" step="any" placeholder="Any"></label><label><input type="checkbox" id="cooldowns"> Hide Cooldowns</label><label><input type="checkbox" id="tradeable"> Tradeable only</label><select id="spec" aria-label="Specialization"><option value="">All specializations</option><option>General</option><option>Dragonscale</option><option>Elemental</option><option>Tribal</option></select><button id="reset">Reset filters</button></div>
-<div class="meta"><span id="count" aria-live="polite"></span><div id="note">Price Change <div class="periods" role="group" aria-label="Price change period"><button data-hours="3">3H</button><button data-hours="12">12H</button><button data-hours="24">24H</button></div></div></div>
+<div id="more" hidden><label>My skill <input id="skill" type="number" min="1" max="300" placeholder="1–300"></label><label>Budget in gold <input id="budget" type="number" min="0" step="any" placeholder="Any"></label><label><input type="checkbox" id="cooldowns"> Hide Cooldowns</label><label><input type="checkbox" id="tradeable"> Tradeable only</label><select id="spec" aria-label="Specialization"><option value="">All specializations</option><option>General</option><option>Dragonscale</option><option>Elemental</option><option>Tribal</option></select><label>Max risk <select id="riskFilter"><option value="">Any</option><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option><option value="3">Extreme</option></select></label><button id="reset">Reset filters</button></div>
+<div class="meta"><span id="count" aria-live="polite"></span><div id="note">Trend Period <div class="periods" role="group" aria-label="Trend period"><button data-hours="3">3H</button><button data-hours="12">12H</button><button data-hours="24">24H</button></div></div></div>
 <div id="warn" hidden></div>
 <div class="tableBox"><table><thead><tr id="heads"></tr></thead><tbody id="body"></tbody></table></div>
 <div id="empty" hidden>No matches. <button id="clear">Clear filters</button></div>
