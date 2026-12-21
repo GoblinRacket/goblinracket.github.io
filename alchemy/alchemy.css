@@ -15,7 +15,10 @@ th{background:#1b2b23;position:sticky;top:0;color:#c5cec3;z-index:2;height:43px;
 th button{width:100%;text-align:inherit;font-weight:600;height:40px}th.active{color:var(--gold)}
 td:first-child,th:first-child{text-align:left}
 tbody tr:nth-child(odd){background:#101a18}tbody tr:nth-child(even){background:#0e1715}
-tbody tr.recipe{cursor:pointer}tbody tr.recipe:hover,tbody tr.selected{background:#183227}
+tbody tr.recipe{cursor:pointer}tbody tr.selected{background:#183227}
+@media (hover:hover){
+ tbody tr.recipe:not(.selected):hover{background:linear-gradient(var(--gold),var(--gold)) left center/2px 100% no-repeat rgba(255,255,255,.10)}
+}
 .item{display:flex;align-items:center;gap:9px;color:#f4d699;font-size:15px;font-family:Georgia,serif;font-weight:bold;text-align:left;white-space:normal}
 .item img{border-radius:5px;border:1px solid #706043;width:32px;height:32px}.cell{display:flex;align-items:center;gap:9px}
 .star{font-size:21px;color:#83998d;min-width:21px}.star[aria-pressed=true]{color:#f5c865}
