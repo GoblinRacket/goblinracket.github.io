@@ -89,10 +89,9 @@ function comparison(r,market,cut,h){
 function profitTrend(now,old){
  if(now==null||old==null)return null
  const delta=now-old
- // Rank small bases by a 1s floor. Show copper instead of an inflated percentage.
- const rank=100*delta/Math.max(100,Math.abs(old))
+ const rank=old===0?null:100*delta/Math.abs(old)
  const label=now>0&&old<=0?'Newly profitable':now<0&&old>=0?'Now unprofitable':null
- return {delta,rank,label,absolute:Math.abs(old)<100}
+ return {delta,rank,label}
 }
 function scoreFor(profit,roi,p,speed,previous){
  if(profit==null)return {value:null}
@@ -103,7 +102,7 @@ function scoreFor(profit,roi,p,speed,previous){
   30*cap(Math.log1p(profit/100)/Math.log(101)),
   25*cap(roi/100),speedBands[speed.band][2],
   15*cap(Math.log1p(speed.rate*24)/Math.log(1001)),
-  10*cap(profitTrend(profit,previous).rank/100)
+  10*cap((profit-previous)/Math.max(100,Math.abs(previous)))
  ].map(Math.round)
  const raw=parts.reduce((a,b)=>a+b,0)
  return {value:Math.min(p.sold?100:10,raw),parts,raw}

@@ -47,13 +47,12 @@ function deltaText(now,old){
 function trendLabel(e,expandedView=false){
  const a=e.before,d=e.change
  const cost=deltaText(e.cost,a.cost),sale=deltaText(e.sale,a.sale)
- const change=!d?missing:d.absolute?(d.delta>0?'+':'')+money(d.delta,false):(d.rank>0?'+':'')+d.rank.toFixed(1)+'%'
- const label=d?.label||change
+ const change=d?.rank==null?missing:(d.rank>0?'+':'')+d.rank.toFixed(1)+'%'
  const interval=a.approximate?'≈24h (23h available)':period+'h'
- if(expandedView)return `<div class="changes"><small>Per craft · ${interval}</small><span>Craft cost <b class="${cost===missing?'':tint(a.cost-e.cost)}">${cost}</b></span><span>AH price <b class="${sale===missing?'':tint(e.sale-a.sale)}">${sale}</b></span><span>Profit <b class="${tint(d?.delta)}">${label}</b></span></div>`
+ if(expandedView)return `<div class="changes"><small>Per craft · ${interval}</small><span>Craft cost <b class="${cost===missing?'':tint(a.cost-e.cost)}">${cost}</b></span><span>AH price <b class="${sale===missing?'':tint(e.sale-a.sale)}">${sale}</b></span><span>Profit <b class="${d?.rank==null?'':tint(d.delta)}">${change}</b></span></div>`
  if(!d)return missing
- const hint=[interval+' · Per craft','Craft cost   '+cost,'AH price   '+sale,'Profit   '+change,'Previous profit   '+money(a.profit,false),'Current profit   '+money(e.profit,false)].join('\n')
- return `<span class="profitTrend ${tint(d.delta)}" tabindex="0" data-hint="${hint}">${a.approximate?'≈ ':''}${label}</span>`
+ const hint=[interval+' · Per craft','Craft cost   '+cost,'AH price   '+sale,'Profit   '+change,'Previous profit   '+money(a.profit,false),'Current profit   '+money(e.profit,false),d.label,d.rank==null?'Previous profit was zero. Percentage unavailable.':null].filter(Boolean).join('\n')
+ return `<span class="profitTrend ${d.rank==null?'':tint(d.delta)}" tabindex="0" data-hint="${hint}">${a.approximate&&d.rank!=null?'≈ ':''}${change}</span>`
 }
 function riskLabel(e){
  if(e.risk==null)return missing
@@ -66,7 +65,7 @@ function headerHint(k){
   name:'Select an item for ingredients and price history.',
   cost:'Materials for one craft. ≈ uses lowest asks until available stacks are checked.',
   sale:'Lowest buyout per unit.',
-  trend:'Change in net profit per craft. Below 1s of prior profit, shows the coin change and ranks against a 1s base. ≈ uses the nearest available hour.',
+  trend:'Change in net profit per craft. Change is divided by the size of the previous profit or loss. A dash means zero prior profit or missing data. ≈ uses the nearest available hour.',
   risk:'Low to Extreme. Hover over a rating for its reasons. Independent of Racket Score.',
   profit:'Net profit per craft after the '+state.fee+'% AH cut, assuming all units sell.',
   sell:'Estimated market turnover based on recent sales and competing listings. Faster sorts first.',
