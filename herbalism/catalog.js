@@ -12,31 +12,47 @@ const herbFactors=[
 function herbRow(r){
  const p=state.prices.get(r.id)||{},sale=p.ask>0?p.ask:null,old=p.previous?.[period]
  const speed=turnover(p,1),riskInfo=marketRisk(p),trend=old>0&&sale?(sale/old-1)*100:null
- let score=null,parts=null,raw=null
+ let score=null,parts=null,raw=null,penalty=0
  if(speed&&Number.isFinite(p.trend)){
   const earlier=p.sold-p.recent
   const acceleration=earlier>=7&&p.recent>=10?Math.min(1,Math.max(0,(7*p.recent/earlier-1)/2))*Math.min(1,p.recent/30):0
   const log=(n,max)=>Math.min(1,Math.log1p(n)/Math.log1p(max))
   parts=[20*log(sale/100,10000),25*log(p.sold,50000),[20,12,5,0][speed.band],Math.min(20,Math.max(0,p.trend*.4)),15*acceleration].map(Math.round)
   raw=parts.reduce((s,v)=>s+v,0)
-  score=p.sold?raw:Math.min(10,raw)
+  ;({value:score,penalty}=adjustScore(p,raw))
  }
- return {id:r.id,name:r.name,r,sale,trend,speed,sell:speed?.hours??null,p,sold:p.sold??null,score,why:{parts,raw},riskInfo,risk:riskInfo?.level??null}
+ return {id:r.id,name:r.name,r,sale,trend,speed,sell:speed?.hours??null,p,sold:p.sold??null,score,why:{parts,raw,penalty},riskInfo,risk:riskInfo?.level??null}
 }
 function herbTrend(e){
  if(e.trend==null)return missing
  const approx=period===24&&e.p.windowStart
  return '<b class="'+tint(e.trend)+'" title="'+(approx?'From the first available price in 24h':'Change over '+period+'h')+'">'+(approx?'≈ ':'')+(e.trend>0?'+':'')+e.trend.toFixed(1)+'%</b>'
 }
+let openUses=null
+function toggleUses(button){
+ const open=button.getAttribute('aria-expanded')!=='true'
+ openUses=open?expanded:null
+ document.getElementById('otherUses').hidden=!open
+ button.setAttribute('aria-expanded',open)
+ button.textContent=open?'Show less':button.dataset.more
+ if(!open)button.scrollIntoView({block:'nearest'})
+}
 function herbDetails(e){
+ const open=openUses===e.id
  const r=e.r,uses=herbUses[e.id],sold=x=>state.prices.get(x[2])?.sold??-1
  const links=[...uses].sort((a,b)=>sold(b)-sold(a)).map(([key,id,item,name,icon,n])=>
   `<a class="use" href="../${key}/?recipe=${id}"><img alt="" loading="lazy" src="${icon?'https://render.worldofwarcraft.com/forever-us/icons/56/'+icon:fallbackIcon}"><span>${name}</span><small>×${n}</small></a>`)
  return `<div class="details"><section class="gather"><h3>${r.name}</h3>
  <p>Skill ${r.skill} · ${r.source}</p>
  <h4>Gathering zones</h4><div class="regions">${r.zones.map(z=>'<span>'+z+'</span>').join('')}</div>
- ${links.length?'<h4>Used in <small>Per craft</small></h4>'+links.slice(0,3).join(''):''}
- ${links.length>3?'<details class="route" data-part="'+r.id+'"><summary>View all '+links.length+' recipes</summary>'+links.slice(3).join('')+'</details>':''}
+ ${links.length?'<h4>Used in ('+links.length+') <small>Per craft</small></h4>'+links.slice(0,5).join(''):''}
+ ${links.length>5?moreUses(links,open):''}
  <a class="wowhead" target="_blank" rel="noopener" href="https://www.wowhead.com/forever/item=${r.item}">View Item ↗ <img src="../assets/wowhead.png" alt="on Wowhead" width="18" height="18"></a></section>
  <section class="activity">${activity(e,false)}</section></div>`
+}
+
+function moreUses(links,open){
+ const count=links.length-5,label='Show '+count+' more recipe'+(count===1?'':'s')
+ return `<div id="otherUses" ${open?'':'hidden'}>${links.slice(5).join('')}</div>
+ <button class="toggleUses" type="button" aria-expanded="${open}" aria-controls="otherUses" data-more="${label}">${open?'Show less':label}</button>`
 }

@@ -6,9 +6,11 @@ body.herbalism{--treasure:url('../assets/herbalism-treasure.webp')}
 .regions{display:flex;gap:5px;flex-wrap:wrap}
 .regions span{padding:5px 8px;border:1px solid #305448;border-radius:5px;color:#a3e6c6;background:#122920;font-size:13px}
 .gather a.use{display:flex;align-items:center;gap:9px;min-height:37px;border-bottom:1px solid #21332e;text-decoration:none;color:#e2e8df;font-size:14px}
-.gather a.use:hover,.gather summary:hover{color:#fff2ba}
+.gather a.use:hover,.gather .toggleUses:hover{color:#fff2ba}
 .use img{width:25px;height:25px;border-radius:4px}
 .use small{margin-left:auto}
-.gather summary{margin:12px 0;cursor:pointer;color:#82dfbc;font-size:13px}
+.gather .toggleUses{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;padding:12px 0;color:var(--gold);font-size:13px;background:transparent;border:0}
+.toggleUses:before{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+.toggleUses[aria-expanded=true]:before{transform:translateY(2px) rotate(225deg)}
 .herbalism .legend>span:nth-child(2){color:#78baff}
 @media(max-width:900px){.gather{border:0}}

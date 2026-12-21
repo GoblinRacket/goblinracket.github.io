@@ -111,7 +111,7 @@ function install(entry){
  const previous=history.get(Math.floor(state.time/hour)-24)?.ask
  const p=state.prices.get(id)
  if(p&&previous>0){p.previous[24]=previous;p.windowStart=false}
- if(p&&entry.forecast!=null){p.forecast=entry.forecast;p.supply=entry.supply}
+ if(p&&entry.forecast!=null){p.busyWindow=entry.busyWindow;p.forecast=entry.forecast;p.supply=entry.supply}
  if(book?.length)state.books.set(id,book)
 }
 function prepare(id){
@@ -162,9 +162,10 @@ async function fetchSeries(id,task,key,time){
   if(pending.get(id)!==task||key!==state.key||time!==state.time)return
   if(d.house.key!==key||d.item.id!==id||!d.series?.t||d.bookT!==time)throw Error('Unmatched history')
   const {t,ask,sold}=d.series
-  const forecast=size===720?forecastDemand(d.series,time):null
+  const signals={}
+  const forecast=size===720?forecastDemand(d.series,time,signals):null
   const supply=size===720?supplySignals(d.series,time):null
-  const entry={id,key,time,size,series:{t,ask,sold},book:d.book,forecast,supply}
+  const entry={id,key,time,size,...signals,series:{t,ask,sold},book:d.book,forecast,supply}
   install(entry);remember(entry)
  }catch{
   if(pending.get(id)===task&&!(loaded.get(id)>0))loaded.set(id,-1)

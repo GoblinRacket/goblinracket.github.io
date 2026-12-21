@@ -48,3 +48,17 @@
 @media(max-width:900px){.boards{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr;margin-top:0;padding:0}.stat{padding:10px 13px}.stat:nth-child(3){border-left:none}.stat:nth-child(n+3){border-top:1px solid #4a4835}.stat svg{display:block}.realm{display:grid;gap:4px;text-align:right}.realm select{padding:5px}.bar{gap:10px}}
 @media(max-width:650px){.stat svg{display:none}.stat small{font-size:10px}.stat b{font-size:17px}.stat span{font-size:11px;margin-left:1px}.stats{margin-top:10px}.realm select{font-size:11px;max-width:138px}#age{font-size:10px}.brand{font-size:14px;gap:4px}.bar{gap:3px}.fav{top:5px;right:4px}.board{padding:12px}.board h2{font-size:17px;gap:6px}.board h2 svg{width:16px}.boards{gap:12px}.hit{font-size:12px;gap:7px}.hit span:first-of-type{font-size:14px}.move{font-size:12px}#spans button{font-size:11px;padding:6px}.stat{white-space:normal}}
 @media(max-width:540px){#movers{grid-template-columns:1fr;gap:0}.move{min-height:39px;font-size:14px}.bar{height:auto;padding-block:9px}.realm{margin-left:0}.brand{white-space:normal}.realm select{width:124px}.stat{padding:10px}.stat span{display:block;margin-top:3px}.stat small{letter-spacing:.2px}.board h2{flex-wrap:wrap}}
+#age.live::before{content:"";display:inline-block;width:6px;height:6px;background:currentColor;border-radius:50%;margin:0 7px 2px 0}
+.stat svg{overflow:visible}
+.glint{display:none}
+.stat circle{fill:currentColor;stroke-width:0}
+@media(prefers-reduced-motion:no-preference){
+ #age.live::before,.stat circle{animation:pulse 2.6s ease-in-out infinite}
+ .stat .glint{display:block;stroke:#fff9dd;stroke-width:2.2;stroke-dasharray:8 102;animation:trace 5s ease-in-out infinite}
+ .stat:nth-child(even) .glint{animation-delay:-2.5s}
+ .stat .rise{--flash:#77ffbe;animation:flash 1.2s ease-out}
+ .stat .fall{--flash:#ff8978;animation:flash 1.2s ease-out}
+}
+@keyframes pulse{50%{filter:drop-shadow(0 0 3px currentColor);opacity:.55}}
+@keyframes trace{0%{stroke-dashoffset:9;opacity:0}12%,55%{opacity:.85}70%,100%{stroke-dashoffset:-101;opacity:0}}
+@keyframes flash{0%,50%{color:var(--flash)}}

@@ -118,9 +118,9 @@ function recommendation(e){
  if(!e.sold||!e.p.recent)return no('No estimated sales in the last 3 hours.')
  const plan=craftPlan(e,state.prices,state.books,state.fee,goldBudget())
  if(!plan||plan.waiting)return incomplete()
- if(!plan.count)return no(plan.reason)
+ if(!plan.count)return no((demandCheck(e.p).weak?'Unconfirmed price jump · ':'')+plan.reason)
  if(!plan.worthwhile)return no(fmt(plan.count)+' crafts would earn '+money(plan.profit,false)+' at buyout, below the 1g minimum.\n'+plan.reason)
- const hint=['Next 3 hours · '+fmt(e.p.forecast)+' estimated market sales',
+ const hint=[...(demandCheck(e.p).weak?['Unconfirmed price jump · Half share, tested at last estimated sale']:[]),'Next 3 hours · '+fmt(e.p.forecast)+' estimated market sales',
   'Target share '+(plan.share*100).toFixed(1)+'% · '+fmt(plan.count*e.r.qty)+' units',
   'Net after a '+(plan.drop*100).toFixed(1)+'% price drop   '+money(plan.stress,false),
   plan.reason,'Potential profit assumes all units sell at buyout after the AH fee. Deposits excluded.'].join('\n')
@@ -195,6 +195,7 @@ function refresh(){
 $('body').addEventListener('error',e=>{if(e.target.tagName==='IMG'&&!e.target.src.endsWith(catalog.icon||'trade_alchemy.jpg'))e.target.src=fallbackIcon},true)
 $('body').onclick=e=>{
  const b=e.target.closest('button')
+ if(catalog.gathering&&b?.matches('.toggleUses'))return toggleUses(b)
  if(b?.hasAttribute('data-info')||(!b?.dataset.count&&e.target.closest('[data-hint]')))return
  if(b?.dataset.step||b?.dataset.count){
   setBatch(b.dataset.count||batch+Number(b.dataset.step));return
@@ -213,6 +214,7 @@ $('body').onclick=e=>{
  previous?.classList.remove('selected')
  previous?.querySelector('.item').setAttribute('aria-expanded','false')
  $('detail')?.parentNode.remove()
+ if(catalog.gathering)openUses=null
  expanded=expanded===id?null:id;batch=1
  const r=catalog.recipes.find(r=>r.id===expanded)
  inspect(r)
@@ -300,8 +302,8 @@ function explainScore(id){
   [3,'Sales volume',10,'Estimated sales in 24 hours. Log scale up to 10,000 units.'],
   [6,'Demand acceleration',5,'Hourly sales in the last 3h compared with the previous 21h. Requires 10 recent and 7 earlier sales. Full bonus at triple speed with 30+ recent sales.']
  ]
- const levels=['Stable prices and steady demand.',catalog.gathering?'Uneven demand or limited supply.':'Thin margins or uneven demand.','Sharp price swings or limited sales.','Severe price spikes or very little trading.']
- const note=!e?'':e.score==null?'Missing price, demand or 3h history.':e.profit<=0?'No positive net profit.':why.raw>e.score?'No estimated sales in 24h. Score capped at 10.':''
+ const levels=['Stable prices and steady demand.',catalog.gathering?'Uneven demand or limited supply.':'Thin margins or uneven demand.','Sharp price swings or limited sales.','Unsupported price spikes or very little trading.']
+ const note=!e?'':e.score==null?'Missing price, demand or 3h history.':e.profit<=0?'No positive net profit.':why.penalty?'Price spike without enough demand support. '+why.raw+' points − '+Math.round(100*why.penalty)+'% = '+e.score+'.':why.raw>e.score?'No estimated sales in 24h. Score capped at 10.':''
  const risks=e?.riskInfo?.reasons||[]
  const trophy='M7 3h10v6a5 5 0 0 1-10 0z M7 5H2q0 7 6 7 M17 5h5q0 7-6 7 M12 14v6 M7 21h10'
  const caution='M12 3 1 21h22z M12 9v5 M12 17v.3'
@@ -317,13 +319,13 @@ function explainScore(id){
   return `<div class="factor" tabindex="0" data-hint="${info}"><span>${name}</span><i aria-hidden="true"><i style="width:${100*pts/(e?max:30)}%"></i></i><b>${e?pts+' / ':''}${max}</b></div>`
  }).join(''):''}
  <div class="guideRule" aria-hidden="true">◇</div>
- ${note?'<div class="guideNote">'+note+'</div>':!e?'<ul>'+(catalog.gathering?'':'<li>Break-even or loss scores zero.</li>')+'<li>No sales in 24h caps the score at 10.</li><li>A dash means data is missing.</li></ul>':'<div class="guideNote">Hover or tap a factor to see how it’s scored.</div>'}
+ ${note?'<div class="guideNote">'+note+'</div>':!e?'<ul>'+(catalog.gathering?'':'<li>Break-even or loss scores zero.</li>')+'<li>No sales in 24h caps the score at 10.</li><li>Unsupported spikes reduce points by 15%, 30% or 50% as the price gap grows.</li><li>Accelerating sales or recurring busy hours can preserve the score.</li><li>A dash means data is missing.</li></ul>':'<div class="guideNote">Hover or tap a factor to see how it’s scored.</div>'}
  </section>
  <section id="gp1" role="tabpanel" aria-labelledby="gt1">${title}<h3>Risk levels</h3>
  ${levels.map((desc,i)=>`<div class="riskCard rc${i} ${e?.risk===i?'isCurrent':''}"><i aria-hidden="true"></i><div><b>${riskNames[i]}${e?.risk===i?' · Current':''}</b>${desc}</div></div>`).join('')}
  <div class="guideRule" aria-hidden="true">◇</div>
  ${risks.length?'<ul>'+risks.map(t=>'<li>'+t+'</li>').join('')+'</ul>':''}
- <div class="guideNote">${e&&e.risk==null?'Insufficient risk data. ':''}Risk is independent of Racket Score.</div>
+ <div class="guideNote">${e&&e.risk==null?'Insufficient risk data. ':''}A demand surge can still carry high risk. We compare price jumps with recent estimated sales and available supply.</div>
  </section></div>`
  const tabs=Array.from(modal.querySelectorAll('[role=tab]'))
  function selectTab(i){

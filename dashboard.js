@@ -25,7 +25,9 @@ function line(values){
  if(a.length<2)return ''
  const low=Math.min(...a),scale=Math.max(...a)-low||1
  const points=values.map((n,i)=>n==null?'':((!i||values[i-1]==null)?'M':'L')+(i*84/(values.length-1)).toFixed(1)+' '+(30-26*(n-low)/scale).toFixed(1)).join('')
- return '<svg aria-hidden="true" viewBox="0 0 84 34" class="'+(a.at(-1)<a[0]?'down':'up')+'"><path d="'+points+'"/></svg>'
+ const end=values.at(-1)
+ const dot=end==null?'':'<circle cx="84" cy="'+(30-26*(end-low)/scale).toFixed(1)+'" r="1.8"/>'
+ return '<svg aria-hidden="true" viewBox="-1 -1 90 36" class="'+(a.at(-1)<a[0]?'down':'up')+'"><path d="'+points+'"/><path class="glint" pathLength="100" d="'+points+'"/>'+dot+'</svg>'
 }
 function calcIndex(values){
  if(!base||!values.every(n=>n>0))return null
@@ -33,6 +35,31 @@ function calcIndex(values){
 }
 const labels=['Market value','Gold traded (24h)','Est. sold (24h)','Goblin Market Index']
 const descriptions=['Value of current listings using the median price of each item.','Estimated gold spent on completed auctions over 24 hours.','Estimated units sold over 24 hours.','Weighted price index of 18 staples. Click for details.']
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+const display=(n,i)=>n==null?'—':i===3?Math.round(n).toLocaleString('en-US'):compact.format(i<2?n/10000:n)+(i<2?' gold':' units')
+let lastValues=[],frame
+function transition(values){
+ cancelAnimationFrame(frame)
+ const previous=lastValues
+ lastValues=values
+ if(reduced.matches||document.hidden)return
+ const changes=[]
+ document.querySelectorAll('#stats .stat b').forEach((el,i)=>{
+  const from=previous[i],to=values[i]
+  if(!Number.isFinite(from)||!Number.isFinite(to)||display(from,i)===display(to,i))return
+  el.classList.add(to>from?'rise':'fall')
+  el.setAttribute('aria-label',display(to,i))
+  changes.push(t=>{el.textContent=display(from+(to-from)*t,i)})
+ })
+ if(!changes.length)return
+ const start=performance.now()
+ function tick(now){
+  const t=Math.min(1,Math.max(0,(now-start)/700))
+  for(const change of changes)change(1-(1-t)**3)
+  if(t<1)frame=requestAnimationFrame(tick)
+ }
+ tick(start)
+}
 function stats(h){
  let values=[null,null,null,null],old,lines=[[],[],[],[]]
  if(h){
@@ -50,15 +77,24 @@ function stats(h){
   lines=values.map((_,i)=>i===3?gmi:history.filter(a=>a[0]>=n-24).map(a=>a[i+1]))
  }
  $('#stats').innerHTML=labels.map((name,i)=>{
-  const n=values[i],value=n==null?'—':i===3?Math.round(n).toLocaleString('en-US'):compact.format(i<2?n/10000:n)+(i<2?' gold':' units')
+  const n=values[i],value=display(n,i)
   const tag=i===3?'button':'div',trend=change(n,old?.[i])
   return '<'+tag+' class="stat" title="'+descriptions[i]+(trend==null?'':' Change over 24h.')+'"><div><small>'+name+'</small><b>'+value+'</b> '+delta(trend)+'</div>'+line(lines[i])+'</'+tag+'>'
  }).join('')
+ transition(values)
  $('#stats button').onclick=()=>show('<h2>Goblin Market Index</h2><p>'+ (base?'1,000 on '+new Date(base[0]).toLocaleDateString()+' for '+selectedHouse().label+'.':'Waiting for a complete basket on this market.')+' A rise means the basket costs more. The percentage compares roughly 24 hours of lowest buyouts.</p>'+line(gmi)+'<p>Herbs 25% · Metals 20% · Consumables 20% · Enchanting 15% · Leather 10% · Cloth 10%</p><small>Three equally weighted items per group. Missing prices leave gaps. The other market totals build comparison history in this browser.</small>')
 }
 function movers(){
  for(const b of $('#spans').children)b.setAttribute('aria-pressed',parseInt(b.textContent)===span)
- const rows=prices.filter(x=>x.sold>=100&&x.listings>=5&&x.ask>0).map(x=>({...x,pct:change(x.ask,span===24?x.open:x.s?.at(-1-span))})).filter(x=>x.pct!=null).sort((a,b)=>b.pct-a.pct)
+ const rows=[]
+ for(const x of prices){
+  const prior=span===24?x.open:x.s?.at(-1-span)
+  if(!(prior>0&&x.ask>0&&x.sold>=100&&x.listings>=5&&Math.abs(x.ask-prior)>=1000))continue
+  if(!(x.paid>=.8*x.ask&&x.paid<=1.2*x.ask&&x.when<=time&&x.when>=time-3*hour))continue
+  rows.push({...x,pct:change(x.ask,prior)})
+ }
+ rows.sort((a,b)=>b.pct-a.pct)
+ $('#movers').title='Buyout changes of at least 10s · 100+ estimated sales in 24h · 5+ listings · Last estimated sale within 3h and within 20% of buyout'
  $('#movers').innerHTML=[1,-1].map(sign=>'<div><h3 class="'+(sign>0?'up':'down')+'">'+(sign>0?'Gainers':'Losers')+'</h3>'+
  ((sign===1?rows:rows.slice().reverse()).filter(x=>x.pct*sign>0).slice(0,5).map(x=>{
  const url=herbItems.some(h=>h.id===x.id)?'herbalism/?recipe='+x.id:'https://www.wowhead.com/forever/item='+x.id
@@ -88,9 +124,11 @@ function rank(data,house,feed){
 function stamp(){
  if(!time)return
  const m=Math.max(0,Math.floor((Date.now()-time)/60000))
- age.textContent='● Market updated '+(m<60?m+'m':Math.floor(m/60)+'h '+m%60+'m')+' ago'
+ age.textContent='Market updated '+(m<60?m+'m':Math.floor(m/60)+'h '+m%60+'m')+' ago'
  age.title=new Date(time).toLocaleString()
  age.className=m>=120?'down':'up'
+ age.classList.toggle('live',m<120&&socket?.readyState===1)
+ age.title+=age.classList.contains('live')?' · Live updates connected':' · Hourly refresh'
 }
 const get=url=>fetch(api+url,{signal:AbortSignal.timeout(20000)}).then(r=>{if(!r.ok)throw Error();return r.json()})
 document.addEventListener('error',e=>{if(e.target.matches?.('.board img')&&!e.target.src.endsWith('logo.webp'))e.target.src='assets/logo.webp'},true)
@@ -98,7 +136,7 @@ let recipes
 function switchHouse(){
  const house=houses.find(h=>h.key===select.value),gen=++generation
  save('market',house.key)
- clearTimeout(timer);clearInterval(ping);socket?.close()
+ clearTimeout(timer);clearInterval(ping);socket?.close();socket=null;age.className=''
  time=0;prices=[];base=null;gmi=[];summaries.clear();render();stats();age.textContent='Loading market…'
  $('#topRows').textContent=$('#movers').textContent='Loading market…'
  let loading=false
@@ -113,12 +151,13 @@ function switchHouse(){
    if(!d.items.length)throw Error()
    time=d.t
    const at=k=>d.f.indexOf(k),a=at('ask'),o=at('open24'),v=at('vol24'),l=at('listings')
-   prices=d.items.map(i=>({id:i.id,name:i.name,icon:i.icon?.split('/').pop(),s:i.s,ask:i.o[a],open:i.o[o],sold:i.o[v],listings:i.o[l]}))
+   prices=d.items.map(i=>({id:i.id,name:i.name,icon:i.icon?.split('/').pop(),s:i.s,ask:i.o[a],open:i.o[o],sold:i.o[v],listings:i.o[l],paid:i.o[at('lastSoldP')],when:i.o[at('lastSoldT')]}))
    stamp();stats(d.house);movers()
    const feed=await recipes
    if(gen===generation)rank(d,house,feed)
   }catch(err){
    if(gen!==generation)return
+   age.className='down'
    age.textContent=time?'Refresh failed · '+new Date(time).toLocaleTimeString():'Market unavailable'
    if(!time)$('#topRows').textContent=$('#movers').textContent='No market data available.'
   }finally{
@@ -129,9 +168,9 @@ function switchHouse(){
  update()
  if(typeof WebSocket!=='undefined'){
   try{const ws=socket=new WebSocket('wss://auctionhouse.tk.gg/api/live')
-   ws.onopen=()=>{if(gen===generation){ws.send(JSON.stringify({type:'sub',key:house.key}));ping=setInterval(()=>{if(ws.readyState===1)ws.send('ping')},30000)}}
+   ws.onopen=()=>{if(gen===generation){stamp();ws.send(JSON.stringify({type:'sub',key:house.key}));ping=setInterval(()=>{if(ws.readyState===1)ws.send('ping')},30000)}}
    ws.onmessage=ev=>{try{const x=JSON.parse(ev.data);if(x.type==='snapshot'&&x.key===house.key&&x.t>time)update(x.t)}catch{}}
-   ws.onclose=()=>{if(gen===generation)clearInterval(ping)}
+   ws.onclose=()=>{if(gen===generation){clearInterval(ping);stamp()}}
   }catch{}
  }
 }

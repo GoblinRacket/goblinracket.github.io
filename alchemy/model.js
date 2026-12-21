@@ -77,6 +77,7 @@ function parseMarket(data){
  const prices=new Map()
  for(const i of data.items)if(catalog.names[i.id]){
   const o=Object.fromEntries(data.f.map((key,k)=>[key,i.o[k]]))
+  o.snapshot=data.t
   o.asks=i.s||[]
   o.volumes=i.v||[]
   o.previous={3:o.asks.at(-4),12:o.asks.at(-13),24:i.prior||o.asks.at(-25)||o.open24}
@@ -170,6 +171,28 @@ function scoreBatch(e,market,books,cut,budget){
  const plan=craftPlan(e,market,levels,cut,budget,forecast)
  return plan&&!plan.waiting?{...plan,estimated}:null
 }
+// Require both a jump and recent evidence that buyers were paying much less.
+// A single clearance hour can look like a surge in the inferred sales feed.
+function demandCheck(p){
+ const age=p.snapshot-p.lastSoldT
+ const paid=p.lastSoldP>0&&(!p.snapshot||(age>=0&&age<=10800000))?p.lastSoldP:null
+ const ratio=paid?p.ask/paid:0
+ const earlier=p.sold-p.recent
+ const rising=p.recent>=10&&earlier>=7&&7*p.recent>=1.5*earlier
+ const burst=p.volumes?.at(-1)>=10&&p.volumes.at(-1)>=2*Math.max(1,earlier/21)
+ const busy=p.busyWindow&&p.recent>=10&&p.recent>=earlier/7
+ const surge=rising||burst||busy
+ const spike=p.trend>=50&&ratio>=1.5
+ const isolated=p.recent>0&&p.volumes?.at(-1)>.9*p.recent
+ const weak=spike&&(!surge||(isolated&&!busy&&ratio>=4))
+ const penalty=weak?(ratio>=3 ? .50 : ratio>=2 ? .30 : .15):0
+ return {paid,ratio,surge,weak,penalty}
+}
+function adjustScore(p,raw){
+ const {penalty}=demandCheck(p)
+ const value=p.sold?Math.round(raw*(1-penalty)):Math.min(10,raw)
+ return {value,raw,penalty:p.sold?penalty:0}
+}
 function scoreFor(profit,roi,p,speed,momentum,plan){
  if(profit==null)return {value:null}
  if(profit<=0)return {value:0}
@@ -189,11 +212,12 @@ function scoreFor(profit,roi,p,speed,momentum,plan){
   5*acceleration
  ].map(Math.round)
  const raw=parts.reduce((a,b)=>a+b,0)
- return {value:Math.min(p.sold?100:10,raw),parts,raw,plan}
+ return {...adjustScore(p,raw),parts,plan}
 }
 const riskNames=['Low','Medium','High','Extreme']
 function marketRisk(p,cost,prior,profit,gross){
  if(!p.ask||!Number.isFinite(p.trend)||!p.listings||p.sold==null||(!catalog.gathering&&(cost==null||!prior)))return null
+ const {ratio,weak,surge}=demandCheck(p)
  let points=0
  const reasons=[]
  function flag(n,msg){points+=n;reasons.push(msg)}
@@ -203,7 +227,7 @@ function marketRisk(p,cost,prior,profit,gross){
  else if(p.listings<5)flag(1,'Only '+p.listings+' listings')
  if(p.ask2>p.ask*1.5)flag(2,'Next ask over 50% higher')
  if(!p.sold)flag(4,'No estimated sales in 24h')
- else if(p.lastSoldP>0&&p.ask>p.lastSoldP*1.25)flag(2,'Current ask '+Math.round(100*(p.ask/p.lastSoldP-1))+'% above last inferred sale')
+ else if(ratio>1.25)flag(2,'Current ask '+Math.round(100*(ratio-1))+'% above last inferred sale')
  else if(!p.recent)flag(1,'No estimated sales in 3h')
  if(!catalog.gathering&&cost>prior*1.2)flag(1,'Craft cost up '+Math.round(100*(cost/prior-1))+'% in 3h')
  const changes=(p.asks||[]).filter((v,i,a)=>i&&v>0&&a[i-1]>0&&Math.abs(v/a[i-1]-1)>.15)
@@ -214,13 +238,16 @@ function marketRisk(p,cost,prior,profit,gross){
  if(p.recent===0||thin)level=Math.max(level,1)
  if(p.recent===0&&p.sold>0&&p.sold<=5)reasons.push('Only '+p.sold+' estimated sold in 24h')
  if(p.listings===1||p.trend>100||(p.recent===0&&p.sold<=5))level=Math.max(level,2)
- const unsupportedSpike=p.trend>100&&p.avgListed24>0&&p.listed<p.avgListed24*.25&&p.lastSoldP>0&&p.ask>p.lastSoldP*1.5
+ if(weak)reasons.push('Price jump lacks matching demand at the new price')
+ if(weak)level=Math.max(level,2)
+ const unsupportedSpike=(weak&&ratio>=2)||(p.trend>100&&ratio>1.5&&p.listed<p.avgListed24*.25)
+ if(surge&&ratio>=1.5&&p.trend>=50)reasons.push('Demand is rising, but the new price is unconfirmed')
  if(unsupportedSpike||(!p.sold&&p.listings===1))level=3
  return {level,reasons}
 }
 // Historical windows are aligned by elapsed hours, independent of display zone.
 // A gap invalidates only that window. No future observations are used.
-function forecastDemand(series,time){
+function forecastDemand(series,time,signals={}){
  const end=Math.floor(time/3600000),sales=new Map()
  series.t.forEach((t,i)=>{
   const h=Math.floor(t/3600000),n=series.sold?.[i]
@@ -240,6 +267,8 @@ function forecastDemand(series,time){
   if(day%7===0)weekly.push(n)
  }
  const mean=a=>a.reduce((s,v)=>s+v,0)/a.length
+ // A recurring busy window needs at least two matching weekdays.
+ signals.busyWindow=weekly.length>=2&&daily.length>=7&&mean(weekly)>=Math.max(10,1.5*mean(daily))
  // Project all signals into units per three hours. Bound the acceleration
  // projection to prevent one near-empty prior window dominating the forecast.
  let total=20*recent+15*sales.get(end)*3,weight=35
@@ -269,10 +298,11 @@ function batchTarget(e,forecast){
  const replenishment=(p.supply?.added??p.added24/8)/Math.max(1,p.recent,forecast)
  const pressure=clamp(cover/6,0,1)*.6+clamp(((replenishment||0)-1)/2,0,1)*.4
  const surge=clamp((.65*forecast+.35*p.recent)/base-1,-1,2)
- const share=clamp((.08+.045*surge)*(1-.36*pressure),.03,.15)
- const paid=p.supply?.paid||p.lastSoldP
+ const check=demandCheck(p)
+ const share=(check.weak ? .5 : 1)*clamp((.08+.045*surge)*(1-.36*pressure),.03,.15)
+ const paid=p.supply?.paid||check.paid
  const premium=paid>0?clamp((e.sale/paid-1)*2,0,1):0
- const drop=.05+.05*Math.max(pressure,premium)
+ const drop=check.weak?1-check.paid/p.ask:.05+.05*Math.max(pressure,premium)
  return {share,drop,limit:Math.min(9999,Math.floor(forecast*share/e.r.qty))}
 }
 function suggested(e){
@@ -310,7 +340,7 @@ function craftPlan(e,market,books,cut,budget=Infinity,forecast=e.p.forecast){
  const {share,drop,limit}=batchTarget(e,forecast)
  let count=0,cost=0,profit=0,stress=0
  let reason=limit?'Projected demand and competition':'Insufficient projected demand for one craft'
- const lower=Math.floor(e.sale*(1-drop))
+ const lower=Math.floor(e.sale*(1-drop)+1e-8)
  for(let n=1;n<=limit;n++){
   const order=materialOrder(e.r,n,market,books)
   if(!order.verified)return {waiting:true}
@@ -346,6 +376,6 @@ function compute(r,market,books,cut,blocked=false,batch=1,period=3,budget=Infini
  return {before,change,trend:change?.rank??null,riskInfo,risk:riskInfo?.level??null,r,id:r.id,name:r.name,p,parts,cost,sale,gross,fee,profit,roi,speed,sell:speed?.hours??null,score:score.value,why:score,sold:p.sold??null,estimate:parts.some(a=>a.estimate),blocked}
 }
 
-return {audit,parseMarket,quote,turnover,comparison,profitTrend,scoreBatch,scoreFor,marketRisk,forecastDemand,supplySignals,batchTarget,suggested,materialOrder,craftPlan,compute,cooldowns,speedBands,riskNames,minBatchProfit,signature}
+return {adjustScore,demandCheck,audit,parseMarket,quote,turnover,comparison,profitTrend,scoreBatch,scoreFor,marketRisk,forecastDemand,supplySignals,batchTarget,suggested,materialOrder,craftPlan,compute,cooldowns,speedBands,riskNames,minBatchProfit,signature}
 }
-const {audit,parseMarket,quote,turnover,comparison,profitTrend,scoreBatch,scoreFor,marketRisk,forecastDemand,supplySignals,batchTarget,suggested,materialOrder,craftPlan,compute,cooldowns,speedBands,riskNames,minBatchProfit,signature}=createMarketModel(catalog)
+const {adjustScore,demandCheck,audit,parseMarket,quote,turnover,comparison,profitTrend,scoreBatch,scoreFor,marketRisk,forecastDemand,supplySignals,batchTarget,suggested,materialOrder,craftPlan,compute,cooldowns,speedBands,riskNames,minBatchProfit,signature}=createMarketModel(catalog)
