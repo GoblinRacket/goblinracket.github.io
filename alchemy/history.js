@@ -36,7 +36,7 @@ function samples(e,view=range){
   }
   const ask=p?.ask??null,gross=ask*e.r.qty
   const profit=cost==null||ask==null?null:gross-Math.floor(gross*state.fee/100)-cost
-  return {t:p?.t??h*hour,ask,cost:cost==null?null:cost/e.r.qty,profit,sold}
+  return {t:p?.t??h*hour,ask,cost:cost==null?null:cost/e.r.qty,profit:profit==null?null:profit/e.r.qty,sold}
  })
 }
 function activity(e,wide){
@@ -150,7 +150,7 @@ function draw(el){
   tip.innerHTML=`<b>${dateLabel(d.t,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})}</b>
    <span>Buyout</span><span>${money(d.ask)}</span>
    <span>Est. cost${r.qty>1?' / unit':''}</span><span>${money(d.cost)}</span>
-   <span>Net${r.qty>1?' / craft':' profit'}</span>${signed(d.profit)}`
+   <span>Net${r.qty>1?' / unit':' profit'}</span>${signed(d.profit)}`
   }
   tip.hidden=false
   tip.style.left=Math.max(0,Math.min(W-tip.offsetWidth,X>W/2?X-tip.offsetWidth-10:X+10))+'px'

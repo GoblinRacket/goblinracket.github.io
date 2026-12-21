@@ -25,6 +25,10 @@ for(const h of houses){
  assert.equal(last('7D').profit,neutral?572:644)
 }
 state.fee=5
+r.qty=2
+assert.equal(last('7D').cost,20)
+assert.equal(last('7D').profit,664)
+r.qty=1
 prices.delete(720)
 assert.deepEqual(last('7D'),{t:t(719),ask:719,cost:38,profit:646,sold:null})
 assert.equal(last('1D').ask,null)

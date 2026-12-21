@@ -7,7 +7,8 @@ const fmt=n=>n.toLocaleString('en-US')
 const missing='—'
 function money(n,colored=true){
  if(n==null)return missing
- const v=Math.abs(Math.round(n)),g=Math.floor(v/10000),s=Math.floor(v/100)%100,c=v%100
+ if(n!==0&&Math.abs(n)<1)return (n<0?'−':'')+(colored?'<span class="c">&lt;1c</span>':'<1c')
+ const v=Math.round(Math.abs(n)),g=Math.floor(v/10000),s=Math.floor(v/100)%100,c=v%100
  const piece=(value,unit)=>!colored?fmt(value)+unit:'<span class="'+unit+'">'+fmt(value)+unit+'</span>'
  return (n<0?'−':'')+[g&&piece(g,'g'),s&&piece(s,'s'),(c||!v)?piece(c,'c'):''].filter(Boolean).join(' ')
 }
@@ -53,9 +54,9 @@ function trendLabel(e,expandedView=false){
  const cost=deltaText(e.cost,a.cost),sale=deltaText(e.sale,a.sale)
  const change=d?.rank==null?missing:(d.rank>0?'+':'')+d.rank.toFixed(1)+'%'
  const interval=a.approximate?'≈24h (23h available)':period+'h'
- if(expandedView)return `<div class="changes"><small>Per craft · ${interval}</small><span>Craft cost <b class="${cost===missing?'':tint(a.cost-e.cost)}">${cost}</b></span><span>AH price <b class="${sale===missing?'':tint(e.sale-a.sale)}">${sale}</b></span><span>Profit <b class="${d?.rank==null?'':tint(d.delta)}">${change}</b></span></div>`
+ if(expandedView)return `<div class="changes"><small>Per unit · ${interval}</small><span>Craft cost <b class="${cost===missing?'':tint(a.cost-e.cost)}">${cost}</b></span><span>AH price <b class="${sale===missing?'':tint(e.sale-a.sale)}">${sale}</b></span><span>Profit <b class="${d?.rank==null?'':tint(d.delta)}">${change}</b></span></div>`
  if(!d)return missing
- const hint=[interval+' · Per craft','Craft cost   '+cost,'AH price   '+sale,'Profit   '+change,'Previous profit   '+money(a.profit,false),'Current profit   '+money(e.profit,false),d.label,d.rank==null?'Previous profit was zero. Percentage unavailable.':null].filter(Boolean).join('\n')
+ const hint=[interval+' · Per unit','Craft cost   '+cost,'AH price   '+sale,'Profit   '+change,'Previous profit   '+money(a.profit==null?null:a.profit/e.r.qty,false),'Current profit   '+money(tableValue(e,'profit'),false),d.label,d.rank==null?'Previous profit was zero. Percentage unavailable.':null].filter(Boolean).join('\n')
  return `<span class="profitTrend ${d.rank==null?'':tint(d.delta)}" tabindex="0" data-hint="${hint}">${a.approximate&&d.rank!=null?'≈ ':''}${change}</span>`
 }
 function riskLabel(e){
@@ -67,23 +68,29 @@ function riskLabel(e){
 function headerHint(k){
  return {
   name:'Select an item for ingredients and price history.',
-  cost:'Materials for one craft. ≈ uses lowest asks until available stacks are checked.',
+  cost:'Material cost per unit, rounded to the nearest copper. ≈ uses lowest asks until available stacks are checked.',
   sale:'Lowest buyout per unit.',
-  trend:'Change in net profit per craft. Change is divided by the size of the previous profit or loss. A dash means zero prior profit or missing data. ≈ uses the nearest available hour.',
+  trend:'Change in net profit per unit. Change is divided by the size of the previous profit or loss. A dash means zero prior profit or missing data. ≈ uses the nearest available hour.',
   risk:'Low to Extreme. Hover over a rating for its reasons. Independent of Racket Score.',
-  profit:'Net profit per craft after the '+state.fee+'% AH cut, assuming all units sell.',
+  profit:'Net profit per unit after the '+state.fee+'% AH cut, assuming all units sell.',
   sell:'Estimated market turnover based on recent sales and competing listings. Faster sorts first.',
   sold:'Units estimated sold in the last 24 hours. Cancellations can affect estimates.',
   score:'Up to 100 points. Click a score for the guide.'
  }[k]+' Click to sort. Shift-click to break ties.'
 }
+// The table compares individual items. Budgets and scores still use whole crafts.
+function tableValue(e,key){
+ const v=e[key]
+ return v!=null&&(key==='cost'||key==='profit')?v/e.r.qty:v
+}
 function row(e){
  const im=catalog.icons[e.r.item]
+ const yieldBadge=e.r.qty>1?`<span class="yieldBadge" title="Makes ${e.r.qty} per craft · Table prices per unit">×${e.r.qty}</span>`:''
  const icon=im?'https://render.worldofwarcraft.com/forever-us/icons/56/'+im:fallbackIcon
  const values=[
- '<div class="cell">'+star(e.id)+'<button class="item" aria-expanded="'+(expanded===e.id)+'"><img alt="" loading="lazy" src="'+icon+'">'+e.name+'</button></div>',
- e.blocked?'Review':(e.estimate&&e.cost!=null?'≈ ':'')+money(e.cost), 
- e.r.bop?'<span class="bound">Soulbound</span>':money(e.sale),signed(e.profit),trendLabel(e),e.r.bop?missing:speedLabel(e),num(e.sold),
+ '<div class="cell">'+star(e.id)+'<button class="item" aria-expanded="'+(expanded===e.id)+'"><img alt="" loading="lazy" src="'+icon+'">'+e.name+yieldBadge+'</button></div>',
+ e.blocked?'Review':(e.estimate&&e.cost!=null?'≈ ':'')+money(tableValue(e,"cost")), 
+ e.r.bop?'<span class="bound">Soulbound</span>':money(e.sale),signed(tableValue(e,"profit")),trendLabel(e),e.r.bop?missing:speedLabel(e),num(e.sold),
  scoreBadge(e),riskLabel(e)]
  return '<tr class="recipe '+(expanded===e.id?'selected':'')+'" data-id="'+e.id+'">'+values.map((v,i)=>'<td data-label="'+columns[i][1]+'">'+v+'</td>').join('')+'</tr>'+
  (expanded===e.id?'<tr><td colspan="9" class="detail" id="detail">'+details(e)+'</td></tr>':'')
@@ -112,7 +119,7 @@ function details(e){
  ${catalog.materials?catalog.materials(x):`<div class="ingredients"><span>Material</span><span>Each</span><span>Total</span>
  ${x.parts.map(a=>`<span title="${a.method}"><img alt="" src="${catalog.icons[a.id]?'https://render.worldofwarcraft.com/forever-us/icons/56/'+catalog.icons[a.id]:fallbackIcon}">${fmt(a.n)} × ${catalog.names[a.id]}</span><span title="${a.method}">${money(a.total==null?null:a.total/a.n)}</span><span title="${a.method}">${a.estimate?'≈ ':''}${money(a.total)}</span>`).join('')}</div>`}
  <div class="summary"><span>Materials ${money(x.cost)}</span>${r.bop?'':`<span>Revenue ${money(x.gross)}</span><span>AH fee (${state.fee}%) ${money(x.fee)}</span>`}</div>
- ${r.bop?'':`<h3>Net profit &nbsp;${signed(x.profit)}</h3>`}
+ ${r.bop?'':`<h3>${r.qty>1?'Batch net profit':'Net profit'} &nbsp;${signed(x.profit)}</h3>`}
  ${r.bop||e.blocked?'':trendLabel(e,true)}
  <a class="wowhead"  target="_blank" rel="noopener" title="View Item on Wowhead (opens in a new tab)" href="https://www.wowhead.com/forever/item=${r.item}">View Item <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13L13 3M4 3H13V12"/></svg><img src="../assets/wowhead.png" alt="on Wowhead" width="18" height="18"></a></section>
  <section class="activity">${r.bop?catalog.personal(x):activity(e,false)}</section></div>`
@@ -133,7 +140,7 @@ function refresh(){
  .map(r=>computeRow(r)).filter(e=>(maxRisk===''||e.risk!=null&&e.risk<=+maxRisk)&&(!toggle('profit')||e.profit>0)&&(!$('budget').value||(e.cost!=null&&e.cost<=Math.round(+$('budget').value*10000))))
  list.sort((a,b)=>{
   for(const [key,dir] of order){
-   const x=a[key],y=b[key]
+   const x=tableValue(a,key),y=tableValue(b,key)
    if(x===y)continue
    if(x==null)return 1
    if(y==null)return -1
