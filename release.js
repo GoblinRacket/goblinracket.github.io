@@ -1,5 +1,6 @@
 ;(()=>{
  const releases=[
+  ['1.2.0','Four more professions','Explore Mining, Skinning, Cooking and Fishing. Switch between gathered items and recipes, and use the updated filters on desktop and mobile.'],
   ['1.1.0','Market movement and demand','Market Movers checks recent sales. Scores and craft quantities now distinguish demand surges from unsupported price jumps. Herbalism shows five recipes with inline expansion.'],
   ['1.0.0','Market dashboard and Herbalism','Explore market totals, the Goblin Market Index, Top Rackets and Market Movers. Open Herbalism for gathering locations, related recipes and price history.'],
   ['0.9.0','Three new professions','Tailoring, Blacksmithing and Engineering now have live market tables, ingredient search and craft recommendations. Expand components to compare making and buying. Variable yields use the minimum output.'],

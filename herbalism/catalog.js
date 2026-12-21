@@ -1,8 +1,17 @@
+const gatheringBook=typeof gatherBooks==='undefined'?null:gatherBooks[document.body.className]
+const gathered=gatheringBook?.items||herbItems
 const catalog={prof:'Herbalism',gathering:true,icon:'trade_herbalism.jpg',cooldowns:[],vendor:{},
- recipes:herbItems.map(h=>({...h,item:h.id,qty:1,r:[]})),
- names:Object.fromEntries([...Object.values(herbUses).flat().map(x=>[x[2],x[3]]),...herbItems.map(h=>[h.id,h.name])]),
- icons:Object.fromEntries(herbItems.map(h=>[h.id,h.icon])),
- sources:'<h2>Gathering sources</h2><p>Node skills and example zones from <a href="https://sktools.gg/forever/professions/herbalism">SKTools</a> and <a href="https://www.wowhead.com/forever/guide/professions/herbalism/overview-leveling">Wowhead Forever</a>. Bonus drops and seeds show example sources and the skill for the first listed source. Drops are not guaranteed.</p><p>Related recipes cover the five supported crafting professions, ordered by estimated sales of the finished item in 24h. Cancellations can affect sales estimates.</p>'}
+ recipes:gathered.map(h=>({...h,item:h.id,qty:1,r:[]})),
+ names:Object.fromEntries([...Object.values(herbUses).flat().map(x=>[x[2],x[3]]),...gathered.map(h=>[h.id,h.name])]),
+ icons:Object.fromEntries(gathered.map(h=>[h.id,h.icon])),
+ sources:'<h2>Gathering sources</h2><p>Node skills and example zones from <a href="https://sktools.gg/forever/professions/herbalism">SKTools</a> and <a href="https://www.wowhead.com/forever/guide/professions/herbalism/overview-leveling">Wowhead Forever</a>. Bonus drops and seeds show example sources and the skill for the first listed source. Drops are not guaranteed.</p><p>Related recipes cover the supported professions, ordered by estimated sales of the finished item in 24h. Cancellations can affect sales estimates.</p>'}
+if(gatheringBook){
+ const {icon,prof}=gatheringBook,key=prof.toLowerCase()
+ const guide=key==='fishing'?'https://www.icy-veins.com/wow-forever/fishing/':'https://www.wowhead.com/forever/guide/professions/'+key+'/overview-leveling'
+ catalog.icon=icon
+ catalog.prof=prof+' gathering'
+ catalog.sources=`<h2>${prof} sources</h2><p><a href="${guide}">WoW Forever guide</a> · <a href="https://sktools.gg/forever/professions/${key}">SKTools</a></p><p>Zones are examples. ${key==='mining'?'Skill refers to an example node.':key==='skinning'?'Skill depends on the creature.':'Skill depends on where you fish. Trophy catches are listed separately.'} Drops and catch rates vary.</p><p>Recipes are ordered by estimated 24h sales of the finished item. Cancellations can affect estimates.</p>`
+}
 const herbFactors=[
  [1,'Sales volume',25,'24h estimated sales on a log scale up to 50,000 units.'],
  [0,'Price per unit',20,'Lowest buyout on a log scale up to 100g.'],
@@ -41,10 +50,10 @@ function herbDetails(e){
  const open=openUses===e.id
  const r=e.r,uses=herbUses[e.id],sold=x=>state.prices.get(x[2])?.sold??-1
  const links=[...uses].sort((a,b)=>sold(b)-sold(a)).map(([key,id,item,name,icon,n])=>
-  `<a class="use" href="../${key}/?recipe=${id}"><img alt="" loading="lazy" src="${icon?'https://render.worldofwarcraft.com/forever-us/icons/56/'+icon:fallbackIcon}"><span>${name}</span><small>×${n}</small></a>`)
+  `<a class="use" href="../${key}/${['mining','skinning','fishing'].includes(key)?'recipes.html':''}?recipe=${id}"><img alt="" loading="lazy" src="${icon?'https://render.worldofwarcraft.com/forever-us/icons/56/'+icon:fallbackIcon}"><span>${name}</span><small>×${n}</small></a>`)
  return `<div class="details"><section class="gather"><h3>${r.name}</h3>
- <p>Skill ${r.skill} · ${r.source}</p>
- <h4>Gathering zones</h4><div class="regions">${r.zones.map(z=>'<span>'+z+'</span>').join('')}</div>
+ <p>${r.skill?'Skill '+r.skill+' · ':''}${r.source}</p>
+ ${r.zones.length?'<h4>Gathering zones</h4>':''}<div class="regions">${r.zones.map(z=>'<span>'+z+'</span>').join('')}</div>
  ${links.length?'<h4>Used in ('+links.length+') <small>Per craft</small></h4>'+links.slice(0,5).join(''):''}
  ${links.length>5?moreUses(links,open):''}
  <a class="wowhead" target="_blank" rel="noopener" href="https://www.wowhead.com/forever/item=${r.item}">View Item ↗ <img src="../assets/wowhead.png" alt="on Wowhead" width="18" height="18"></a></section>

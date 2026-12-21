@@ -131,14 +131,14 @@ function details(e){
  if(catalog.gathering)return herbDetails(e)
  const r=e.r,x=computeRow(r,batch),p=e.p
  return `<div class="details"><section class="craft"><h3>${r.name}</h3>
- <p>${r.cat} · Skill ${r.skill||'unknown'} · ${r.reload?'Reloads an empty mortar':'Makes '+yieldText(r)}${r.max?' · Priced at minimum yield':''}${r.spec?' · '+r.spec:''}${r.station?' · '+r.station:''}${r.tools?' · '+r.tools:''}${cooldowns.has(r.id)?' · Cooldown':''}</p>
+ <p>${r.cat} · Skill ${r.skill||'unknown'} · ${r.review?'Yield under review':r.reload?'Reloads an empty mortar':'Makes '+yieldText(r)}${r.max?' · Priced at minimum yield':''}${r.spec?' · '+r.spec:''}${r.station?' · '+r.station:''}${r.tools?' · '+r.tools:''}${cooldowns.has(r.id)?' · Cooldown':''}</p>
  ${e.blocked?'<p class="bad">Recipe under review · pricing paused</p>':''}
  <div class="batch">Crafts <div class="step"><button data-step="-1" aria-label="Decrease crafts">−</button><input aria-label="Crafts" type="number" id="batch" value="${batch}" min="1" max="9999"><button data-step="1" aria-label="Increase crafts">+</button></div>${r.max?'→ '+yieldText(r,batch)+' units':r.qty>1?'→ '+fmt(batch*r.qty)+' units':''}</div>
  ${recommendation(e)}
  ${catalog.materials?catalog.materials(x):`<div class="ingredients"><span>Material</span><span>Each</span><span>Total</span>
  ${x.parts.map(a=>`<span title="${a.method}"><img alt="" src="${catalog.icons[a.id]?'https://render.worldofwarcraft.com/forever-us/icons/56/'+catalog.icons[a.id]:fallbackIcon}">${fmt(a.n)} × ${catalog.names[a.id]}</span><span title="${a.method}">${money(a.total==null?null:a.total/a.n)}</span><span title="${a.method}">${a.estimate?'≈ ':''}${money(a.total)}</span>`).join('')}</div>`}
- <div class="summary"><span>Materials ${money(x.cost)}</span>${r.bop?'':`<span>Revenue ${money(x.gross)}</span><span>AH fee (${state.fee}%) ${money(x.fee)}</span>`}</div>
- ${r.bop?'':`<h3>${r.qty>1?'Batch net profit':'Net profit'} &nbsp;${signed(x.profit)}</h3>`}
+ <div class="summary"><span>Materials ${money(x.cost)}</span>${r.bop||e.blocked?'':`<span>Revenue ${money(x.gross)}</span><span>AH fee (${state.fee}%) ${money(x.fee)}</span>`}</div>
+ ${r.bop||e.blocked?'':`<h3>${r.qty>1?'Batch net profit':'Net profit'} &nbsp;${signed(x.profit)}</h3>`}
  ${r.bop||e.blocked?'':trendLabel(e,true)}
  <a class="wowhead"  target="_blank" rel="noopener" title="View Item on Wowhead (opens in a new tab)" href="https://www.wowhead.com/forever/item=${r.item}">View Item <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13L13 3M4 3H13V12"/></svg><img src="../assets/wowhead.png" alt="on Wowhead" width="18" height="18"></a></section>
  <section class="activity">${r.bop?catalog.personal(x):activity(e,false)}</section></div>`
@@ -156,7 +156,7 @@ function refresh(){
  const spec=$('spec')?.value
  const list=catalog.recipes.filter(r=>(!$('tradeable')?.checked||!r.bop)&&(!spec||(r.spec||'General')===spec)&&(!$('cooldowns').checked||!cooldowns.has(r.id))&&(!category||category===r.cat)&&(!toggle('stars')||stars.has(r.id))&&
  (!$('skill').value||(r.skill&&r.skill<=+$('skill').value))&&
- (!text||(catalog.gathering&&[r.source,...r.zones].some(z=>z.toLowerCase().includes(text)))||r.name.toLowerCase().includes(text)||r.r.some(([i])=>catalog.names[i].toLowerCase().includes(text))))
+ (!text||(catalog.gathering&&[r.source,...r.zones].some(z=>z.toLowerCase().includes(text)))||r.alias?.toLowerCase().includes(text)||r.name.toLowerCase().includes(text)||r.r.some(([i])=>catalog.names[i].toLowerCase().includes(text))))
  .map(r=>computeRow(r)).filter(e=>(maxRisk===''||e.risk!=null&&e.risk<=+maxRisk)&&(!toggle('profit')||e.profit>0)&&(!$('budget').value||(e.cost!=null&&e.cost<=Math.round(+$('budget').value*10000))))
  list.sort((a,b)=>{
   for(const [key,dir] of order){

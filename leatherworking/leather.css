@@ -15,8 +15,8 @@
 .compare{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;margin-bottom:6px}
 .subparts small{color:#a1b8ae}
 .bound{font-size:11px;color:#b69ee7;font-weight:500}
-#more select{max-width:195px}
-#more:not([hidden]){gap:16px}
+
+
 .details .material small{margin:0}
 @media(max-width:600px){
  .intro h1{font-size:clamp(18px,5.5vw,26px)}

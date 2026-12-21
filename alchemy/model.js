@@ -3,7 +3,7 @@ if(catalog.useComponents){
 const intermediates=new Map(catalog.recipes.filter(r=>!r.cd&&!r.bop&&!r.extra&&(catalog.prof==='Leatherworking'||!r.spec)).map(r=>[r.item,r]))
 
 catalog.pending??=new Set()
-catalog.icon='trade_'+catalog.prof.toLowerCase()+'.jpg'
+catalog.icon??='trade_'+catalog.prof.toLowerCase()+'.jpg'
 function component(id){
  const recipe=intermediates.get(id)
  return recipe&&!catalog.pending.has(recipe.id)?recipe:null
@@ -57,6 +57,7 @@ function audit(data){
  const map=new Map(feed.map(r=>[r.id,signature(r)]))
  const pending=new Set()
  for(const r of catalog.recipes){
+  if(r.review){pending.add(r.id);map.delete(r.id);continue}
   if(r.extra){
    const match=feed.find(x=>x.item===r.item)
    if(match){
@@ -358,6 +359,7 @@ function craftPlan(e,market,books,cut,budget=Infinity,forecast=e.p.forecast){
  return {count,cost,profit,reason,limit,share,drop,stress,worthwhile:profit>=minBatchProfit}
 }
 function compute(r,market,books,cut,blocked=false,batch=1,period=3,budget=Infinity){
+ blocked=blocked||!!r.review
  const p=r.bop?{}:market.get(r.item)||{}
  const {parts,cost:total}=materialOrder(r,batch,market,books)
  const cost=blocked?null:total

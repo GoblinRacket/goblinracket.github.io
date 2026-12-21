@@ -97,7 +97,8 @@ function movers(){
  $('#movers').title='Buyout changes of at least 10s · 100+ estimated sales in 24h · 5+ listings · Last estimated sale within 3h and within 20% of buyout'
  $('#movers').innerHTML=[1,-1].map(sign=>'<div><h3 class="'+(sign>0?'up':'down')+'">'+(sign>0?'Gainers':'Losers')+'</h3>'+
  ((sign===1?rows:rows.slice().reverse()).filter(x=>x.pct*sign>0).slice(0,5).map(x=>{
- const url=herbItems.some(h=>h.id===x.id)?'herbalism/?recipe='+x.id:'https://www.wowhead.com/forever/item='+x.id
+ const key=herbItems.some(h=>h.id===x.id)?'herbalism':Object.keys(gatherBooks).find(k=>gatherBooks[k].items.some(i=>i.id===x.id))
+ const url=key?key+'/?recipe='+x.id:'https://www.wowhead.com/forever/item='+x.id
  return '<a class="move" href="'+url+'">'+iconFor(x.icon)+'<span>'+safe(x.name)+'</span>'+delta(x.pct)+'</a>'
  }).join('')||'<small>No qualifying items</small>')+'</div>').join('')
 }
@@ -115,11 +116,12 @@ function rank(data,house,feed){
    if(x.profit>0)n++
    if(x.score>0)ranked.push({x,book})
   }
-  summaries.set(book.prof,'<span class="up">'+n+' profitable</span> · '+book.recipes.length+' recipes')
+  const gathered=gatherBooks[book.prof.toLowerCase()]
+  summaries.set(book.prof,gathered?gathered.items.length+' '+(book.prof==='Fishing'?'catches & more':'materials')+' · '+book.recipes.length+' recipes':'<span class="up">'+n+' profitable</span> · '+book.recipes.length+' recipes')
  }
  render()
  ranked.sort((a,b)=>b.x.score-a.x.score||b.x.profit-a.x.profit)
- $('#topRows').innerHTML=ranked.slice(0,5).map(({x,book})=>'<a class="hit" href="'+book.prof.toLowerCase()+'/?recipe='+x.id+'">'+iconFor(book.icons[x.r.item])+'<span>'+safe(x.name)+'<small>'+book.prof+'</small></span><span>'+coin(Math.round(x.profit/x.r.qty))+'</span><b>'+x.score+'</b></a>').join('')||'No ranked opportunities'
+ $('#topRows').innerHTML=ranked.slice(0,5).map(({x,book})=>'<a class="hit" href="'+book.prof.toLowerCase()+'/'+(gatherBooks[book.prof.toLowerCase()]?'recipes.html':'')+'?recipe='+x.id+'">'+iconFor(book.icons[x.r.item])+'<span>'+safe(x.name)+'<small>'+book.prof+'</small></span><span>'+coin(Math.round(x.profit/x.r.qty))+'</span><b>'+x.score+'</b></a>').join('')||'No ranked opportunities'
 }
 function stamp(){
  if(!time)return
