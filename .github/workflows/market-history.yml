@@ -26,7 +26,8 @@ jobs:
               cmd=['gh','api','repos/'+environ['GITHUB_REPOSITORY']+'/'+endpoint]
               if body: cmd+=['--method','PUT','--input','-']
               return json.loads(subprocess.check_output(cmd,input=json.dumps(body).encode()))
-          with urllib.request.urlopen('https://auctionhouse.tk.gg/api/markets',timeout=30) as response:
+          request=urllib.request.Request('https://auctionhouse.tk.gg/api/markets',headers={'User-Agent':'GoblinRacket/1.6 (+https://goblinracket.github.io/)','Accept':'application/json'})
+          with urllib.request.urlopen(request,timeout=30) as response:
               feed=json.load(response)
           file=gh('contents/totals.json?ref=market-history')
           archive=json.loads(base64.b64decode(file['content']))
