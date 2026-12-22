@@ -17,6 +17,8 @@ const models=[catalog,leatherCatalog,...Object.values(tradeBooks)].map(source=>{
  if(book.useComponents)book.cooldowns=source.recipes.filter(r=>r.cd).map(r=>r.id)
  return {book,model:createMarketModel(book)}
 })
+const targets=moverTargets(models,herbItems,gatherBooks,enchantingMaterials)
+let archive={}
 let generation=0,time=0,span=24,timer,prices=[],socket,ping,history=[],gmi=[],base
 for(const h of houses)select.add(new Option(h.label,h.key))
 select.value=selectedHouse().key
@@ -29,14 +31,12 @@ function line(values){
  const dot=end==null?'':'<circle cx="84" cy="'+(30-26*(end-low)/scale).toFixed(1)+'" r="1.8"/>'
  return '<svg aria-hidden="true" viewBox="-1 -1 90 36" class="'+(a.at(-1)<a[0]?'down':'up')+'"><path d="'+points+'"/><path class="glint" pathLength="100" d="'+points+'"/>'+dot+'</svg>'
 }
-function calcIndex(values){
- if(!base||!values.every(n=>n>0))return null
- return values.reduce((s,n,i)=>s+10*weights[i]*n/base[1][i],0)
-}
+function calcIndex(values){return basketIndex(values,weights,base)}
 const labels=['Market value','Gold traded (24h)','Est. sold (24h)','Goblin Market Index']
+const comparisons=['Compared with 24 hours ago.','Compared with the preceding 24 hours.','Compared with the preceding 24 hours.','24-hour change. Raid launch = 100.']
 const descriptions=['Value of current listings using the median price of each item.','Estimated gold spent on completed auctions over 24 hours.','Estimated units sold over 24 hours.','Weighted price index of 18 staples. Click for details.']
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-const display=(n,i)=>n==null?'—':i===3?Math.round(n).toLocaleString('en-US'):compact.format(i<2?n/10000:n)+(i<2?' gold':' units')
+const display=(n,i)=>n==null?'—':i===3?n.toFixed(2):compact.format(i<2?n/10000:n)+(i<2?' gold':' units')
 let lastValues=[],frame
 function transition(values){
  cancelAnimationFrame(frame)
@@ -65,24 +65,25 @@ function stats(h){
  if(h){
   const byId=new Map(prices.map(i=>[i.id,i])),items=ids.map(id=>byId.get(id))
   const current=items.map(i=>i?.ask)
-  base=anchors[h.key]||read('baseline:'+h.key)
-  if(!base&&current.every(n=>n>0)){base=[time,current];save('baseline:'+h.key,base)}
+  base=anchors[h.key]
   gmi=Array.from({length:24},(_,i)=>calcIndex(items.map(v=>v?.s?.at(i-24))))
   values=[h.value,h.traded,h.sold,calcIndex(current)]
-  const k='totals:'+h.key,n=Math.floor(time/hour)
-  history=(read(k)||[]).filter(a=>a[0]>n-170&&a[0]<n)
-  history.push([n,...values]);save(k,history)
-  old=history.find(a=>a[0]===n-24)?.slice(1)||[]
-  old[3]??=calcIndex(items.map(i=>i?.open))
-  lines=values.map((_,i)=>i===3?gmi:history.filter(a=>a[0]>=n-24).map(a=>a[i+1]))
+  const k='marketHistory:'+h.key
+  const row=[time,h.value,h.hours===24?h.traded:null,h.hours===24?h.sold:null]
+  history=marketRows(time,initialTotals[h.key],archive[h.key],read(k),[row])
+  save(k,history)
+  old=priorTotals(history,time)
+  if(h.hours!==24)old[1]=old[2]=null
+  old[3]=calcIndex(items.map(i=>i?.open))
+  lines=values.map((_,i)=>i===3?gmi:history.filter(a=>a[0]>=time-24*hour).map(a=>a[i+1]))
  }
  $('#stats').innerHTML=labels.map((name,i)=>{
   const n=values[i],value=display(n,i)
   const tag=i===3?'button':'div',trend=change(n,old?.[i])
-  return '<'+tag+' class="stat" title="'+descriptions[i]+(trend==null?'':' Change over 24h.')+'"><div><small>'+name+'</small><b>'+value+'</b> '+delta(trend)+'</div>'+line(lines[i])+'</'+tag+'>'
+  return '<'+tag+' class="stat" title="'+descriptions[i]+ ' '+comparisons[i]+(trend==null?' No matching snapshot available.':'')+'"><div><small>'+name+'</small><b>'+value+'</b> '+(trend==null?'<span class="waiting">—</span>':delta(trend))+'</div>'+line(lines[i])+'</'+tag+'>'
  }).join('')
  transition(values)
- $('#stats button').onclick=()=>show('<h2>Goblin Market Index</h2><p>'+ (base?'1,000 on '+new Date(base[0]).toLocaleDateString()+' for '+selectedHouse().label+'.':'Waiting for a complete basket on this market.')+' A rise means the basket costs more. The percentage compares roughly 24 hours of lowest buyouts.</p>'+line(gmi)+'<p>Herbs 25% · Metals 20% · Consumables 20% · Enchanting 15% · Leather 10% · Cloth 10%</p><small>Three equally weighted items per group. Missing prices leave gaps. The other market totals build comparison history in this browser.</small>')
+ $('#stats button').onclick=()=>show('<h2>Goblin Market Index</h2><p>'+ (base?'Raid launch · Dec 9, 2026 · Base 100<br>'+selectedHouse().label+' · '+new Date(base[0]).toLocaleString()+(values[3]==null?'':'<br>Since launch '+delta(values[3]-100)):'No complete raid-launch basket for this market.')+' A rise means the basket costs more. The percentage compares roughly 24 hours of lowest buyouts.</p>'+line(gmi)+'<p>Herbs 25% · Metals 20% · Consumables 20% · Enchanting 15% · Leather 10% · Cloth 10%</p><small>Nearest complete snapshot within six hours of raid launch. Three equally weighted items per group. Missing prices leave gaps. A dash means a matching snapshot is unavailable.</small>')
 }
 function movers(){
  for(const b of $('#spans').children)b.setAttribute('aria-pressed',parseInt(b.textContent)===span)
@@ -97,8 +98,7 @@ function movers(){
  $('#movers').title='Buyout changes of at least 10s · 100+ estimated sales in 24h · 5+ listings · Last estimated sale within 3h and within 20% of buyout'
  $('#movers').innerHTML=[1,-1].map(sign=>'<div><h3 class="'+(sign>0?'up':'down')+'">'+(sign>0?'Gainers':'Losers')+'</h3>'+
  ((sign===1?rows:rows.slice().reverse()).filter(x=>x.pct*sign>0).slice(0,5).map(x=>{
- const key=herbItems.some(h=>h.id===x.id)?'herbalism':Object.keys(gatherBooks).find(k=>gatherBooks[k].items.some(i=>i.id===x.id))
- const url=key?key+'/?recipe='+x.id:'https://www.wowhead.com/forever/item='+x.id
+ const url=moverURL(targets,x.id,span)
  return '<a class="move" href="'+url+'">'+iconFor(x.icon)+'<span>'+safe(x.name)+'</span>'+delta(x.pct)+'</a>'
  }).join('')||'<small>No qualifying items</small>')+'</div>').join('')
 }
@@ -155,6 +155,7 @@ function switchHouse(){
    const at=k=>d.f.indexOf(k),a=at('ask'),o=at('open24'),v=at('vol24'),l=at('listings')
    prices=d.items.map(i=>({id:i.id,name:i.name,icon:i.icon?.split('/').pop(),s:i.s,ask:i.o[a],open:i.o[o],sold:i.o[v],listings:i.o[l],paid:i.o[at('lastSoldP')],when:i.o[at('lastSoldT')]}))
    stamp();stats(d.house);movers()
+   if(!version)loadArchive(d.house,gen)
    const feed=await recipes
    if(gen===generation)rank(d,house,feed)
   }catch(err){
@@ -179,4 +180,13 @@ function switchHouse(){
 select.onchange=switchHouse
 setInterval(stamp,60000)
 switchHouse()
+
+async function loadArchive(house,gen){
+ try{
+  const r=await fetch('https://raw.githubusercontent.com/GoblinRacket/goblinracket.github.io/market-history/totals.json')
+  if(!r.ok)return
+  archive=await r.json()
+  if(gen===generation&&house.snapshot===time)stats(house)
+ }catch{} // Keep local and bundled snapshots when the archive is unavailable.
+}
 })()

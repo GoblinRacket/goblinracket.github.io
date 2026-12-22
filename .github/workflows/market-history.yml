@@ -1,0 +1,44 @@
+name: Market totals
+on:
+  schedule:
+    - cron: '14 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/market-history.yml']
+permissions:
+  contents: write
+concurrency: market-history
+jobs:
+  snapshot:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Store the last 48 hours of public market totals on the data branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, subprocess, base64, urllib.request
+          from os import environ
+          def gh(endpoint, body=None):
+              cmd=['gh','api','repos/'+environ['GITHUB_REPOSITORY']+'/'+endpoint]
+              if body: cmd+=['--method','PUT','--input','-']
+              return json.loads(subprocess.check_output(cmd,input=json.dumps(body).encode()))
+          with urllib.request.urlopen('https://auctionhouse.tk.gg/api/markets',timeout=30) as response:
+              feed=json.load(response)
+          file=gh('contents/totals.json?ref=market-history')
+          archive=json.loads(base64.b64decode(file['content']))
+          for h in feed['houses']:
+              k=h['key']
+              if k not in archive or h['hours']!=24: continue
+              row=[h[field] for field in ('snapshot','value','traded','sold')]
+              if not all(type(n)==int and n>=0 for n in row): continue
+              rows=archive[k]
+              if rows and rows[-1][0]>=row[0]: continue
+              archive[k]=[r for r in rows if row[0]-r[0]<=172800000]+[row]
+          content=base64.b64encode(json.dumps(archive,separators=(',',':')).encode()).decode()
+          if content!=''.join(file['content'].split()):
+              gh('contents/totals.json',dict(message='Update auction totals',branch='market-history',sha=file['sha'],content=content))
+          PY

@@ -42,7 +42,7 @@ function samples(e,view=range){
 }
 function activity(e,wide){
  return `<div class="chartHead"><h3>${wide?(e.r.alias||e.name):catalog.enchants?'Material Cost History':'Market Activity'}</h3><div class="periods">${Object.keys(windows).map(k=>`<button data-range="${k}" aria-pressed="${k===range}">${k}</button>`).join('')}</div>${wide?'':'<button id="expand" aria-label="Expand chart" title="Expand chart"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3H8 M12 3H17V8 M17 12V17H12 M8 17H3V12"/></svg></button>'}</div>
- ${catalog.enchants?'<div class="metrics">Current &nbsp;'+money(e.cost)+'</div>':`<div class="metrics"><span>Listed <b>${num(e.p.listed)}</b></span><span>Est. sold 3h <b>${num(e.p.recent)}</b></span><span>Est. sold 24h <b>${num(e.sold)}</b></span><span>Racket Score ${scoreBadge(e)}</span></div>`}
+ ${catalog.enchants?'<div class="metrics">Current &nbsp;'+money(e.cost)+'</div>':`<div class="metrics"><span>Listed <b>${num(e.p.listed)}</b></span><span>Est. sold 3h <b>${num(e.p.recent)}</b></span><span>Est. sold 24h <b>${num(e.sold)}</b></span>${catalog.standalone?'':'<span>Racket Score '+scoreBadge(e)+'</span>'}</div>`}
  <div class="plot" tabindex="0" aria-label="Price history. Left and right select a snapshot.${catalog.enchants?'':' Down shows sales. Up shows prices.'}"></div>
  <div class="legend"><span>● ${catalog.enchants?'Material cost':'Lowest buyout'}</span>${catalog.gathering||catalog.enchants?'':'<span title="Estimated per unit from historical lowest asks and vendor prices">◆ Est. craft cost</span>'}${catalog.enchants?'':'<span>▥ Est. sales</span>'}<small>${zonePicker()} · <span>${windows[range][1]}h</span></small></div><div class="extremes"></div>`
 }
@@ -190,3 +190,33 @@ document.addEventListener('click',ev=>{
  }
 })
 document.getElementById('large').onclose=()=>{$('wide').innerHTML='';syncCharts()}
+
+// Shared price and time formatting for recipe and item views.
+const $=id=>document.getElementById(id)
+const fmt=n=>n.toLocaleString('en-US')
+const missing='—'
+function money(n,colored=true){
+ if(n==null)return missing
+ if(n!==0&&Math.abs(n)<1)return (n<0?'−':'')+(colored?'<span class="c">&lt;1c</span>':'<1c')
+ const v=Math.round(Math.abs(n)),g=Math.floor(v/10000),s=Math.floor(v/100)%100,c=v%100
+ const piece=(value,unit)=>!colored?fmt(value)+unit:'<span class="'+unit+'">'+fmt(value)+unit+'</span>'
+ return (n<0?'−':'')+[g&&piece(g,'g'),s&&piece(s,'s'),(c||!v)?piece(c,'c'):''].filter(Boolean).join(' ')
+}
+function tint(v){return v==null?'':v>0?'up':v<0?'down':''}
+function num(v){return v==null?missing:fmt(v)}
+function stamp(){
+ const el=$('stamp'),now=Date.now(),age=Math.max(0,now-state.time)
+ const mins=Math.floor(age/60000)
+ el.dataset.age=!state.time?'none':age>2*hour?'old':age>=hour?'late':'new'
+ el.textContent=state.time?'● Market updated '+(mins<60?mins+'m':Math.floor(mins/60)+'h '+mins%60+'m')+' ago':state.loading?'Loading market…':'No snapshot'
+ const time=t=>dateLabel(t,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})
+ const next=state.time+hour
+ el.dataset.hint=state.time?['Market snapshot · '+time(state.time),next>now?'Next expected around '+time(next)+' (~'+Math.ceil((next-now)/60000)+'m)':'Waiting for a newer snapshot','Market data usually refreshes hourly.'].join('\n'):'Waiting for market data'
+ updateZoneLabels()
+}
+function speedLabel(e){
+ const s=e.speed
+ const [label,band]=s?speedBands[s.band]:['Unknown','']
+ const info=s?'Estimated turnover in '+band+' from recent demand and units listed within 5% of buyout. Your sale may take longer.':'Insufficient price, supply or sales data.'
+ return `<span class="speed band${s?.band??4}" tabindex="0" data-hint="${info}">${label}</span>`
+}

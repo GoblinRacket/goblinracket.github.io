@@ -1,0 +1,10 @@
+[hidden]{display:none!important}
+main.wrap{max-width:990px;min-height:65vh}
+.intro h1{font-size:clamp(24px,4vw,38px);overflow-wrap:anywhere}
+#panel{background:#0b1613;border:1px solid #645637;border-radius:12px;padding:clamp(12px,3vw,28px)}
+#summary{display:grid;grid-template-columns:repeat(3,1fr) auto;align-items:center;gap:18px;padding-bottom:20px;border-bottom:1px solid #36453e;color:#bdcec6;font-size:14px}
+#summary strong{display:block;margin-top:8px;font-size:18px}
+#chart{padding:20px 0 8px;min-width:0}
+#chart .plot{height:390px}
+#status{margin-bottom:24px}
+@media(max-width:720px){#summary{grid-template-columns:1fr 1fr;gap:15px}#note{flex-wrap:wrap}#chart .plot{height:315px}#chart .chartHead{flex-wrap:wrap}#chart .chartHead h3{flex-basis:100%}#chart .periods{margin-left:0}#summary strong{font-size:15px}}

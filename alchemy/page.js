@@ -1,31 +1,9 @@
-const $=id=>document.getElementById(id)
 const columns=catalog.enchants?[['name','Enchantment'],['slot','Slot'],['cost','Material cost'],['trend','Cost Trend']]:catalog.gathering?[['name','Item'],['sale','AH price'],['trend','Price Trend'],['sell','Sell Speed'],['sold','Est. sold 24h'],['score','Racket Score'],['risk','Risk']]:[['name','Item'],['cost','Craft cost'],['sale','AH price'],['profit','Profit'],['trend','Profit Trend'],['sell','Sell Speed'],['sold','Est. sold 24h'],['score','Racket Score'],['risk','Risk']]
 const fallbackIcon='../assets/'+(catalog.icon||'trade_alchemy.jpg')
 const stars=new Set(saved(storagePrefix+'stars',[]))
 let order=catalog.enchants?[['name',1]]:[['score',-1]],expanded=null,batch=1,historyToken=0
-const fmt=n=>n.toLocaleString('en-US')
-const missing='—'
-function money(n,colored=true){
- if(n==null)return missing
- if(n!==0&&Math.abs(n)<1)return (n<0?'−':'')+(colored?'<span class="c">&lt;1c</span>':'<1c')
- const v=Math.round(Math.abs(n)),g=Math.floor(v/10000),s=Math.floor(v/100)%100,c=v%100
- const piece=(value,unit)=>!colored?fmt(value)+unit:'<span class="'+unit+'">'+fmt(value)+unit+'</span>'
- return (n<0?'−':'')+[g&&piece(g,'g'),s&&piece(s,'s'),(c||!v)?piece(c,'c'):''].filter(Boolean).join(' ')
-}
-function tint(v){return v==null?'':v>0?'up':v<0?'down':''}
 function toggle(id){return $(id).getAttribute('aria-pressed')==='true'}
-function num(v){return v==null?missing:fmt(v)}
 function star(id){return '<button class="star" data-star="'+id+'" aria-label="Favorite item" aria-pressed="'+stars.has(id)+'">'+(stars.has(id)?'★':'☆')+'</button>'}
-function stamp(){
- const el=$('stamp'),now=Date.now(),age=Math.max(0,now-state.time)
- const mins=Math.floor(age/60000)
- el.dataset.age=!state.time?'none':age>2*hour?'old':age>=hour?'late':'new'
- el.textContent=state.time?'● Market updated '+(mins<60?mins+'m':Math.floor(mins/60)+'h '+mins%60+'m')+' ago':state.loading?'Loading market…':'No snapshot'
- const time=t=>dateLabel(t,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})
- const next=state.time+hour
- el.dataset.hint=state.time?['Market snapshot · '+time(state.time),next>now?'Next expected around '+time(next)+' (~'+Math.ceil((next-now)/60000)+'m)':'Waiting for a newer snapshot','Market data usually refreshes hourly.'].join('\n'):'Waiting for market data'
- updateZoneLabels()
-}
 function goldBudget(){
  return $('budget').value===''?Infinity:Math.round(+$('budget').value*10000)
 }
@@ -39,16 +17,11 @@ function scoreBadge(e){
  const tone=score==null?'':score>=75?'good':score<40?'bad':''
  return `<button class="score ${tone}" data-info="${e.id}" aria-haspopup="dialog" aria-label="Racket Score ${num(score)}. View score breakdown" title="View score breakdown">${num(score)}</button>`
 }
-let period=[3,12,24].includes(saved('trendHours',3))?saved('trendHours',3):3
+const requestedHours=Number(new URLSearchParams(location.search).get("hours"))
+let period=[3,12,24].includes(requestedHours)?requestedHours:[3,12,24].includes(saved('trendHours',3))?saved('trendHours',3):3
 function signed(v){
  if(v==null)return missing
  return `<strong class="gain"><span class="${tint(v)}">${v>0?'+':v<0?'−':''}</span>${money(Math.abs(v))}</strong>`
-}
-function speedLabel(e){
- const s=e.speed
- const [label,band]=s?speedBands[s.band]:['Unknown','']
- const info=s?'Estimated turnover in '+band+' from recent demand and units listed within 5% of buyout. Your sale may take longer.':'Insufficient price, supply or sales data.'
- return `<span class="speed band${s?.band??4}" tabindex="0" data-hint="${info}">${label}</span>`
 }
 function deltaText(now,old){
  if(now==null||old==null||old<=0)return missing
