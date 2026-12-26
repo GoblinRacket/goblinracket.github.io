@@ -1,7 +1,7 @@
 const columns=catalog.enchants?[['name','Enchantment'],['slot','Slot'],['cost','Material cost'],['trend','Cost Trend']]:catalog.gathering?[['name','Item'],['sale','AH price'],['trend','Price Trend'],['sell','Sell Speed'],['sold','Est. sold 24h'],['score','Racket Score'],['risk','Risk']]:[['name','Item'],['cost','Craft cost'],['sale','AH price'],['profit','Profit'],['trend','Profit Trend'],['sell','Sell Speed'],['sold','Est. sold 24h'],['score','Racket Score'],['risk','Risk']]
 const fallbackIcon='../assets/'+(catalog.icon||'trade_alchemy.jpg')
 const stars=new Set(saved(storagePrefix+'stars',[]))
-let order=catalog.enchants?[['name',1]]:[['score',-1]],expanded=null,batch=1,historyToken=0
+let order=catalog.enchants?[['name',1]]:[['score',-1]],expanded=null,batch=1
 function toggle(id){return $(id).getAttribute('aria-pressed')==='true'}
 function star(id){return '<button class="star" data-star="'+id+'" aria-label="Favorite item" aria-pressed="'+stars.has(id)+'">'+(stars.has(id)?'★':'☆')+'</button>'}
 function goldBudget(){
@@ -48,7 +48,7 @@ function headerHint(k){
  if(catalog.enchants)return {name:'Select an enchantment for materials and cost history.',slot:'Equipment slot.',cost:'Lowest material prices for one enchant, excluding rods and tips.',trend:'Green means cheaper. ≈ uses the earliest price within 24 hours.'}[k]+' Click to sort. Shift-click to break ties.'
  return {
   name:catalog.prof==='Enchanting materials'?'Select a material for related enchants, crafts and price history.':catalog.gathering?'Select an item for gathering zones, uses and price history.':'Select an item for ingredients and price history.',
-  cost:'Material cost per unit, rounded to the nearest copper. ≈ uses lowest asks until available stacks are checked.',
+  cost:'Material cost per unit, rounded to the nearest copper. ≈ uses the lowest ask for multiple units. Verify stack prices in game.',
   sale:'Lowest buyout per unit.',
   trend:catalog.gathering?'Buyout change over the selected period. ≈ uses the earliest available price within 24 hours.':'Net profit change divided by the larger of previous craft cost and absolute previous profit. Hover to compare amounts. A dash means insufficient data. ≈ uses the nearest available hour.',
   risk:'Low to Extreme. Hover over a rating for its reasons. Independent of Racket Score.',
@@ -91,15 +91,16 @@ function recommendation(e){
  if(e.profit==null||!e.speed)return incomplete()
  if(e.profit<=0)return no('No net profit after materials and the AH fee.','loss')
  if(!e.sold||!e.p.recent)return no('No estimated sales in the last 3 hours.')
- const plan=craftPlan(e,state.prices,state.books,state.fee,goldBudget())
+ if(e.cost>goldBudget())return no('Gold budget reached.')
+ const plan=scoreBatch(e,state.prices,state.books,state.fee,goldBudget())
  if(!plan||plan.waiting)return incomplete()
  if(!plan.count)return no((demandCheck(e.p).weak?'Unconfirmed price jump · ':'')+plan.reason)
  if(!plan.worthwhile)return no(fmt(plan.count)+' crafts would earn '+money(plan.profit,false)+' at buyout, below the 1g minimum.\n'+plan.reason)
- const hint=[...(demandCheck(e.p).weak?['Unconfirmed price jump · Half share, tested at last estimated sale']:[]),'Next 3 hours · '+fmt(e.p.forecast)+' estimated market sales',
+ const hint=[...(demandCheck(e.p).weak?['Unconfirmed price jump · Half share, tested at last estimated sale']:[]),'Next 3 hours · '+fmt(plan.forecast)+' estimated market sales',
   'Target share '+(plan.share*100).toFixed(1)+'% · '+fmt(plan.count*e.r.qty)+' units',
   'Net after a '+(plan.drop*100).toFixed(1)+'% price drop   '+money(plan.stress,false),
-  plan.reason,'Potential profit assumes all units sell at buyout after the AH fee. Deposits excluded.'].join('\n')
- return `<div class="rec">Recommended crafts <button data-count="${plan.count}" aria-label="Use ${plan.count} crafts" data-hint="${hint}">${fmt(plan.count)}</button>
+  plan.estimated?'Estimate based on current asks and nearby supply. Check stack prices before buying.':plan.reason,'Potential profit assumes all units sell at buyout after the AH fee. Deposits excluded.'].join('\n')
+ return `<div class="rec">Recommended crafts ${plan.estimated?'≈ ' : ''}<button data-count="${plan.count}" aria-label="Use ${plan.count} crafts" data-hint="${hint}">${fmt(plan.count)}</button>
  <div class="recTotals"><span>Investment ${money(plan.cost)}</span><span>Potential profit ${signed(plan.profit)}</span></div></div>`
 }
 function details(e){
@@ -151,7 +152,9 @@ function refresh(){
  }).join('')
  $('count').textContent=list.length+' of '+catalog.recipes.length+(catalog.enchants?' enchantments':catalog.gathering?' items':' recipes · '+list.filter(e=>e.profit>0).length+' profitable')
  document.querySelectorAll('[data-hours]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.hours===period))
- const msg=[state.message,state.time&&Date.now()-state.time>2*hour?'Stale data · Market estimates are over 2 hours old. Verify in game.':'',state.auditError?'Using reviewed recipes. Feed check unavailable.':'',state.check?.pending.length?state.check.pending.length+' recipe changes awaiting review.':'',state.check?.added?state.check.added+' new recipes awaiting review.':''].filter(Boolean)
+ const h=state.hours
+ const coverage=h==null||h>=24||catalog.enchants?'':h+'/24 hours reported · '+(h<6?'Insufficient sales history for scoring.':(h<12?'Reduced confidence. ':'')+'Sales show reported estimates. Demand is adjusted for missing hours.')
+ const msg=[state.message,coverage,state.time&&Date.now()-state.time>2*hour?'Stale data · Market estimates are over 2 hours old. Verify in game.':'',state.auditError?'Using reviewed recipes. Feed check unavailable.':'',state.check?.pending.length?state.check.pending.length+' recipe changes awaiting review.':'',state.check?.added?state.check.added+' new recipes awaiting review.':''].filter(Boolean)
  $('warn').hidden=!msg.length;$('warn').textContent=msg.join(' ')
  const focused=document.activeElement?.id==='batch'
  const old=document.querySelector('.selected')?.getBoundingClientRect().top
@@ -280,7 +283,7 @@ function explainScore(id){
   [6,'Demand acceleration',5,'Hourly sales in the last 3h compared with the previous 21h. Requires 10 recent and 7 earlier sales. Full bonus at triple speed with 30+ recent sales.']
  ]
  const levels=['Stable prices and steady demand.',catalog.gathering?'Uneven demand or limited supply.':'Thin margins or uneven demand.','Sharp price swings or limited sales.','Unsupported price spikes or very little trading.']
- const note=!e?'':e.score==null?'Missing price, demand or 3h history.':e.profit<=0?'No positive net profit.':why.penalty?'Price spike without enough demand support. '+why.raw+' points − '+Math.round(100*why.penalty)+'% = '+e.score+'.':why.raw>e.score?'No estimated sales in 24h. Score capped at 10.':''
+ const note=!e?'':e.score==null?'Missing price, demand or 3h history.':e.profit<=0?'No positive net profit.':e.p.confidence<1?'Reduced confidence · 25% discount after other adjustments.':why.penalty?'Price spike without enough demand support. '+why.raw+' points − '+Math.round(100*why.penalty)+'% = '+e.score+'.':why.raw>e.score?'No estimated sales in 24h. Score capped at 10.':''
  const risks=e?.riskInfo?.reasons||[]
  const trophy='M7 3h10v6a5 5 0 0 1-10 0z M7 5H2q0 7 6 7 M17 5h5q0 7-6 7 M12 14v6 M7 21h10'
  const caution='M12 3 1 21h22z M12 9v5 M12 17v.3'
@@ -296,7 +299,7 @@ function explainScore(id){
   return `<div class="factor" tabindex="0" data-hint="${info}"><span>${name}</span><i aria-hidden="true"><i style="width:${100*pts/(e?max:30)}%"></i></i><b>${e?pts+' / ':''}${max}</b></div>`
  }).join(''):''}
  <div class="guideRule" aria-hidden="true">◇</div>
- ${note?'<div class="guideNote">'+note+'</div>':!e?'<ul>'+(catalog.gathering?'':'<li>Break-even or loss scores zero.</li>')+'<li>No sales in 24h caps the score at 10.</li><li>Unsupported spikes reduce points by 15%, 30% or 50% as the price gap grows.</li><li>Accelerating sales or recurring busy hours can preserve the score.</li><li>A dash means data is missing.</li></ul>':'<div class="guideNote">Hover or tap a factor to see how it’s scored.</div>'}
+ ${note?'<div class="guideNote">'+note+'</div>':!e?'<ul>'+(catalog.gathering?'':'<li>Break-even or loss scores zero.</li>')+'<li>No reported sales caps the score at 10.</li><li>Missing hours are excluded. With 6–11 hours, scores, sell rates and target shares are reduced by 25% and risk starts at Medium. Below 6 hours, scoring pauses.</li><li>Unsupported spikes reduce points by 15%, 30% or 50% as the price gap grows.</li><li>Accelerating sales or recurring busy hours can preserve the score.</li><li>A dash means data is missing.</li></ul>':'<div class="guideNote">Hover or tap a factor to see how it’s scored.</div>'}
  </section>
  <section id="gp1" role="tabpanel" aria-labelledby="gt1">${title}<h3>Risk levels</h3>
  ${levels.map((desc,i)=>`<div class="riskCard rc${i} ${e?.risk===i?'isCurrent':''}"><i aria-hidden="true"></i><div><b>${riskNames[i]}${e?.risk===i?' · Current':''}</b>${desc}</div></div>`).join('')}

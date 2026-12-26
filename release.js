@@ -1,5 +1,6 @@
 ;(()=>{
  const releases=[
+  ['1.7.0','Market reliability','Hourly snapshots preserve prices and charts during interruptions. Estimated sales show reported volume. Scoring adjusts demand for 12–23 hours of data, reduces confidence at 6–11 hours and pauses below 6 hours.'], 
   ['1.6.2','Alchemy chart backup','US PvP Horde Alchemy can use hourly saved prices if the browser cannot reach the auction feed. The chart labels unavailable ranges.'],
   ['1.6.1','Market chart history','Charts keep valid historical prices when the auction book refreshes at a different time. Each selected range now shows its loading status and offers a retry if history is unavailable.'],
   ['1.6.0','Market Movers and raid-launch GMI','Open any mover to see its market activity. The index starts at 100 at raid launch. Market totals show 24-hour changes when a matching snapshot is available.'],

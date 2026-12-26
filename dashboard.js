@@ -1,5 +1,5 @@
 ;(()=>{
-const select=$('#realm'),age=$('#age'),api='https://auctionhouse.tk.gg/api/',hour=3600000
+const select=$('#realm'),age=$('#age'),hour=3600000
 const compact=new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:2})
 const read=k=>{try{return JSON.parse(localStorage.getItem('gr:'+k))}catch{return null}}
 function save(k,v){try{localStorage.setItem('gr:'+k,JSON.stringify(v))}catch{}}
@@ -19,7 +19,7 @@ const models=[catalog,leatherCatalog,...Object.values(tradeBooks)].map(source=>{
 })
 const targets=moverTargets(models,herbItems,gatherBooks,enchantingMaterials)
 let archive={}
-let generation=0,time=0,span=24,timer,prices=[],socket,ping,history=[],gmi=[],base
+let generation=0,time=0,span=24,timer,prices=[],offline=false,history=[],gmi=[],base
 for(const h of houses)select.add(new Option(h.label,h.key))
 select.value=selectedHouse().key
 function line(values){
@@ -79,6 +79,7 @@ function stats(h){
  }
  $('#stats').innerHTML=labels.map((name,i)=>{
   const n=values[i],value=display(n,i)
+  if((i===1||i===2)&&h?.hours<24)name=name.replace('24h',h.hours+'h of 24h')
   const tag=i===3?'button':'div',trend=change(n,old?.[i])
   return '<'+tag+' class="stat" title="'+descriptions[i]+ ' '+comparisons[i]+(trend==null?' No matching snapshot available.':'')+'"><div><small>'+name+'</small><b>'+value+'</b> '+(trend==null?'<span class="waiting">—</span>':delta(trend))+'</div>'+line(lines[i])+'</'+tag+'>'
  }).join('')
@@ -91,11 +92,14 @@ function movers(){
  for(const x of prices){
   const prior=span===24?x.open:x.s?.at(-1-span)
   if(!(prior>0&&x.ask>0&&x.sold>=100&&x.listings>=5&&Math.abs(x.ask-prior)>=1000))continue
-  if(!(x.paid>=.8*x.ask&&x.paid<=1.2*x.ask&&x.when<=time&&x.when>=time-3*hour))continue
+  const supported=x.paid>0&&x.when>0?
+   x.paid>=.8*x.ask&&x.paid<=1.2*x.ask&&x.when<=time&&x.when>=time-3*hour:
+   [1,2,3].some(n=>x.v?.at(-n)>0&&x.s?.at(-n-1)>=.8*x.ask&&x.s.at(-n-1)<=1.2*x.ask)
+  if(!supported)continue
   rows.push({...x,pct:change(x.ask,prior)})
  }
  rows.sort((a,b)=>b.pct-a.pct)
- $('#movers').title='Buyout changes of at least 10s · 100+ estimated sales in 24h · 5+ listings · Last estimated sale within 3h and within 20% of buyout'
+ $('#movers').title='Buyout changes of at least 10s · 100+ estimated sales in 24h · 5+ listings · Recent estimated sales within 3h · Price check within 20% using the prior hourly ask when sale prices are unavailable'
  $('#movers').innerHTML=[1,-1].map(sign=>'<div><h3 class="'+(sign>0?'up':'down')+'">'+(sign>0?'Gainers':'Losers')+'</h3>'+
  ((sign===1?rows:rows.slice().reverse()).filter(x=>x.pct*sign>0).slice(0,5).map(x=>{
  const url=moverURL(targets,x.id,span)
@@ -126,67 +130,62 @@ function rank(data,house,feed){
 function stamp(){
  if(!time)return
  const m=Math.max(0,Math.floor((Date.now()-time)/60000))
- age.textContent='Market updated '+(m<60?m+'m':Math.floor(m/60)+'h '+m%60+'m')+' ago'
+ age.textContent=(offline?'Saved · ':m>=120?'Stale · ':'')+'Market updated '+(m<60?m+'m':Math.floor(m/60)+'h '+m%60+'m')+' ago'
  age.title=new Date(time).toLocaleString()
- age.className=m>=120?'down':'up'
- age.classList.toggle('live',m<120&&socket?.readyState===1)
- age.title+=age.classList.contains('live')?' · Live updates connected':' · Hourly refresh'
+ age.className=offline||m>=120?'down':'up'
+ age.title+=' · Last successful market snapshot · Hourly updates'
 }
-const get=url=>fetch(api+url,{signal:AbortSignal.timeout(20000)}).then(r=>{if(!r.ok)throw Error();return r.json()})
 document.addEventListener('error',e=>{if(e.target.matches?.('.board img')&&!e.target.src.endsWith('logo.webp'))e.target.src='assets/logo.webp'},true)
 let recipes
 function switchHouse(){
  const house=houses.find(h=>h.key===select.value),gen=++generation
  save('market',house.key)
- clearTimeout(timer);clearInterval(ping);socket?.close();socket=null;age.className=''
+ clearTimeout(timer);offline=false;age.className=''
  time=0;prices=[];base=null;gmi=[];summaries.clear();render();stats();age.textContent='Loading market…'
  $('#topRows').textContent=$('#movers').textContent='Loading market…'
  let loading=false
- async function update(version){
+ async function update(){
   if(loading||gen!==generation)return
   loading=true
   try{
-   recipes??=get('recipes').catch(()=>{recipes=null;return null})
-   const d=await get('m/'+house.key+(version?'?v='+version:''))
+   recipes??=marketArchive.recipes().catch(()=>{recipes=null;return null})
+   const totals=marketArchive.totals().catch(()=>null)
+   totals.then(rows=>{if(rows&&gen===generation)archive=rows})
+   const d=await marketArchive.market(house.key)
    if(gen!==generation)return
-   if(d.house.key!==house.key||d.t<time)throw Error()
+   if(d.house.key!==house.key||(d.t<time&&prices.length))throw Error()
    if(!d.items.length)throw Error()
-   time=d.t
+   time=d.t;offline=!!d.offline
    const at=k=>d.f.indexOf(k),a=at('ask'),o=at('open24'),v=at('vol24'),l=at('listings')
-   prices=d.items.map(i=>({id:i.id,name:i.name,icon:i.icon?.split('/').pop(),s:i.s,ask:i.o[a],open:i.o[o],sold:i.o[v],listings:i.o[l],paid:i.o[at('lastSoldP')],when:i.o[at('lastSoldT')]}))
+   prices=d.items.map(i=>({id:i.id,name:i.name,icon:i.icon?.split('/').pop(),s:i.s,v:i.v,ask:i.o[a],open:i.o[o],sold:i.o[v],listings:i.o[l],paid:i.o[at('lastSoldP')],when:i.o[at('lastSoldT')]}))
    stamp();stats(d.house);movers()
-   if(!version)loadArchive(d.house,gen)
+   totals.then(rows=>{if(rows&&gen===generation&&time===d.t)stats(d.house)})
    const feed=await recipes
    if(gen===generation)rank(d,house,feed)
   }catch(err){
    if(gen!==generation)return
+   offline=true
+   if(!time){
+    const rows=await marketArchive.totals().catch(()=>null)
+    if(gen!==generation)return
+    const last=rows?.[house.key]?.at(-1)
+    if(last){
+     archive=rows;time=last[0]
+     stats({key:house.key,value:last[1],traded:last[2],sold:last[3],hours:24})
+    }
+    $('#topRows').textContent=$('#movers').textContent='No item data available.'
+   }
    age.className='down'
-   age.textContent=time?'Refresh failed · '+new Date(time).toLocaleTimeString():'Market unavailable'
+   if(time)stamp();else age.textContent='Market unavailable'
    if(!time)$('#topRows').textContent=$('#movers').textContent='No market data available.'
   }finally{
    loading=false
-   if(gen===generation){clearTimeout(timer);timer=setTimeout(update,hour)}
+   if(gen===generation){clearTimeout(timer);timer=setTimeout(update,marketArchive.delay(time))}
   }
  }
  update()
- if(typeof WebSocket!=='undefined'){
-  try{const ws=socket=new WebSocket('wss://auctionhouse.tk.gg/api/live')
-   ws.onopen=()=>{if(gen===generation){stamp();ws.send(JSON.stringify({type:'sub',key:house.key}));ping=setInterval(()=>{if(ws.readyState===1)ws.send('ping')},30000)}}
-   ws.onmessage=ev=>{try{const x=JSON.parse(ev.data);if(x.type==='snapshot'&&x.key===house.key&&x.t>time)update(x.t)}catch{}}
-   ws.onclose=()=>{if(gen===generation){clearInterval(ping);stamp()}}
-  }catch{}
- }
 }
 select.onchange=switchHouse
 setInterval(stamp,60000)
 switchHouse()
-
-async function loadArchive(house,gen){
- try{
-  const r=await fetch('https://raw.githubusercontent.com/GoblinRacket/goblinracket.github.io/market-history/totals.json')
-  if(!r.ok)return
-  archive=await r.json()
-  if(gen===generation&&house.snapshot===time)stats(house)
- }catch{} // Keep local and bundled snapshots when the archive is unavailable.
-}
 })()

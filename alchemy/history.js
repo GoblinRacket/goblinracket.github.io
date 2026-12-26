@@ -42,7 +42,7 @@ function samples(e,view=range){
 }
 function activity(e,wide){
  return `<div class="chartHead"><h3>${wide?(e.r.alias||e.name):catalog.enchants?'Material Cost History':'Market Activity'}</h3><div class="periods">${Object.keys(windows).map(k=>`<button data-range="${k}" aria-pressed="${k===range}">${k}</button>`).join('')}</div>${wide?'':'<button id="expand" aria-label="Expand chart" title="Expand chart"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3H8 M12 3H17V8 M17 12V17H12 M8 17H3V12"/></svg></button>'}</div>
- ${catalog.enchants?'<div class="metrics">Current &nbsp;'+money(e.cost)+'</div>':`<div class="metrics"><span>Listed <b>${num(e.p.listed)}</b></span><span>Est. sold 3h <b>${num(e.p.recent)}</b></span><span>Est. sold 24h <b>${num(e.sold)}</b></span>${catalog.standalone?'':'<span>Racket Score '+scoreBadge(e)+'</span>'}</div>`}
+ ${catalog.enchants?'<div class="metrics">Current &nbsp;'+money(e.cost)+'</div>':`<div class="metrics"><span>Listed <b>${num(e.p.listed)}</b></span><span>Est. sold 3h <b>${num(e.p.partialRecent?null:e.p.recent)}</b></span><span>Est. sold 24h <b>${num(e.sold)}</b></span>${catalog.standalone?'':'<span>Racket Score '+scoreBadge(e)+'</span>'}</div>`}
  <div class="plot" tabindex="0" aria-label="Price history. Left and right select a snapshot.${catalog.enchants?'':' Down shows sales. Up shows prices.'}"></div>
  <div class="legend"><span>● ${catalog.enchants?'Material cost':'Lowest buyout'}</span>${catalog.gathering||catalog.enchants?'':'<span title="Estimated per unit from historical lowest asks and vendor prices">◆ Est. craft cost</span>'}${catalog.enchants?'':'<span>▥ Est. sales</span>'}<small>${zonePicker()} · <span>${windows[range][1]}h</span></small></div><div class="extremes"></div>`
 }
@@ -77,17 +77,7 @@ function draw(el){
  const r=catalog.recipes.find(r=>r.id===expanded)
  if(!r||!el.clientWidth)return
  const e=computeRow(r)
- const available=catalog.enchants?Math.max(24,Math.min(...r.r.map(([id])=>loaded.get(id)||24))):Math.max(24,loaded.get(r.item)||24)
- const needed=catalog.enchants?r.r.map(([id])=>id):[r.item]
- if(windows[range][0]>available&&!e.blocked){
-  const failed=needed.some(id=>historyErrors.has(id)&&!pending.has(id))
-  el.onpointermove=el.onpointerdown=el.onkeydown=el.onpointerleave=el.onblur=null
-  el.parentNode.querySelector('.extremes').textContent=''
-  el.textContent='Loading '+range+' history…'
-  if(archived)el.textContent=range+' history unavailable in this snapshot. Select a shorter range.'
-  else if(failed)el.innerHTML='<button type="button" data-retry-history>'+range+' history unavailable · Retry</button>'
-  return
- }
+ const failed=(catalog.enchants?r.r.map(([id])=>id):[r.item]).some(id=>historyErrors.has(id))
  const view=range
  const span=windows[view][1]
  const data=samples(e,view),asks=data.map(d=>d.ask).filter(Number.isFinite)
@@ -98,10 +88,10 @@ function draw(el){
  }
  const diff=(asks.at(-1)/asks[0]-1)*100
  const dependencies=catalog.dependencies?.(r)||r.r.map(a=>a[0])
- const waiting=!archived&&!e.blocked&&dependencies.some(id=>!loaded.has(id)||pending.has(id))
+ const waiting=!e.blocked&&dependencies.some(id=>!loaded.has(id)||pending.has(id))
  const preview=!catalog.enchants&&!(loaded.get(r.item)>0)?'Hourly preview':null
- const incomplete=dependencies.some(id=>!(loaded.get(id)>=windows[view][0]))
- const note=preview||(!waiting&&incomplete?'Partial cost history':waiting?'Loading costs…':null)
+ const incomplete=!catalog.gathering&&data.some(d=>d.ask!=null&&d.cost==null)&&!catalog.enchants
+ const note=failed?'Showing available history · retry by reselecting range':asks.length<data.length?'Partial history · '+asks.length+'/'+data.length+' price points':preview||(!waiting&&incomplete?'Partial cost history':waiting?'Loading costs…':null)
  const costs=data.map(d=>d.cost).filter(Number.isFinite)
  stats.innerHTML=`<span>Low ${money(Math.min(...asks))}</span><span>High ${money(Math.max(...asks))}</span><span>Change <b class="${tint(catalog.enchants?-diff:diff)}">${asks.length<2?'—':(diff>0?'+':'')+diff.toFixed(1)+'%'}</b></span>`+(note?'<small>'+note+'</small>':!catalog.enchants&&!catalog.gathering&&!costs.length?'<small>Cost unavailable</small>':'')
  el.parentNode.querySelector('.legend small>span').textContent=span+'h'
@@ -218,7 +208,7 @@ function stamp(){
  const el=$('stamp'),now=Date.now(),age=Math.max(0,now-state.time)
  const mins=Math.floor(age/60000)
  el.dataset.age=!state.time?'none':age>2*hour?'old':age>=hour?'late':'new'
- el.textContent=state.time?'● Market updated '+(mins<60?mins+'m':Math.floor(mins/60)+'h '+mins%60+'m')+' ago':state.loading?'Loading market…':'No snapshot'
+ el.textContent=state.time?(age>2*hour?'Stale · ':'● ')+'Market updated '+(mins<60?mins+'m':Math.floor(mins/60)+'h '+mins%60+'m')+' ago':state.loading?'Loading market…':'No snapshot'
  const time=t=>dateLabel(t,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})
  const next=state.time+hour
  el.dataset.hint=state.time?['Market snapshot · '+time(state.time),next>now?'Next expected around '+time(next)+' (~'+Math.ceil((next-now)/60000)+'m)':'Waiting for a newer snapshot','Market data usually refreshes hourly.'].join('\n'):'Waiting for market data'

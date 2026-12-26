@@ -32,21 +32,20 @@ async function loadItem(){
  state.key=key;state.loading=true;stamp()
  try{
   if(!Number.isSafeInteger(expanded)||expanded<1)throw Error()
-  const d=await json('m/'+key+'/item/'+expanded+'?hours=720')
+  const d=await marketArchive.market(key)
   if(token!==request)return
-  if(d.house.key!==key||d.item.id!==expanded||!d.series?.t?.length)throw Error()
-  const item=d.item,series=indexHours(d.series)
-  const end=Math.floor(d.house.snapshot/hour)
-  const sum=h=>{
-   const values=Array.from({length:h},(_,i)=>series.get(end-i)?.sold)
-   return values.every(Number.isFinite)?values.reduce((a,b)=>a+b,0):null
-  }
-  const pos=d.series.t.indexOf(d.house.snapshot)
-  const ask=series.get(end)?.ask
-  const p={ask,listed:d.series.listed[pos],depth5:d.series.depth5[pos],sold:sum(24),recent:sum(3)}
+  const item=d.items.find(i=>i.id===expanded)
+  if(!item||d.t<state.time)throw Error()
+  catalog.names[expanded]=item.name
+  const p=parseMarket({...d,items:[item]}).get(expanded)
+  const ask=p.ask
+  const series=indexHours(await marketArchive.series(key,expanded,d.t,p).catch(()=>({
+   t:p.asks.map((_,i)=>d.t-(p.asks.length-1-i)*hour),ask:p.asks,sold:p.volumes
+  })))
+  if(token!==request)return
   const name=item.name.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
   const r={id:expanded,item:expanded,name,r:[],qty:1}
-  current={name,r,p,sold:p.sold,sale:ask,speed:turnover(p,1)}
+  current={name,r,p,sold:p.observedSold,sale:ask,speed:turnover(p,1)}
   catalog.recipes=[r]
   histories.set(expanded,series);loaded.set(expanded,720)
   state.time=d.house.snapshot
@@ -57,7 +56,9 @@ async function loadItem(){
   $('speed').innerHTML=speedLabel(current)
   $('speed').title=$('speed').firstElementChild.dataset.hint
   $('reference').href='https://www.wowhead.com/forever/item='+expanded
-  $('panel').hidden=false;$('status').hidden=true
+  $('panel').hidden=false
+  $('status').hidden=!d.offline&&p.coverage===24
+  $('status').textContent=(d.offline?'Refresh failed. Showing saved prices. ':'')+(p.coverage<24?p.coverage+'/24 hours reported.':'')
   $('chart').innerHTML=activity(current,false)
   showPeriod();syncCharts()
  }catch{
@@ -67,7 +68,7 @@ async function loadItem(){
  }finally{
   if(token===request){
    state.loading=false;stamp()
-   refreshTimer=setTimeout(loadItem,hour)
+   refreshTimer=setTimeout(loadItem,marketArchive.delay(state.time))
   }
  }
 }

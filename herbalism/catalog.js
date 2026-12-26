@@ -26,15 +26,15 @@ function herbRow(r){
  const p=state.prices.get(r.id)||{},sale=p.ask>0?p.ask:null,old=p.previous?.[period]
  const speed=turnover(p,1),riskInfo=marketRisk(p),trend=old>0&&sale?(sale/old-1)*100:null
  let score=null,parts=null,raw=null,penalty=0
- if(speed&&Number.isFinite(p.trend)){
+ if(speed&&(Number.isFinite(p.trend)||p.coverage<24)){
   const earlier=p.sold-p.recent
-  const acceleration=earlier>=7&&p.recent>=10?Math.min(1,Math.max(0,(7*p.recent/earlier-1)/2))*Math.min(1,p.recent/30):0
+  const acceleration=!p.partialRecent&&earlier>=7&&p.recent>=10?Math.min(1,Math.max(0,(7*p.recent/earlier-1)/2))*Math.min(1,p.recent/30):0
   const log=(n,max)=>Math.min(1,Math.log1p(n)/Math.log1p(max))
   parts=[20*log(sale/100,10000),25*log(p.sold,50000),[20,12,5,0][speed.band],Math.min(20,Math.max(0,p.trend*.4)),15*acceleration].map(Math.round)
   raw=parts.reduce((s,v)=>s+v,0)
   ;({value:score,penalty}=adjustScore(p,raw))
  }
- return {id:r.id,name:r.name,r,sale,trend,speed,sell:speed?.hours??null,p,sold:p.sold??null,score,why:{parts,raw,penalty},riskInfo,risk:riskInfo?.level??null}
+ return {id:r.id,name:r.name,r,sale,trend,speed,sell:speed?.hours??null,p,sold:p.observedSold??p.sold??null,score,why:{parts,raw,penalty},riskInfo,risk:riskInfo?.level??null}
 }
 function herbTrend(e){
  if(e.trend==null)return missing
