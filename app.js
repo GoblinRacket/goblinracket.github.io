@@ -67,7 +67,7 @@ $('#saved').onclick=()=>{favOnly=!favOnly;filter='All';q.value='';render();$('#p
 q.oninput=render
 $('.clearSearch').onclick=()=>{q.value='';render();q.focus()}
 document.onkeydown=e=>{
- if(modal.open)return
+ if(document.querySelector("dialog[open]"))return
  if(e.key==='Escape'&&document.activeElement===q&&q.value){e.preventDefault();q.nextElementSibling.click();return}
  if(e.key==='/'&&document.activeElement!==q){e.preventDefault();q.focus()}
  else if(e.key==='Enter'&&document.activeElement===q) $('.open')?.click()

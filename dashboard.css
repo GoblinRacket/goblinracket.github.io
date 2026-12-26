@@ -98,3 +98,61 @@ main{
 .stat>div{max-width:100%}
 @media(max-width:1150px){.stat span{display:inline-block}.stat>div{white-space:normal}.stat b{white-space:nowrap}}
 @media(max-width:430px){.stat span{display:block;margin:4px 0 0}.stat{padding:10px}.stat small{font-size:9px;letter-spacing:.3px}}
+/* Search suggestions sit above the two market panels. */
+.search{position:relative;z-index:5}
+#matches{position:absolute;top:calc(100% + 7px);left:-1px;right:-1px;background:#0c1b17;border:1px solid #746340;border-radius:9px;max-height:min(430px,50dvh);overflow:auto;box-shadow:0 16px 34px #000b;padding:5px;scrollbar-color:#426454 #0b1613}
+#matches a{display:grid;align-items:center;grid-template-columns:34px minmax(0,1fr) auto;gap:11px;padding:8px;border-radius:5px;font:14px Arial;color:#fae2aa}
+#matches a:hover,#matches a[aria-selected=true]{background:#1a3b30}
+#matches img{width:34px;height:34px;margin:0;border:1px solid #685638;border-radius:5px}
+#matches small{display:block;font:11px Arial;color:#b0c5bb;margin:3px 0 0}
+#matches>small{padding:12px}
+#matches i{font-style:normal}
+#matches b{font:13px Arial}
+#professions{scroll-margin-top:15px;padding-top:4px}
+.boards{grid-template-columns:1.06fr 1fr}
+.board{display:flex;flex-direction:column;--height:46px;--cols:minmax(0,1fr) 100px 70px 40px 58px;font-variant-numeric:tabular-nums}
+.board h2{min-height:44px}
+.board select{margin-left:auto;max-width:150px;padding:6px 9px;border-color:#426051;background:#11251e;color:#d3e4da;font:13px Arial}
+#topRows,.moves,#fullRows{max-height:calc(10 * var(--height));overflow:auto;scrollbar-width:thin;scrollbar-color:#416653 #0c1b17;padding-right:5px}
+.hitHeading,.hit{display:grid;grid-template-columns:var(--cols);align-items:center;gap:8px;text-align:right}
+.hitHeading,.board h3{height:36px;line-height:36px;margin:0}
+.hitHeading{padding-right:12px;color:#acc3b7;font-size:12px}
+.hitHeading span:first-child,.hit span:first-of-type{text-align:left}
+.hit,.move{height:var(--height);min-height:0;color:#f5eeda;text-decoration:none;font-size:13px}
+.hit{grid-template-columns:30px var(--cols)}
+.hitHeading span:nth-child(n+3),.hit em{text-align:center}
+.hit span:first-of-type{font: bold 14px Georgia;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hit small{display:block;color:#a3bcb1}
+.hit em{font:bold 12px Arial}
+.tone0{color:#77e4b4}.tone1{color:#f2cd78}.tone2{color:#f5957c}.tone3{color:#db9cef}
+.seeAll{margin-top:auto;padding:13px 0 6px;color:var(--gold);font-size:13px;border-top:1px solid #425443}
+.seeAll:hover{text-decoration:underline}
+#listView{width:min(920px,96vw);background:#091713;padding:22px;max-height:92dvh}
+#listView:not([open]){display:none}
+#dismiss{position:absolute;right:20px;top:20px;font-size:23px}
+#fullTools{display:flex;gap:10px;align-items:center;margin:12px 0}
+#fullTools input{max-width:320px}
+#fullTools span{margin-left:auto;display:flex;gap:10px}
+#fullTools [aria-pressed=true]{color:var(--green)}
+#fullRows{max-height:65dvh}
+#fullRows .moves{max-height:none}
+#listView[data-type=movers] #fullRows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+#fullRows .hitHeading,#fullRows h3{position:sticky;top:0;background:#091713}
+@media(max-width:1160px){.boards{grid-template-columns:1fr}.board{--cols:minmax(0,1fr) 110px 82px 52px 76px}}
+@media(max-width:740px){nav a{display:block;line-height:1.6;font-size:12px}.bar{flex-wrap:wrap;height:auto;padding-block:9px}nav{gap:6px}.realm{margin-left:auto}.board{--cols:minmax(0,1fr) 86px 64px 35px 52px}.hit,.hitHeading{gap:4px}}
+@media(max-width:540px){
+ .board,#listView{padding:10px;--height:58px;--cols:minmax(0,1fr) 36px 55px}
+ .hitHeading span:nth-child(2),.hitHeading span:nth-child(3){display:none}
+ .hitHeading span:first-child{font-size:0}.hitHeading span:first-child:after{content:'Item · Profit · Sell speed';font-size:11px}
+ .hit{grid-template-columns:27px var(--cols);grid-template-rows:1fr 1fr;gap:0 5px;font-size:12px}
+ .hit img,.hit b,.hit em:last-child{grid-row:1/3}.hit img{grid-column:1}.hit b{grid-column:3}.hit em:last-child{grid-column:4}
+ .hit span:first-of-type{grid-column:2;grid-row:1;align-self:end;font-size:13px}
+ .hit small{display:inline;margin-left:6px;font-size:10px}
+ .hit span:nth-of-type(2),.hit em:first-of-type{grid-row:2;grid-column:2;text-align:left}
+ .hit em:first-of-type{text-align:right;font-size:11px}
+ .board select{max-width:118px;font-size:12px}
+ #listView[data-type=movers] #fullRows{grid-template-columns:1fr}
+ .move{height:42px}.moves{max-height:420px}
+ #fullTools input{max-width:50%}
+ .bar{gap:6px;justify-content:space-between}.realm{display:flex;justify-content:space-between;align-items:center;width:100%}
+}

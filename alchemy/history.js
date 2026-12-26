@@ -2,7 +2,7 @@ const windows={'1D':[24,1],'3D':[72,3],'7D':[168,3],'1M':[720,12]}
 let range='7D'
 function indexHours(series){
  const m=new Map()
- series.t.forEach((t,i)=>m.set(Math.floor(t/hour),{t,ask:series.ask[i]>0?series.ask[i]:null,sold:series.sold?.[i]??null}))
+ series.t.forEach((t,i)=>m.set(Math.floor(t/hour),{t,ask:series.ask[i]>0?series.ask[i]:null,sold:series.sold?.[i]??null,listed:series.listed?.[i]??null}))
  return m
 }
 // Intervals end at h. Use the closest valid ask inside that interval only.
@@ -41,10 +41,11 @@ function samples(e,view=range){
  })
 }
 function activity(e,wide){
+ const table=wide||catalog.standalone
  return `<div class="chartHead"><h3>${wide?(e.r.alias||e.name):catalog.enchants?'Material Cost History':'Market Activity'}</h3><div class="periods">${Object.keys(windows).map(k=>`<button data-range="${k}" aria-pressed="${k===range}">${k}</button>`).join('')}</div>${wide?'':'<button id="expand" aria-label="Expand chart" title="Expand chart"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3H8 M12 3H17V8 M17 12V17H12 M8 17H3V12"/></svg></button>'}</div>
- ${catalog.enchants?'<div class="metrics">Current &nbsp;'+money(e.cost)+'</div>':`<div class="metrics"><span>Listed <b>${num(e.p.listed)}</b></span><span>Est. sold 3h <b>${num(e.p.partialRecent?null:e.p.recent)}</b></span><span>Est. sold 24h <b>${num(e.sold)}</b></span>${catalog.standalone?'':'<span>Racket Score '+scoreBadge(e)+'</span>'}</div>`}
- <div class="plot" tabindex="0" aria-label="Price history. Left and right select a snapshot.${catalog.enchants?'':' Down shows sales. Up shows prices.'}"></div>
- <div class="legend"><span>● ${catalog.enchants?'Material cost':'Lowest buyout'}</span>${catalog.gathering||catalog.enchants?'':'<span title="Estimated per unit from historical lowest asks and vendor prices">◆ Est. craft cost</span>'}${catalog.enchants?'':'<span>▥ Est. sales</span>'}<small>${zonePicker()} · <span>${windows[range][1]}h</span></small></div><div class="extremes"></div>`
+ ${catalog.enchants?'<div class="metrics">Current &nbsp;'+money(e.cost)+'</div>':`<div class="metrics"><span>Currently listed <b>${num(e.p.listed)}</b></span><span>Est. sold 3h <b>${num(e.p.partialRecent?null:e.p.recent)}</b></span><span>Est. sold (24h) <b>${num(e.sold)}</b></span>${catalog.standalone?'':'<span>Racket Score '+scoreBadge(e)+'</span>'}</div>`}
+ ${table?'<div class="historyGrid"><div class="chartBody">':''}<div class="plot" tabindex="0" aria-label="Price history. Left and right select a snapshot.${catalog.enchants?'':' Down shows sales. Up shows prices.'}"></div>
+ <div class="legend"><span>● ${catalog.enchants?'Material cost':'Lowest buyout'}</span>${catalog.gathering||catalog.enchants?'':'<span title="Estimated per unit from historical lowest asks and vendor prices">◆ Est. craft cost</span>'}${catalog.enchants?'':'<span>▥ Est. sales</span>'}<small>${zonePicker()} · <span>${windows[range][1]}h</span></small></div><div class="extremes"></div>${table?'</div><aside class="daily"></aside></div>':''}`
 }
 const gold='#ffce58',mint='#68e5b0'
 const zones=[['auto','Automatic (local)'],['America/New_York','Eastern'],['America/Chicago','Central'],['America/Denver','Mountain'],['America/Los_Angeles','Pacific'],['UTC','UTC']]
@@ -73,6 +74,80 @@ document.addEventListener('change',ev=>{
 })
 
 const shortPrice=v=>v>=10000?+(v/10000).toFixed(2)+'g':v>=100?+(v/100).toFixed(2)+'s':v+'c'
+// Price and inventory are hourly observations. Sales are flows over those hours.
+function demandTone(sold,listed){
+ if(!Number.isFinite(sold)||!(listed>0))return ''
+ return sold>listed?'strong':sold>=listed*.5?'moderate':'weak'
+}
+function historyGroups(points,view,dayKey){
+ const per=view==='1D'?1:view==='3D'?3:0
+ const groups=[]
+ for(let i=points.length-1;i>=0;i--){
+  const key=per?Math.floor((points.length-1-i)/per):dayKey(points[i].t)
+  if(groups.at(-1)?.key!==key)groups.push({key,end:i,start:i})
+  groups.at(-1).start=i
+ }
+ return groups.slice(0,per?24:view==='7D'?7:30)
+}
+function summaryOf(points){
+ const values=key=>points.map(p=>p[key]).filter(Number.isFinite)
+ const sum=a=>a.reduce((s,n)=>s+n,0)
+ const prices=values('ask'),units=values('sold'),stock=values('listed')
+ return {avg:prices.length?sum(prices)/prices.length:null,low:prices.length?Math.min(...prices):null,high:prices.length?Math.max(...prices):null,
+  sold:units.length?sum(units):null,listed:stock.length?sum(stock)/stock.length:null,complete:units.length===points.length&&stock.length===points.length,
+  coverage:[prices.length,units.length,stock.length]}
+}
+function historyTable(el,e,view,L,R,dx){
+ const side=el.closest('.historyGrid')?.querySelector('.daily')
+ if(!side)return
+ const [hours,step]=windows[view],end=Math.floor(state.time/hour),daily=hours>72
+ const source=histories.get(e.r.item)
+ const costs=catalog.enchants?Array.from({length:Math.ceil(hours/24)},(_,n)=>{
+  const offset=(Math.ceil(hours/24)-1-n)*24
+  return enchantSamples(e,'1D',end-offset)
+ }).flat():null
+ const points=Array.from({length:hours+23},(_,i)=>{
+  const h=end-hours-22+i
+  return {...(costs?costs[i-23]:source?.get(h)),t:h===end?state.time:h*hour}
+ })
+ const data=points.slice(23)
+ const day=t=>dateLabel(t,{month:'short',day:'numeric'})
+ const clock=t=>dateLabel(t,{hour:'numeric',hour12:true})
+ const groups=historyGroups(data,view,day)
+ const old=side.querySelector('.periodRows')?.scrollTop||0
+ const zone=zoneLabel(state.time)
+ const now=day(state.time)
+ const label=daily?'Day':view==='1D'?'Hour':'3h ending'
+ const hint='Estimated units sold during the row period / average hourly units listed. Color compares sales with supply over a full day. Green above 100%, yellow 50–100%, red below 50%. Gray means insufficient data. ≈ indicates partial coverage.'
+ const header='<div class="periodLine periodLabel"><span>'+label+'</span><span>Avg. '+(costs?'cost':'buyout')+'</span><span>Low</span><span>High</span>'+(costs?'':'<span title="'+hint+'">Est. Sold / Avg. Listed</span>')+'</div>'
+ const rows=groups.map(({start,end:i},n)=>{
+  const part=data.slice(start,i+1),t=data[i].t
+  const current=daily&&day(t)===now
+  const text=daily?(current?'Today':day(t)):(day(t)===now?'':day(t)+' · ')+clock(t)
+  const a=summaryOf(part)
+  const basis=current||!daily?summaryOf(points.slice(i,i+24)):a
+  const tone=basis.complete?demandTone(basis.sold,basis.listed):''
+  const note=day(t)+' · '+clock(t)+' '+zoneLabel(t)+' · '+a.coverage[0]+'/'+part.length+' hourly prices'+(costs?'':' · '+a.coverage[1]+' sales samples · '+a.coverage[2]+' supply samples'+(tone?' · '+tone+' demand'+(basis!==a?' (rolling 24h)':''):''))
+  const value=v=>v==null?'—':v>0&&v<1?'&lt;1':fmt(Math.round(v))
+  const partial=(v,n)=>v!=null&&n<part.length?'≈ '+value(v):value(v)
+  const pair=costs?'':'<span><b class="'+tone+'">'+partial(a.sold,a.coverage[1])+'</b> / '+partial(a.listed,a.coverage[2])+'</span>'
+  return '<div tabindex="0" class="periodLine periodRow '+(!n?'latest':'')+'" title="'+note+'"><span>'+text+'</span><span>'+money(a.avg)+'</span><span>'+money(a.low)+'</span><span>'+money(a.high)+'</span>'+pair+'</div>'
+ }).join('')
+ side.classList.toggle('costOnly',!!costs)
+ side.innerHTML='<h3>'+(daily?'Daily ':'')+(costs?'Material Cost':'Market')+' History <small>'+zone+'</small></h3><div class="periodRows">'+header+rows+'</div><div class="periodFoot">'+(costs?'Estimated material cost per enchant':(daily?'Today’s color':'Color')+' uses rolling 24h demand · '+dateLabel(state.time,{hour:'numeric',minute:'2-digit'})+' '+zone)+'</div>'
+ side.querySelector('.periodRows').scrollTop=old
+ const band=el.querySelector('.dayBand')
+ side.querySelectorAll('.periodRow').forEach((row,n)=>{
+  const {start,end}=groups[n]
+  row.onmouseenter=row.onfocus=()=>{
+   const left=Math.max(L,L+(Math.floor(start/step)-.5)*dx)
+   const right=Math.min(R,L+(Math.floor(end/step)+.5)*dx)
+   band.setAttribute('x',left);band.setAttribute('width',right-left)
+  }
+  row.onmouseleave=row.onblur=()=>band.setAttribute('width',0)
+ })
+}
+
 function draw(el){
  const r=catalog.recipes.find(r=>r.id===expanded)
  if(!r||!el.clientWidth)return
@@ -84,7 +159,10 @@ function draw(el){
  const stats=el.parentNode.querySelector('.extremes')
  if(!asks.length){
   el.textContent=catalog.enchants?(e.blocked?'Recipe under review':r.r.some(([id])=>pending.has(id))?'Loading material prices…':'No complete material prices for this period'):histories.has(r.item)||!state.time?'No price history for this period':'Loading price history…'
-  stats.textContent='';return
+  stats.textContent=''
+  const side=el.closest('.historyGrid')?.querySelector('.daily')
+  if(side)side.textContent='No hourly observations available.'
+  return
  }
  const diff=(asks.at(-1)/asks[0]-1)*100
  const dependencies=catalog.dependencies?.(r)||r.r.map(a=>a[0])
@@ -132,7 +210,8 @@ function draw(el){
   })
   svg+=`<path fill="none" stroke="${k==='ask'?gold:mint}" stroke-width="1.65" d="${path}"/>`+dots
  }
- el.innerHTML=`<svg width="100%" height="100%">${svg}<g></g></svg><div class="tip" hidden></div>`
+ el.innerHTML=`<svg width="100%" height="100%"><rect class="dayBand" width="0" height="100%" fill="#6eeab51a"/>${svg}<g></g></svg><div class="tip" hidden></div>`
+ historyTable(el,e,view,L,R,dx)
  const mark=el.querySelector('g'),tip=el.lastElementChild
  let index=data.length-1
  function show(i,sales=false){

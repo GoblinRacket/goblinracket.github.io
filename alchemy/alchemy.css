@@ -235,3 +235,21 @@ body.fishing{--treasure:url('../assets/fishing-treasure.webp')}
 
 body.first-aid{--treasure:url('../assets/first-aid-treasure.webp')}
 body.enchanting{--treasure:url('../assets/enchanting-treasure.webp')}
+.historyGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(535px,43%);gap:24px;border-top:1px solid #31443b;padding-top:18px;margin-top:18px}
+.chartBody,.daily{min-width:0}
+#large .historyGrid .plot{height:clamp(300px,48dvh,540px)}
+.daily{border:1px solid #31483e;background:#0e1c19;border-radius:9px;align-self:start;overflow:hidden;font:13px Arial;font-variant-numeric:tabular-nums}
+#wide .daily h3,.daily h3{padding:17px 14px 15px;margin:0;display:flex;justify-content:space-between;align-items:center;color:var(--gold);font:bold 20px Georgia}
+.daily h3 small{font:12px Arial;color:#aabeb4}
+.periodRows{max-height:344px;overflow:auto;scrollbar-color:#46675b #0b1914;scrollbar-width:thin}
+.periodLine{display:grid;grid-template-columns:1.2fr repeat(3,1fr) 1.65fr;align-items:center;text-align:right;padding:0 12px;min-height:44px;border-bottom:1px solid #243b32;gap:6px;color:#e0eae4;white-space:nowrap;min-width:516px}
+.costOnly .periodLine{grid-template-columns:1.3fr repeat(3,1fr);min-width:390px}
+.periodLine>span:first-child{text-align:left}
+.periodLabel{position:sticky;top:0;background:#172c25;min-height:36px;font-weight:bold;font-size:12px;color:#bfd2c9;z-index:1}
+.periodLine.latest{box-shadow:inset 3px 0 #74e2b1;background:#173d30}
+.latest>span:first-child,.periodRow .strong{color:#75e7b4}
+.periodRow .moderate{color:#f3cd72}.periodRow .weak{color:#ff9382}
+.periodRow:hover,.periodRow:focus{background:#214838}
+.periodFoot{color:#a3bcb0;padding:13px 14px;font-size:12px}
+@media(max-width:1199px){.historyGrid{grid-template-columns:1fr;gap:14px}#large .historyGrid .plot{height:320px}}
+@media(max-width:600px){.periodLine{font-size:12px;min-width:485px}.periodLabel{font-size:11px}#wide .daily h3,.daily h3{font-size:17px}.periodRows{max-height:300px}}

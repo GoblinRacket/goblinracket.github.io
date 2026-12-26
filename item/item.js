@@ -7,7 +7,7 @@ function computeRow(){return current}
 // All supported chart ranges come from a single item request.
 function inspect(){syncCharts()}
 function showPeriod(){
- const before=histories.get(expanded)?.get(Math.floor(state.time/hour)-period)?.ask
+ const before=histories.get(expanded)?.get(Math.floor(state.time/hour)-period)?.ask??current.p.previous?.[period]
  const pct=before>0&&current.sale>0?(current.sale/before-1)*100:null
  $('trend').className=tint(pct)
  $('trend').textContent=pct==null?missing:(pct>0?'+':'')+pct.toFixed(1)+'%'
@@ -27,17 +27,19 @@ async function loadItem(){
   $('status').textContent='Loading auction data…'
   $('status').hidden=false
   state.time=0
-  histories.clear()
+  histories.clear();loaded.clear();if($('large').open)$('large').close()
  }
  state.key=key;state.loading=true;stamp()
  try{
   if(!Number.isSafeInteger(expanded)||expanded<1)throw Error()
   const d=await marketArchive.market(key)
   if(token!==request)return
-  const item=d.items.find(i=>i.id===expanded)
+  const live=d.items.find(i=>i.id===expanded)
+  const item=live||(await marketArchive.catalog(key))[expanded]
+  if(token!==request)return
   if(!item||d.t<state.time)throw Error()
   catalog.names[expanded]=item.name
-  const p=parseMarket({...d,items:[item]}).get(expanded)
+  const p=live?parseMarket({...d,items:[item]}).get(expanded):{listed:0,asks:[],volumes:[],ask:null}
   const ask=p.ask
   const series=indexHours(await marketArchive.series(key,expanded,d.t,p).catch(()=>({
    t:p.asks.map((_,i)=>d.t-(p.asks.length-1-i)*hour),ask:p.asks,sold:p.volumes
@@ -59,6 +61,10 @@ async function loadItem(){
   $('panel').hidden=false
   $('status').hidden=!d.offline&&p.coverage===24
   $('status').textContent=(d.offline?'Refresh failed. Showing saved prices. ':'')+(p.coverage<24?p.coverage+'/24 hours reported.':'')
+  if(!live||!(ask>0)){
+   $('status').hidden=false
+   $('status').textContent='No current buyout on this market. Showing recorded history where available.'
+  }
   $('chart').innerHTML=activity(current,false)
   showPeriod();syncCharts()
  }catch{
@@ -81,6 +87,6 @@ $('sources').onclick=()=>{
  $('close').parentElement.showModal()
 }
 $('close').onclick=()=>$('close').parentElement.close()
-$('pic').onerror=()=>{$('pic').src='../assets/logo.webp'}
+$('pic').onerror=()=>{if(!$('pic').src.endsWith('logo.webp'))$('pic').src='../assets/logo.webp'}
 setInterval(stamp,60000)
 loadItem()

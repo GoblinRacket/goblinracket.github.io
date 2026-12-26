@@ -40,8 +40,8 @@ function enchantDetails(e){
  <section class="activity">${activity(e,false)}</section></div>`
 }
 // Only sum materials from the same hourly snapshot. Leave missing intervals empty.
-function enchantSamples(e,view){
- const [hours,step]=windows[view],end=Math.floor(state.time/hour)
+function enchantSamples(e,view,end=Math.floor(state.time/hour)){
+ const [hours,step]=windows[view]
  return Array.from({length:hours/step},(_,i)=>{
   const h=end-hours+(i+1)*step
   if(!e.blocked)for(let j=h;j>h-step;j--){

@@ -86,6 +86,100 @@ function stats(h){
  transition(values)
  $('#stats button').onclick=()=>show('<h2>Goblin Market Index</h2><p>'+ (base?'Raid launch · Dec 9, 2026 · Base 100<br>'+selectedHouse().label+' · '+new Date(base[0]).toLocaleString()+(values[3]==null?'':'<br>Since launch '+delta(values[3]-100)):'No complete raid-launch basket for this market.')+' A rise means the basket costs more. The percentage compares roughly 24 hours of lowest buyouts.</p>'+line(gmi)+'<p>Herbs 25% · Metals 20% · Consumables 20% · Enchanting 15% · Leather 10% · Cloth 10%</p><small>Nearest complete snapshot within six hours of raid launch. Three equally weighted items per group. Missing prices leave gaps. A dash means a matching snapshot is unavailable.</small>')
 }
+let rankings=[],changes=[],directory=[],active=-1
+const trade=$('#trade'),menu=$('#matches'),panel=$('#listView')
+const imageURL=src=>/^https:\/\/render\.worldofwarcraft\.com\//.test(src)?safe(src):'assets/logo.webp'
+const quality={EPIC:'#d590ff',RARE:'#74b6ff',UNCOMMON:'#83e581',LEGENDARY:'#ffa74e',POOR:'#a6aead'}
+const normalized=v=>String(v).toLowerCase().replace(/[^a-z0-9]/g,'')
+function hideMenu(){
+ menu.hidden=true;active=-1;q.setAttribute('aria-expanded','false');q.removeAttribute('aria-activedescendant')
+}
+function suggest(){
+ const term=normalized(q.value)
+ hideMenu()
+ if(!term||document.activeElement!==q)return
+ const rows=directory.filter(i=>i.key.includes(term)||String(i.id)===term)
+ const weight=i=>String(i.id)===term?0:i.key===term?1:i.key.startsWith(term)?2:3
+ rows.sort((a,b)=>weight(a)-weight(b)||Number(!a.ask)-Number(!b.ask)||a.name.localeCompare(b.name))
+ const options=rows.slice(0,30).map(i=>'<a href="item/?id='+i.id+'"><img alt="" src="'+imageURL(i.icon)+'"><span style="color:'+(quality[i.q]||'#eee')+'">'+safe(i.name)+'<small>'+safe([i.q,i.sub||i.cls].filter(Boolean).join(' · '))+'</small></span><b>'+(i.ask>0?coin(i.ask):'Unlisted')+'</b></a>')
+ for(const j of jobs){
+  const path=j[0].toLowerCase().replace(' ','-')+'/'
+  if(normalized(j[0]).includes(term))options.unshift('<a href="'+path+'">'+pic(j)+'<span>'+j[0]+'</span><small>Profession ↗</small></a>')
+  else{
+   const hit=j[4].find(matches)
+   if(hit)options.push('<a href="'+path+(hit[2]==='materials'?'materials.html':hit[2]?'recipes.html':j[0]==='Enchanting'?'enchants.html':'')+'?q='+encodeURIComponent(query())+'">'+pic(j)+'<span>'+j[0]+'<small>'+safe(hit[0])+'</small></span><small>Recipes ↗</small></a>')
+  }
+ }
+ if(rows.length>30)options.push('<small>Showing 30 of '+rows.length+' items · Type more to narrow results</small>')
+ menu.innerHTML=options.join('')||'<small>'+(directory.length?'No matches':'Item catalog unavailable or loading…')+'</small>'
+ Array.from(menu.children).forEach((a,i)=>{a.id='result'+i;a.setAttribute('role','option');a.tabIndex=-1})
+ menu.scrollTop=0;menu.hidden=false;q.setAttribute('aria-expanded','true')
+}
+q.addEventListener('input',suggest)
+q.addEventListener('focus',suggest)
+q.addEventListener('click',suggest)
+$('.clearSearch').addEventListener('click',hideMenu)
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.search'))hideMenu()})
+document.addEventListener('focusin',e=>{if(!e.target.closest('.search'))hideMenu()})
+q.addEventListener('keydown',e=>{
+ const choices=menu.querySelectorAll('a')
+ if(e.key==='Escape')hideMenu()
+ if(menu.hidden||!choices.length)return
+ if(e.key==='Enter'){e.preventDefault();e.stopPropagation();choices[Math.max(0,active)].click();return}
+ if(!['ArrowDown','ArrowUp'].includes(e.key))return
+ e.preventDefault()
+ active=(active<0?(e.key==='ArrowDown'?0:choices.length-1):(active+(e.key==='ArrowDown'?1:-1)+choices.length)%choices.length)
+ choices.forEach((a,i)=>a.setAttribute('aria-selected',i===active))
+ q.setAttribute('aria-activedescendant',choices[active].id);choices[active].scrollIntoView({block:'nearest'})
+})
+function indexItems(savedItems={}){
+ const items=new Map(Object.values(savedItems).map(i=>[i.id,i]))
+ for(const i of prices)items.set(i.id,i)
+ directory=[...items.values()].filter(i=>i.name).map(i=>({...i,key:normalized(i.name)}))
+ suggest()
+}
+for(const {book} of [...models].sort((a,b)=>a.book.prof.localeCompare(b.book.prof)))trade.add(new Option(book.prof,book.prof))
+const riskLabels=['Low','Medium','High','Extreme']
+const speedLabels=['Fast','Medium','Slow','Very Slow']
+function racket({x,book}){
+ const url=book.prof.toLowerCase().replace(' ','-')+'/'+(book.prof==='Enchanting'||gatherBooks[book.prof.toLowerCase()]?'recipes.html':'')+'?recipe='+x.id
+ const band=x.speed?.band
+ return '<a class="hit" href="'+url+'" title="'+safe(x.name)+'">'+iconFor(book.icons[x.r.item])+'<span>'+safe(x.name)+'<small>'+book.prof+'</small></span><span>'+coin(Math.round(x.profit/x.r.qty))+'</span><em class="tone'+band+'">'+(speedLabels[band]||'—')+'</em><b>'+x.score+'</b><em class="tone'+x.risk+'">'+(riskLabels[x.risk]||'—')+'</em></a>'
+}
+function move(x){
+ return '<a class="move" href="'+moverURL(targets,x.id,span)+'" title="'+safe(x.name)+'"><img alt="" src="'+imageURL(x.icon)+'"><span>'+safe(x.name)+'</span>'+delta(x.pct)+'</a>'
+}
+const filtered=()=>rankings.filter(r=>!trade.value||r.book.prof===trade.value)
+function rankView(){
+ $('#topRows').innerHTML=filtered().slice(0,15).map(racket).join('')||'No ranked opportunities'
+ $('#topRows').scrollTop=0
+ if(panel.open)fullView()
+}
+trade.onchange=rankView
+function moverView(rows,limit){
+ return [1,-1].map(sign=>'<div><h3 class="'+(sign>0?'up':'down')+'">'+(sign>0?'Gainers':'Losers')+'</h3><div class="moves">'+
+ ((sign===1?rows:rows.slice().reverse()).filter(x=>x.pct*sign>0).slice(0,limit).map(move).join('')||'<small>No qualifying items</small>')+'</div></div>').join('')
+}
+function fullView(){
+ const rack=panel.dataset.type==='rackets',match=name=>normalized(name).includes(normalized($('#fullSearch').value))
+ $('#fullRows').innerHTML=rack?$('.hitHeading').outerHTML+(filtered().filter(r=>match(r.x.name)).map(racket).join('')||'No matching opportunities'):moverView(changes.filter(x=>match(x.name)),Infinity)
+ $('#fullRows').scrollTop=0
+}
+for(const button of document.querySelectorAll('.seeAll'))button.onclick=()=>{
+ panel.dataset.type=button.dataset.all
+ const rack=panel.dataset.type==='rackets'
+ panel.querySelector('h2').textContent=rack?'Top Rackets':'Market Movers'
+ $('#fullTools').innerHTML='<input id="fullSearch" type="search" placeholder="Filter items…" aria-label="Filter items">'
+ const filter=(rack?trade:$('#spans')).cloneNode(true)
+ filter.removeAttribute('id')
+ if(rack){filter.value=trade.value;filter.onchange=()=>{trade.value=filter.value;rankView()}}
+ else filter.onclick=e=>{if(e.target.tagName==='BUTTON'){span=parseInt(e.target.textContent);movers();for(const b of filter.children)b.setAttribute('aria-pressed',b===e.target)}}
+ $('#fullTools').append(filter)
+ $('#fullSearch').oninput=fullView
+ fullView();panel.showModal()
+}
+$('#dismiss').onclick=()=>panel.close()
+
 function movers(){
  for(const b of $('#spans').children)b.setAttribute('aria-pressed',parseInt(b.textContent)===span)
  const rows=[]
@@ -100,11 +194,9 @@ function movers(){
  }
  rows.sort((a,b)=>b.pct-a.pct)
  $('#movers').title='Buyout changes of at least 10s · 100+ estimated sales in 24h · 5+ listings · Recent estimated sales within 3h · Price check within 20% using the prior hourly ask when sale prices are unavailable'
- $('#movers').innerHTML=[1,-1].map(sign=>'<div><h3 class="'+(sign>0?'up':'down')+'">'+(sign>0?'Gainers':'Losers')+'</h3>'+
- ((sign===1?rows:rows.slice().reverse()).filter(x=>x.pct*sign>0).slice(0,5).map(x=>{
- const url=moverURL(targets,x.id,span)
- return '<a class="move" href="'+url+'">'+iconFor(x.icon)+'<span>'+safe(x.name)+'</span>'+delta(x.pct)+'</a>'
- }).join('')||'<small>No qualifying items</small>')+'</div>').join('')
+ changes=rows
+ $('#movers').innerHTML=moverView(rows,15)
+ if(panel.open)fullView()
 }
 $('#spans').onclick=e=>{if(e.target.tagName==='BUTTON'){span=parseInt(e.target.textContent);movers()}}
 function rank(data,house,feed){
@@ -125,7 +217,8 @@ function rank(data,house,feed){
  }
  render()
  ranked.sort((a,b)=>b.x.score-a.x.score||b.x.profit-a.x.profit)
- $('#topRows').innerHTML=ranked.slice(0,5).map(({x,book})=>'<a class="hit" href="'+book.prof.toLowerCase().replace(' ','-')+'/'+(book.prof==='Enchanting'||gatherBooks[book.prof.toLowerCase()]?'recipes.html':'')+'?recipe='+x.id+'">'+iconFor(book.icons[x.r.item])+'<span>'+safe(x.name)+'<small>'+book.prof+'</small></span><span>'+coin(Math.round(x.profit/x.r.qty))+'</span><b>'+x.score+'</b></a>').join('')||'No ranked opportunities'
+ rankings=ranked
+ rankView()
 }
 function stamp(){
  if(!time)return
@@ -135,13 +228,13 @@ function stamp(){
  age.className=offline||m>=120?'down':'up'
  age.title+=' · Last successful market snapshot · Hourly updates'
 }
-document.addEventListener('error',e=>{if(e.target.matches?.('.board img')&&!e.target.src.endsWith('logo.webp'))e.target.src='assets/logo.webp'},true)
+document.addEventListener('error',e=>{if(e.target.matches?.('.board img,#matches img')&&!e.target.src.endsWith('logo.webp'))e.target.src='assets/logo.webp'},true)
 let recipes
 function switchHouse(){
  const house=houses.find(h=>h.key===select.value),gen=++generation
  save('market',house.key)
  clearTimeout(timer);offline=false;age.className=''
- time=0;prices=[];base=null;gmi=[];summaries.clear();render();stats();age.textContent='Loading market…'
+ time=0;prices=[];directory=[];rankings=[];changes=[];hideMenu();base=null;gmi=[];summaries.clear();render();stats();age.textContent='Loading market…'
  $('#topRows').textContent=$('#movers').textContent='Loading market…'
  let loading=false
  async function update(){
@@ -157,8 +250,10 @@ function switchHouse(){
    if(!d.items.length)throw Error()
    time=d.t;offline=!!d.offline
    const at=k=>d.f.indexOf(k),a=at('ask'),o=at('open24'),v=at('vol24'),l=at('listings')
-   prices=d.items.map(i=>({id:i.id,name:i.name,icon:i.icon?.split('/').pop(),s:i.s,v:i.v,ask:i.o[a],open:i.o[o],sold:i.o[v],listings:i.o[l],paid:i.o[at('lastSoldP')],when:i.o[at('lastSoldT')]}))
+   prices=d.items.map(i=>({id:i.id,name:i.name,icon:i.icon,q:i.q,sub:i.sub,cls:i.cls,s:i.s,v:i.v,ask:i.o[a],open:i.o[o],sold:i.o[v],listings:i.o[l],paid:i.o[at('lastSoldP')],when:i.o[at('lastSoldT')]}))
    stamp();stats(d.house);movers()
+   indexItems()
+   marketArchive.catalog(house.key).then(items=>{if(gen===generation&&time===d.t)indexItems(items)}).catch(()=>{})
    totals.then(rows=>{if(rows&&gen===generation&&time===d.t)stats(d.house)})
    const feed=await recipes
    if(gen===generation)rank(d,house,feed)

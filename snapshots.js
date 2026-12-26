@@ -36,18 +36,20 @@ const marketArchive=(()=>{
  async function series(key,id,time,p){
   const end=Math.floor(time/hour)
   const shard=await get(key+'/'+(id%16),d=>Number.isInteger(d.end)&&!!d.items)
-  const [prices=[],units=[]]=shard.items[id]||[]
+  const [prices=[],units=[],stock=[]]=shard.items[id]||[]
   const len=Math.min(720,Math.max(p?.asks?.length||0,prices.length+end-shard.end,0))
-  const t=[],ask=[],sold=[]
+  const t=[],ask=[],sold=[],listed=[]
   for(let n=len-1;n>=0;n--){
    const at=shard.end-end+n
    t.push(n?(end-n)*hour:time)
    ask.push(p?.asks?.at(-1-n)??(at>=0?prices.at(-1-at):null)??null)
+   listed.push((n===0?p?.listed:null)??(at>=0?stock.at(-1-at):null)??null)
    sold.push(p?.volumes?.at(-1-n)??(at>=0?units.at(-1-at):null)??null)
   }
-  return {t,ask,sold}
+  return {t,ask,sold,listed}
  }
  return {series,delay:t=>Math.max(600000,Math.min(hour,t+hour+1200000-Date.now())),market:key=>get(key+'/market',d=>d.house?.key===key&&d.t>0&&d.t===d.house.snapshot&&d.items?.length>0&&d.f.includes('ask')),
+  catalog:key=>get(key+'/catalog',d=>Object.values(d).some(i=>i.id&&i.name)),
   totals:()=>get('totals',d=>Object.values(d).some(Array.isArray)),
   recipes:()=>get('recipes',d=>d.recipes?.length>100)}
 })()
