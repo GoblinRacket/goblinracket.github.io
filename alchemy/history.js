@@ -84,7 +84,8 @@ function draw(el){
   el.onpointermove=el.onpointerdown=el.onkeydown=el.onpointerleave=el.onblur=null
   el.parentNode.querySelector('.extremes').textContent=''
   el.textContent='Loading '+range+' history…'
-  if(failed)el.innerHTML='<button type="button" data-retry-history>'+range+' history unavailable · Retry</button>'
+  if(archived)el.textContent=range+' history unavailable in this snapshot. Select a shorter range.'
+  else if(failed)el.innerHTML='<button type="button" data-retry-history>'+range+' history unavailable · Retry</button>'
   return
  }
  const view=range
@@ -97,7 +98,7 @@ function draw(el){
  }
  const diff=(asks.at(-1)/asks[0]-1)*100
  const dependencies=catalog.dependencies?.(r)||r.r.map(a=>a[0])
- const waiting=!e.blocked&&dependencies.some(id=>!loaded.has(id)||pending.has(id))
+ const waiting=!archived&&!e.blocked&&dependencies.some(id=>!loaded.has(id)||pending.has(id))
  const preview=!catalog.enchants&&!(loaded.get(r.item)>0)?'Hourly preview':null
  const incomplete=dependencies.some(id=>!(loaded.get(id)>=windows[view][0]))
  const note=preview||(!waiting&&incomplete?'Partial cost history':waiting?'Loading costs…':null)

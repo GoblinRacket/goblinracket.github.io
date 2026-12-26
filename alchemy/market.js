@@ -36,6 +36,36 @@ function use(data){
   if(entry?.key===state.key&&entry.time===state.time&&entry.series?.t)install(entry)
  }
 }
+// Retain the direct feed for full history and current order books.
+// The hourly archive contains chart samples only. No synthetic orders.
+let archived=false
+async function alchemyArchive(gen,key){
+ const res=await fetch('https://raw.githubusercontent.com/GoblinRacket/goblinracket.github.io/market-history/alchemy.json',{signal:AbortSignal.timeout(15000)})
+ if(!res.ok)throw Error('Archive unavailable')
+ const d=await res.json()
+ if(gen!==generation||d.house.key!==key||d.t<state.time)return
+ use(d)
+ archived=true
+ const samples=Object.entries(d.history).sort(([a],[b])=>Number(a)-Number(b))
+ for(const r of catalog.recipes){
+  for(const id of [r.item,...r.r.map(a=>a[0])]){
+   if(loaded.get(id)>0)continue
+   prepare(id)
+   const series=histories.get(id)||new Map()
+   for(const [t,items] of samples){
+    if(!items[id]||Number(t)>state.time)continue
+    const [ask,sold]=items[id]
+    series.set(Math.floor(t/hour),{t:Number(t),ask:ask>0?ask:null,sold})
+   }
+   if(series.size){
+    histories.set(id,series)
+    const age=Math.floor(state.time/hour)-Math.min(...series.keys())+1
+    loaded.set(id,age>=166?168:age>=71?72:24)
+   }
+  }
+ }
+ state.message='Using saved hourly prices. Only recorded chart ranges are available.'
+}
 async function update(version){
  const key=state.key,gen=generation
  if(state.loading)return
@@ -43,11 +73,15 @@ async function update(version){
  try{
   const data=await json('m/'+key+(version?'?v='+version:''))
   if(gen!==generation)return
+  if(archived){archived=false;clearHistory();lastTime=0}
   use(data)
   data.items=data.items.filter(i=>catalog.names[i.id]).map(({id,s,v,o})=>({id,s,v,o,prior:state.prices.get(id)?.windowStart?null:state.prices.get(id)?.previous[24]}))
   save(snapshotKey,{data,at:Date.now()})
   state.message=''
  }catch{
+  if(gen===generation&&key==='us-2-113'&&document.body.classList.contains('alchemy')){
+   try{await alchemyArchive(gen,key);return}catch{}
+  }
   if(gen===generation)state.message=state.time?'Market unavailable. Showing saved prices.':'No market snapshot available. Search is still available.'
  }finally{
   if(gen===generation){
@@ -77,7 +111,7 @@ function subscribe(){
 }
 function switchMarket(house){
  const {key,fee}=house
- generation++;clearHistory();clearTimeout(timer);clearInterval(ping);clearTimeout(retry);socket?.close()
+ generation++;archived=false;clearHistory();clearTimeout(timer);clearInterval(ping);clearTimeout(retry);socket?.close()
  Object.assign(state,{key,fee,prices:new Map(),books:new Map(),time:0,message:'',loading:false})
  save('market',key)
  const cache=saved(snapshotKey,null)
@@ -149,11 +183,11 @@ function inspect(r){
 async function queueHistory(ids,chartSize,active,output){
  for(const id of ids){
   const size=id===output?720:chartSize
-  if(!active())return
+  if(!active()||archived)return
   if(loaded.get(id)>=size||pending.get(id)?.size>=size)continue
   while(requestAfter>Date.now()){
    await new Promise(resolve=>setTimeout(resolve,requestAfter-Date.now()))
-   if(!active())return
+   if(!active()||archived)return
   }
   if(loaded.get(id)>=size||pending.get(id)?.size>=size)continue
   requestAfter=Date.now()+1100
@@ -178,12 +212,12 @@ async function fetchSeries(id,task,key,time){
  const size=task.size
  try{
   const url='m/'+key+'/item/'+id+'?hours='+size
-  const active=()=>pending.get(id)===task&&key===state.key&&time===state.time
+  const active=()=>!archived&&pending.get(id)===task&&key===state.key&&time===state.time
   let d,series
   for(let attempt=0;attempt<2;attempt++){
    try{
     d=await json(url+(attempt?'&v='+time:''))
-    if(!active())return
+    if(!active()||archived)return
     series=chartSeries(d,id,key,time)
     break
    }catch(err){
@@ -220,7 +254,7 @@ async function fetchSeries(id,task,key,time){
 // Preload only the finished item after deliberate mouse hover.
 document.addEventListener('pointerover',ev=>{
  const el=ev.target.closest('.recipe .item')
- if(!el||ev.pointerType!=='mouse'||!state.time||navigator.connection?.saveData||expanded)return
+ if(archived||!el||ev.pointerType!=='mouse'||!state.time||navigator.connection?.saveData||expanded)return
  if(previewTarget===el)return
  previewTarget=el
  clearTimeout(hoverTimer)
