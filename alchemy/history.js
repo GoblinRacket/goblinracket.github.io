@@ -78,7 +78,16 @@ function draw(el){
  if(!r||!el.clientWidth)return
  const e=computeRow(r)
  const available=catalog.enchants?Math.max(24,Math.min(...r.r.map(([id])=>loaded.get(id)||24))):Math.max(24,loaded.get(r.item)||24)
- const view=windows[range][0]<=available?range:available>=168?'7D':'1D'
+ const needed=catalog.enchants?r.r.map(([id])=>id):[r.item]
+ if(windows[range][0]>available&&!e.blocked){
+  const failed=needed.some(id=>historyErrors.has(id)&&!pending.has(id))
+  el.onpointermove=el.onpointerdown=el.onkeydown=el.onpointerleave=el.onblur=null
+  el.parentNode.querySelector('.extremes').textContent=''
+  el.textContent='Loading '+range+' history…'
+  if(failed)el.innerHTML='<button type="button" data-retry-history>'+range+' history unavailable · Retry</button>'
+  return
+ }
+ const view=range
  const span=windows[view][1]
  const data=samples(e,view),asks=data.map(d=>d.ask).filter(Number.isFinite)
  const stats=el.parentNode.querySelector('.extremes')
@@ -89,7 +98,7 @@ function draw(el){
  const diff=(asks.at(-1)/asks[0]-1)*100
  const dependencies=catalog.dependencies?.(r)||r.r.map(a=>a[0])
  const waiting=!e.blocked&&dependencies.some(id=>!loaded.has(id)||pending.has(id))
- const preview=range!==view?view+' preview':(!catalog.enchants&&(!loaded.get(r.item)||loaded.get(r.item)<0)?'Hourly preview':null)
+ const preview=!catalog.enchants&&!(loaded.get(r.item)>0)?'Hourly preview':null
  const incomplete=dependencies.some(id=>!(loaded.get(id)>=windows[view][0]))
  const note=preview||(!waiting&&incomplete?'Partial cost history':waiting?'Loading costs…':null)
  const costs=data.map(d=>d.cost).filter(Number.isFinite)
@@ -181,10 +190,10 @@ document.addEventListener('click',ev=>{
  if(b.id==='expand'){$('large').showModal();syncCharts()}
  if(b.id==='shrink')$('large').close()
  if(b.hasAttribute('data-info'))explainScore(+b.dataset.info)
- if(b.dataset.range){
-  range=b.dataset.range
+ if(b.dataset.range||b.hasAttribute("data-retry-history")){
+  range=b.dataset.range||range
   inspect(catalog.recipes.find(r=>r.id===expanded))
-  document.querySelectorAll('[data-range]').forEach(btn=>btn.setAttribute('aria-pressed',btn.dataset.range===range))
+  document.querySelectorAll('.chartHead [data-range]').forEach(btn=>btn.setAttribute('aria-pressed',btn.dataset.range===range))
   document.querySelectorAll('.legend small>span').forEach(s=>s.textContent=windows[range][1]+'h')
   document.querySelectorAll('.plot').forEach(draw)
  }

@@ -83,17 +83,17 @@ function switchMarket(house){
  const cache=saved(snapshotKey,null)
  if(key===baseline.house.key)use(baseline)
  if(cache?.data?.house?.key===key)use(cache.data)
- if(state.time&&cache?.data?.house?.key===key&&cache.at>Date.now()-hour){
-  timer=setTimeout(()=>update(),cache.at+hour-Date.now())
+ if(state.time&&cache?.data?.house?.key===key&&cache.at>Date.now()-hour&&state.time>Date.now()-hour){
+  timer=setTimeout(()=>update(),Math.max(1000,state.time+hour-Date.now()))
  }else update()
  subscribe();refresh()
 }
 // Use only the selected market and snapshot. Keep a bounded disk cache of
 // compact series and books. In-flight requests are shared between recipes.
-const histories=new Map(),pending=new Map(),loaded=new Map()
+const histories=new Map(),pending=new Map(),loaded=new Map(),historyErrors=new Set()
 let requestAfter=0,hoverTimer,previewTarget
 function clearHistory(){
- histories.clear();loaded.clear();pending.clear();historyToken++
+ histories.clear();loaded.clear();pending.clear();historyErrors.clear();historyToken++
  clearTimeout(hoverTimer);previewTarget=null
 }
 function remember(entry){
@@ -107,6 +107,13 @@ function install(entry){
  const {id,size,series,book}=entry
  if((loaded.get(id)||0)>size)return
  const history=indexHours(series)
+ // Bridge only the trailing hours covered by the current market snapshot.
+ const end=Math.floor(state.time/hour),last=Math.floor(series.t.at(-1)/hour)
+ const price=state.prices.get(id)
+ for(let h=last+1;h<=end;h++){
+  const offset=h-end-1
+  if(price?.asks?.at(offset)>0)history.set(h,{t:h*hour,ask:price.asks.at(offset),sold:price.volumes?.at(offset)??null,preview:true})
+ }
  histories.set(id,history);loaded.set(id,size)
  const previous=history.get(Math.floor(state.time/hour)-24)?.ask
  const p=state.prices.get(id)
@@ -151,24 +158,55 @@ async function queueHistory(ids,chartSize,active,output){
   if(loaded.get(id)>=size||pending.get(id)?.size>=size)continue
   requestAfter=Date.now()+1100
   const task={size}
+  historyErrors.delete(id)
   pending.set(id,task)
   fetchSeries(id,task,state.key,state.time)
  }
 }
+// Chart observations have their own timestamps. A different order-book
+// snapshot must never supply current stack prices or forecast inputs.
+function chartSeries(d,id,key,time){
+ if(d?.house?.key!==key||d.item?.id!==id)throw Error('Wrong item or house')
+ const {t,ask,sold}=d.series
+ if(!Array.isArray(t)||!Array.isArray(ask)||ask.length!==t.length)throw Error('Invalid history')
+ let end=t.length
+ while(end&&t[end-1]>time)end--
+ if(!end||!Number.isFinite(t[end-1])||time-t[end-1]>2*hour)throw Error('No recent observations')
+ return {t:t.slice(0,end),ask:ask.slice(0,end),sold:sold?.slice(0,end)}
+}
 async function fetchSeries(id,task,key,time){
  const size=task.size
  try{
-  const d=await json('m/'+key+'/item/'+id+'?hours='+size)
-  if(pending.get(id)!==task||key!==state.key||time!==state.time)return
-  if(d.house.key!==key||d.item.id!==id||!d.series?.t||d.bookT!==time)throw Error('Unmatched history')
-  const {t,ask,sold}=d.series
-  const signals={}
-  const forecast=size===720?forecastDemand(d.series,time,signals):null
-  const supply=size===720?supplySignals(d.series,time):null
-  const entry={id,key,time,size,...signals,series:{t,ask,sold},book:d.book,forecast,supply}
-  install(entry);remember(entry)
+  const url='m/'+key+'/item/'+id+'?hours='+size
+  const active=()=>pending.get(id)===task&&key===state.key&&time===state.time
+  let d,series
+  for(let attempt=0;attempt<2;attempt++){
+   try{
+    d=await json(url+(attempt?'&v='+time:''))
+    if(!active())return
+    series=chartSeries(d,id,key,time)
+    break
+   }catch(err){
+    if(!active()||attempt||/HTTP (404|403|429)/.test(err.message))throw err
+   }
+  }
+  const aligned=d.bookT===time&&d.house.snapshot===time&&series.t.at(-1)===time
+  const entry={id,key,time,size,series}
+  if(aligned){
+   entry.book=d.book
+   if(size===720){
+    const signals={}
+    const forecast=forecastDemand(d.series,time,signals)
+    Object.assign(entry,signals,{forecast,supply:supplySignals(d.series,time)})
+   }
+  }
+  install(entry)
+  if(aligned)remember(entry)
  }catch{
-  if(pending.get(id)===task&&!(loaded.get(id)>0))loaded.set(id,-1)
+  if(pending.get(id)===task){
+   historyErrors.add(id)
+   if(!(loaded.get(id)>0))loaded.set(id,-1)
+  }
  }finally{
   if(pending.get(id)===task){
    pending.delete(id)
