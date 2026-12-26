@@ -1,11 +1,11 @@
-name: Market totals
+name: Hourly auction archive
 on:
   schedule:
-    - cron: '14 * * * *'
+    - cron: '26 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/market-history.yml']
+    paths: ['scripts/collect.py', '.github/workflows/market-history.yml']
 permissions:
   contents: write
 concurrency: market-history
@@ -13,54 +13,37 @@ jobs:
   snapshot:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 15
     steps:
-      - name: Store the last 48 hours of public market totals on the data branch
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Refresh disposable rolling data branch
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python3 - <<'PY'
-          import json, subprocess, base64, urllib.request
-          from os import environ
-          def gh(endpoint, body=None):
-              cmd=['gh','api','repos/'+environ['GITHUB_REPOSITORY']+'/'+endpoint]
-              if body: cmd+=['--method','PUT','--input','-']
-              return json.loads(subprocess.check_output(cmd,input=json.dumps(body).encode()))
-          request=urllib.request.Request('https://auctionhouse.tk.gg/api/markets',headers={'User-Agent':'GoblinRacket/1.6 (+https://goblinracket.github.io/)','Accept':'application/json'})
-          with urllib.request.urlopen(request,timeout=30) as response:
-              feed=json.load(response)
-          file=gh('contents/totals.json?ref=market-history')
-          archive=json.loads(base64.b64decode(file['content']))
-          for h in feed['houses']:
-              k=h['key']
-              if k not in archive or h['hours']!=24: continue
-              row=[h[field] for field in ('snapshot','value','traded','sold')]
-              if not all(type(n)==int and n>=0 for n in row): continue
-              rows=archive[k]
-              if rows and rows[-1][0]>=row[0]: continue
-              archive[k]=[r for r in rows if row[0]-r[0]<=172800000]+[row]
-          content=base64.b64encode(json.dumps(archive,separators=(',',':')).encode()).decode()
-          if content!=''.join(file['content'].split()):
-              gh('contents/totals.json',dict(message='Update auction totals',branch='market-history',sha=file['sha'],content=content))
-          # Retain timestamped US PvP Horde Alchemy observations for the chart fallback.
-          key='us-2-113'
-          info=next(h for h in feed['houses'] if h['key']==key)
-          stored=gh('contents/alchemy.json?ref=market-history')
-          data=json.loads(base64.b64decode(stored['content']))
-          if info['snapshot']>data['t']:
-              url='https://auctionhouse.tk.gg/api/m/'+key
-              with urllib.request.urlopen(urllib.request.Request(url,headers=request.headers),timeout=45) as response:
-                  market=json.load(response)
-              assert market['house']['key']==key and market['t']>=info['snapshot']
-              fields=market['f']
-              ask=fields.index('ask')
-              ids=set(data['ids'])
-              rows=[{k:r[k] for k in ('id','o','s','v')} for r in market['items'] if r['id'] in ids]
-              assert rows and all(len(r['o'])==len(fields) for r in rows)
-              history=data['history']
-              history[str(market['t'])]={str(r['id']):[r['o'][ask],r['v'][-1]] for r in rows if r['v']}
-              data['history']={t:v for t,v in history.items() if int(t)>market['t']-168*3600000}
-              data.update(house=market['house'],t=market['t'],f=fields,items=rows)
-              content=base64.b64encode(json.dumps(data,separators=(',',':')).encode()).decode()
-              gh('contents/alchemy.json',dict(message='Refresh Alchemy chart snapshots',branch='market-history',sha=stored['sha'],content=content))
-          PY
+          set -euo pipefail
+          gh auth setup-git
+          git init cache
+          git -C cache remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          ref=refs/heads/market-cache-v1
+          old=$(git -C cache ls-remote origin "$ref" | cut -f1)
+          title="Goblin Racket rolling market cache"
+          if [ -n "$old" ]; then
+            git -C cache fetch --depth=1 origin "$ref"
+            git -C cache checkout --detach FETCH_HEAD
+            test "$(git -C cache rev-parse HEAD)" = "$old"
+            test "$(git -C cache log -1 --format=%s)" = "$title"
+            test -f cache/.goblin-cache
+          fi
+          touch cache/.goblin-cache
+          python3 scripts/collect.py
+          cd cache
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          tree=$(git write-tree)
+          if [ -n "$old" ] && [ "$tree" = "$(git rev-parse HEAD^{tree})" ]; then exit 0; fi
+          # Only generated data lives here. History is inside the rolling files.
+          commit=$(git commit-tree "$tree" -m "$title")
+          git push --force-with-lease="$ref:$old" origin "$commit:$ref"
