@@ -9,7 +9,7 @@ API='https://auctionhouse.tk.gg/api/'
 ROOT=Path(os.environ.get('SNAPSHOTS','cache'))
 OLD='https://raw.githubusercontent.com/GoblinRacket/goblinracket.github.io/market-history/'
 def get(url):
-    req=Request(url,headers={'User-Agent':'GoblinRacket/1.7 (+https://goblinracket.github.io/)','Accept':'application/json'})
+    req=Request(url,headers={'User-Agent':'GoblinRacket/1.8 (+https://goblinracket.github.io/)','Accept':'application/json'})
     with urlopen(req,timeout=35) as r:
         return json.load(r)
 
@@ -38,17 +38,22 @@ def collect(h):
     k=h['key']
     dest=ROOT/k
     try:
-        if dest.exists() and int((dest/'time').read_text())>=h['snapshot']:return k
-        d=get(API+'m/'+k)
+        current=dest.exists() and int((dest/'time').read_text())>=h['snapshot']
+        if current and (dest/'catalog.gz').exists():return k
+        d=read(dest/'market.gz',{}) if current else get(API+'m/'+k)
         checked(d,k)
         if d['t']<h['snapshot']:raise ValueError('older than advertised')
         end=d['t']//HOUR
+        catalog=read(dest/'catalog.gz',{})
+        listed=d['f'].index('listed')
         rows=[{} for _ in range(16)]
         for r in d['items']:
+            catalog[str(r['id'])]={field:r.get(field) for field in ('id','name','icon','q','cls','sub')}
             rows[r['id']%16][str(r['id'])]=r
         with tempfile.TemporaryDirectory(dir=ROOT.parent) as tmp:
             tmp=Path(tmp)
             save(tmp/'market.gz',d)
+            save(tmp/'catalog.gz',catalog)
             (tmp/'time').write_text(str(d['t']))
             for part,items in enumerate(rows):
                 name=str(part)+'.gz'
@@ -66,6 +71,11 @@ def collect(h):
                         for off,x in enumerate(reversed(new),1):
                             if x is not None:old[-off]=x
                         series.append(old)
+                    # Supply is a point-in-time observation. Never copy it into earlier hours.
+                    stock=pair[2] if len(pair)>2 else []
+                    stock=(stock+[None]*min(shift,720))[-720:] or [None]
+                    stock[-1]=items[i]['o'][listed] if i in items else 0
+                    series.append(stock)
                     if any(series[0]):out[i]=series
                 save(tmp/name,{'end':end,'items':out})
             dest.mkdir(exist_ok=True)
@@ -80,7 +90,9 @@ def seed(key,item,series):
     data=read(path,None)
     if not data:return
     pair=data['items'].setdefault(str(item),[[],[]])
-    for j,col in enumerate(('ask','sold')):
+    while len(pair)<3:pair.append([])
+    for j,col in enumerate(('ask','sold','listed')):
+        if col not in series:continue
         values=pair[j]
         by_age={data['end']-t//HOUR:n for t,n in zip(series['t'],series[col]) if n is not None and 0<=data['end']-t//HOUR<720}
         if not by_age:continue
@@ -130,7 +142,7 @@ def main():
         except Exception as e:print('Import unavailable',e)
     # A small, paced rotation seeds longer histories for high-volume items.
     # Every other listing accumulates automatically with each bulk update.
-    queue=read(ROOT/'seeded.gz',{})
+    queue=read(ROOT/'supply-seeded.gz',{})
     priority=['us-2-113']*4+['eu-2-113','us-2-110','eu-2-110']
     for k in priority+ok[(now//3600)%len(ok):][:3]:
         if k not in ok:continue
@@ -139,7 +151,7 @@ def main():
         if len(done)>=100:continue
         idx=d['f'].index('vol24')
         choices=sorted(d['items'],key=lambda r:r['o'][idx] or 0,reverse=True)
-        item=next((i for i in [13454,13444,13468,13512]+[x['id'] for x in choices] if i not in done and any(r['id']==i for r in choices)),None)
+        item=next((i for i in [871,13454,13444,13468,13512]+[x['id'] for x in choices] if i not in done and any(r['id']==i for r in choices)),None)
         if not item:continue
         try:
             time.sleep(1.2)
@@ -150,5 +162,5 @@ def main():
         except Exception as e:
             print('Backfill paused',e)
             break
-    save(ROOT/'seeded.gz',queue)
+    save(ROOT/'supply-seeded.gz',queue)
 if __name__=='__main__':main()
