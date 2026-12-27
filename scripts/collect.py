@@ -9,7 +9,14 @@ API='https://auctionhouse.tk.gg/api/'
 ROOT=Path(os.environ.get('SNAPSHOTS','cache'))
 OLD='https://raw.githubusercontent.com/GoblinRacket/goblinracket.github.io/market-history/'
 def get(url):
-    req=Request(url,headers={'User-Agent':'GoblinRacket/1.8 (+https://goblinracket.github.io/)','Accept':'application/json'})
+    for delay in (0,3,9):
+        if delay:time.sleep(delay)
+        try:return fetch(url)
+        except Exception as e:
+            if delay==9 or getattr(e,'code',0) in (400,403,404,429):raise
+
+def fetch(url):
+    req=Request(url,headers={'User-Agent':'GoblinRacket/1.9 (+https://goblinracket.github.io/)','Accept':'application/json'})
     with urlopen(req,timeout=35) as r:
         return json.load(r)
 
@@ -101,11 +108,30 @@ def seed(key,item,series):
             if values[-1-age] is None:values[-1-age]=x
     save(path,data)
 
+def capture(d,item,detail):
+    """Store only orders from the exact same house, item and snapshot."""
+    if (detail['house']['key']!=d['house']['key'] or detail['item']['id']!=item
+        or detail['bookT']!=d['t']):return False
+    row=next(r for r in d['items'] if r['id']==item)
+    levels=detail['book']
+    if not levels or not all(len(r)>=2 and all(isinstance(n,int) and n>0 for n in r[:2]) for r in levels):return False
+    if levels[0][0]!=row['o'][d['f'].index('ask')] or any(a[0]>=b[0] for a,b in zip(levels,levels[1:])):return False
+    count=sum(r[1] for r in levels)
+    listed=row['o'][d['f'].index('listed')]
+    if count>listed:return False
+    row['levels']=[x[:2] for x in levels]
+    row['partial']=bool(detail.get('bookMore')) or count<listed
+    return True
+
 def main():
     ROOT.mkdir(exist_ok=True)
     feed=get(API+'markets')['houses']
     active=[h for h in feed if valid(h)]
     if not active:raise ValueError('No active houses')
+    before=read(ROOT/'versions.gz',{})
+    if before and all(before.get(h['key'],0)>=h['snapshot'] for h in active):
+        print('All markets current. No snapshot downloads.')
+        return
     totals=read(ROOT/'totals.gz',{})
     if not totals:
         try:totals=get(OLD+'totals.json')
@@ -122,6 +148,10 @@ def main():
         ok=list(filter(None,pool.map(collect,active)))
     print('Current houses:',len(ok),'of',len(active),flush=True)
     if not ok:raise ValueError('No usable snapshots')
+    versions={**before,**{k:int((ROOT/k/'time').read_text()) for k in ok}}
+    save(ROOT/'versions.gz',versions)
+    (ROOT/'versions.json').write_text(json.dumps(versions,sort_keys=True))
+    fresh=[k for k in ok if versions[k]>before.get(k,0)]
     now=int(time.time())
     if not (ROOT/'recipes.gz').exists() or now-int((ROOT/'recipe-time').read_text())>86400:
         try:
@@ -143,9 +173,23 @@ def main():
     # A small, paced rotation seeds longer histories for high-volume items.
     # Every other listing accumulates automatically with each bulk update.
     queue=read(ROOT/'supply-seeded.gz',{})
+    # Limit detail calls to a small watch list and the existing seed rotation.
+    for k in ['us-2-113','eu-2-113','us-2-110','eu-2-110']+sorted(fresh):
+        if k not in fresh:continue
+        fresh.remove(k)
+        path=ROOT/k/'market.gz'
+        d=read(path,{})
+        if not any(r['id']==871 and r['o'][d['f'].index('ask')] for r in d['items']):continue
+        try:
+            time.sleep(1.2)
+            detail=fetch(API+'m/'+k+'/item/871?hours=24')
+            if capture(d,871,detail):save(path,d)
+        except Exception as e:
+            print('Depth unavailable',k,e)
+            if getattr(e,'code',0)==429:return
     priority=['us-2-113']*4+['eu-2-113','us-2-110','eu-2-110']
     for k in priority+ok[(now//3600)%len(ok):][:3]:
-        if k not in ok:continue
+        if k not in ok or before.get(k)==versions[k]:continue
         d=read(ROOT/k/'market.gz',{})
         done=queue.setdefault(k,[])
         if len(done)>=100:continue
@@ -158,6 +202,7 @@ def main():
             detail=get(API+'m/'+k+'/item/'+str(item)+'?hours=720')
             if detail['house']['key']==k and detail['item']['id']==item:
                 seed(k,item,detail['series'])
+                if capture(d,item,detail):save(ROOT/k/'market.gz',d)
                 done.append(item)
         except Exception as e:
             print('Backfill paused',e)
