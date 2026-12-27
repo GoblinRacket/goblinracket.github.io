@@ -54,3 +54,5 @@ jobs:
           # Only generated data lives here. History is inside the rolling files.
           commit=$(git commit-tree "$tree" -m "$title")
           git push --force-with-lease="$ref:$old" origin "$commit:$ref"
+      - name: Verify active market timestamps
+        run: python3 scripts/freshness.py

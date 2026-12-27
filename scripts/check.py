@@ -13,6 +13,7 @@ if __name__=='__main__':
     prior=Path(sys.argv[1])
     versions=json.loads(prior.read_text()) if prior.exists() else {}
     updates=changed(feed['houses'],versions)
+    prior.with_name("observed.json").write_text(json.dumps(feed))
     if updates:
         print('New data:',', '.join(updates))
         Path(sys.argv[2]).write_text(json.dumps(feed))
