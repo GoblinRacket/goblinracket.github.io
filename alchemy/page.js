@@ -117,6 +117,7 @@ function details(e){
  <div class="summary"><span>Materials ${money(x.cost)}</span>${r.bop||e.blocked?'':`<span>Revenue ${money(x.gross)}</span><span>AH fee (${state.fee}%) ${money(x.fee)}</span>`}</div>
  ${r.bop||e.blocked?'':`<h3>${r.qty>1?'Batch net profit':'Net profit'} &nbsp;${signed(x.profit)}</h3>`}
  ${r.bop||e.blocked?'':trendLabel(e,true)}
+ ${r.bop?'':'<a class="wowhead" href="../item/?id='+r.item+'">Item Market ↗</a> &nbsp; '}
  <a class="wowhead"  target="_blank" rel="noopener" title="View Item on Wowhead (opens in a new tab)" href="https://www.wowhead.com/forever/item=${r.item}">View Item <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13L13 3M4 3H13V12"/></svg><img src="../assets/wowhead.png" alt="on Wowhead" width="18" height="18"></a></section>
  <section class="activity">${r.bop?catalog.personal(x):activity(e,false)}</section></div>`
 }
@@ -337,33 +338,6 @@ $('sources').onclick=()=>{
  modal.showModal()
 }
 document.onkeydown=e=>{if(!modal.open&&!$('large').open&&e.key==='/'&&!e.target.matches('input')){e.preventDefault();$('find').focus()}}
-// Explanations work with a mouse, keyboard or touch, including inside dialogs.
-const hint=document.createElement('div')
-hint.className='hint';hint.id='hint';hint.role='tooltip';hint.hidden=true
-let owner
-function hideHint(){
- owner?.removeAttribute('aria-describedby')
- owner=null;hint.hidden=true
-}
-function showHint(el){
- if(!el)return
- hideHint()
- owner=el
- ;(el.closest('dialog')||document.body).append(hint)
- hint.textContent=el.dataset.hint;hint.hidden=false
- el.setAttribute('aria-describedby',hint.id)
- const rect=el.getBoundingClientRect()
- hint.style.left=Math.max(8,Math.min(innerWidth-hint.offsetWidth-8,rect.left+(rect.width-hint.offsetWidth)/2))+'px'
- hint.style.top=(rect.top>hint.offsetHeight+12?rect.top-hint.offsetHeight-8:rect.bottom+8)+'px'
-}
-document.addEventListener('pointerover',e=>{if(e.pointerType==='mouse')showHint(e.target.closest('[data-hint]'))})
-document.addEventListener('pointerout',e=>{if(owner&&!owner.contains(e.relatedTarget))hideHint()})
-document.addEventListener('focusin',e=>showHint(e.target.closest('[data-hint]')))
-document.addEventListener('focusout',hideHint)
-document.addEventListener('pointerdown',e=>{hideHint();if(e.pointerType==='touch')showHint(e.target.closest('[data-hint]'))})
-document.addEventListener('scroll',hideHint,true)
-document.addEventListener('keydown',e=>{if(e.key==='Escape')hideHint()})
-
 $('stamp').insertAdjacentHTML('afterend',zonePicker())
 changeMarket()
 if(!catalog.gathering)checkRecipes()

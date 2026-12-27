@@ -23,20 +23,12 @@ $('watch').onclick=()=>{
  if(list.length===others.length)others.push({id:expanded,name:$('name').textContent})
  save('watchList',others);showWatch()
 }
-function updateOffer(){
- const cut=houses.find(h=>h.key===state.key).fee
- const sale=Math.round($('resale').valueAsNumber*10000),profit=Math.round($('target').valueAsNumber*10000)
- const max=sale-Math.floor(sale*cut/100)-profit
- $('maximum').innerHTML=!(sale>0&&profit>=0)?missing:max<0?'Unattainable':money(max)
- $('feeNote').textContent='Per unit after the '+cut+'% auction fee. Assumes a successful sale. Deposits excluded.'
-}
-$('resale').oninput=$('target').oninput=updateOffer
 async function loadItem(){
  const token=++request,key=$('market').value
  clearTimeout(refreshTimer)
  save('market',key)
  if(state.key!==key){
-  current=null;$('watch').hidden=true;$('resale').value=''
+  current=null;$('watch').hidden=true
   $('panel').hidden=true
   $('status').textContent='Loading auction data…'
   $('status').hidden=false
@@ -71,10 +63,7 @@ async function loadItem(){
   document.title=item.name+' · Goblin Racket'
   $('price').innerHTML=money(ask)
   $('watch').hidden=false;showWatch()
-  if(!$('offer').open||!$('resale').value)$('resale').value=ask>0?ask/10000:''
-  updateOffer()
   $('speed').innerHTML=speedLabel(current)
-  $('speed').title=$('speed').firstElementChild.dataset.hint
   $('reference').href='https://www.wowhead.com/forever/item='+expanded
   $('panel').hidden=false
   $('status').hidden=!d.offline&&p.coverage===24
@@ -101,7 +90,7 @@ $('market').value=selectedHouse().key
 $('market').onchange=loadItem
 $('stamp').insertAdjacentHTML('afterend',zonePicker())
 $('sources').onclick=()=>{
- $('help').textContent='AH price is the lowest listed buyout. Price trend compares buyouts across the selected period. Estimated sales can include cancellations. Sell speed uses recent demand and supply near the current price.'
+ $('help').textContent='AH price is the lowest listed buyout. Header trends compare the current buyout with 3, 12 and 24 hours ago. Chart change compares the first and last plotted prices. Estimated sales can include cancellations. Sell speed uses recent demand and supply near the current price.'
  $('close').parentElement.showModal()
 }
 $('close').onclick=()=>$('close').parentElement.close()

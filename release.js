@@ -1,6 +1,7 @@
 ;(()=>{
  const releases=[
-  ['1.9.0','Auction monitoring','Watch items on this browser, compare three price trends, and calculate a maximum offer after fees. Active Auctions shows verified price levels where available. Market updates are checked on a ten-minute schedule.'],
+  ['1.9.1','Clearer item pages','Market Movers opens item pages. Profession details link to Item Market. Chart changes show their period, and sell speed and demand have tooltips. Removed the offer calculator.'],
+  ['1.9.0','Auction monitoring','Watch items on this browser, compare three price trends, and check auction supply. Active Auctions shows verified price levels where available. Market updates are checked on a ten-minute schedule.'],
   ['1.8.0','Item search and market history','Search observed auction items, including unlisted gear. Browse expanded rackets and movers above professions. Open an item or expand a chart for historical prices, sales and average supply.'], 
   ['1.7.0','Market reliability','Hourly snapshots preserve prices and charts during interruptions. Estimated sales show reported volume. Scoring adjusts demand for 12–23 hours of data, reduces confidence at 6–11 hours and pauses below 6 hours.'], 
   ['1.6.2','Alchemy chart backup','US PvP Horde Alchemy can use hourly saved prices if the browser cannot reach the auction feed. The chart labels unavailable ranges.'],

@@ -60,7 +60,7 @@ function herbDetails(e){
  ${r.zones.length?'<h4>Gathering zones</h4>':''}<div class="regions">${r.zones.map(z=>'<span>'+z+'</span>').join('')}</div>
  ${links.length?'<h4>Used in ('+links.length+') <small>Per craft</small></h4>'+links.slice(0,5).join(''):''}
  ${links.length>5?moreUses(links,open):''}
- <a class="wowhead" target="_blank" rel="noopener" href="https://www.wowhead.com/forever/item=${r.item}">View Item ↗ <img src="../assets/wowhead.png" alt="on Wowhead" width="18" height="18"></a></section>
+ <a class="wowhead" href="../item/?id=${r.item}">Item Market ↗</a> &nbsp; <a class="wowhead" target="_blank" rel="noopener" href="https://www.wowhead.com/forever/item=${r.item}">View Item ↗ <img src="../assets/wowhead.png" alt="on Wowhead" width="18" height="18"></a></section>
  <section class="activity">${activity(e,false)}</section></div>`
 }
 

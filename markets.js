@@ -18,18 +18,6 @@ function priorTotals(rows,time){
  const closest=rows.reduce((a,b)=>!a||Math.abs(b[0]-target)<Math.abs(a[0]-target)?b:a,null)
  return closest&&Math.abs(closest[0]-target)<1800000?closest.slice(1):[]
 }
-function moverTargets(models,herbs,gathered,materials){
- const paths=new Map()
- for(const {book} of models){
-  const key=book.prof.toLowerCase().replace(' ','-')
-  const path=key+'/'+(key==='enchanting'||gathered[key]?'recipes.html':'')
-  for(const r of book.recipes)if(r.item&&!r.bop&&!paths.has(r.item))paths.set(r.item,path+'?recipe='+r.id)
- }
- for(const [key,book] of Object.entries(gathered))for(const i of book.items)paths.set(i.id,key+'/?recipe='+i.id)
- for(const i of herbs)paths.set(i.id,'herbalism/?recipe='+i.id)
- for(const i of materials)paths.set(i.id,'enchanting/materials.html?recipe='+i.id)
- return paths
-}
-function moverURL(targets,id,period){
- return (targets.get(id)||'item/?id='+id)+'&hours='+period
+function moverURL(id){
+ return 'item/?id='+id
 }

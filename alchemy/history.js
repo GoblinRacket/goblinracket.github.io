@@ -138,8 +138,8 @@ function historyTable(el,e,view,L,R,dx){
  const zone=zoneLabel(state.time)
  const now=day(state.time)
  const label=daily?'Day':view==='1D'?'Hour':'3h ending'
- const hint='Estimated units sold during the row period / average hourly units listed. Color compares sales with supply over a full day. Green above 100%, yellow 50–100%, red below 50%. Gray means insufficient data. ≈ indicates partial coverage.'
- const header='<div class="periodLine periodLabel"><span>'+label+'</span><span>Avg. '+(costs?'cost':'buyout')+'</span><span>Low</span><span>High</span>'+(costs?'':'<span title="'+hint+'">Est. Sold / Avg. Listed</span>')+'</div>'
+ const hint='Estimated units sold during the row period / average hourly units listed. Today and short intervals use the preceding 24 hours for color. Previous days use that day’s sales and average supply. Green above 100%, yellow 50–100%, red below 50%. Gray means insufficient data. ≈ indicates partial coverage.'
+ const header='<div class="periodLine periodLabel"><span>'+label+'</span><span>Avg. '+(costs?'cost':'buyout')+'</span><span>Low</span><span>High</span>'+(costs?'':'<span tabindex="0" data-hint="'+hint+'">Est. Sold / Avg. Listed</span>')+'</div>'
  const rows=groups.map(({start,end:i},n)=>{
   const part=data.slice(start,i+1),t=data[i].t
   const current=daily&&day(t)===now
@@ -154,7 +154,7 @@ function historyTable(el,e,view,L,R,dx){
   return '<div tabindex="0" class="periodLine periodRow '+(!n?'latest':'')+'" title="'+note+'"><span>'+text+'</span><span>'+money(a.avg)+'</span><span>'+money(a.low)+'</span><span>'+money(a.high)+'</span>'+pair+'</div>'
  }).join('')
  side.classList.toggle('costOnly',!!costs)
- side.innerHTML='<h3>'+(daily?'Daily ':'')+(costs?'Material Cost':'Market')+' History <small>'+zone+'</small></h3><div class="periodRows">'+header+rows+'</div><div class="periodFoot">'+(costs?'Estimated material cost per enchant':(daily?'Today’s color':'Color')+' uses rolling 24h demand · '+dateLabel(state.time,{hour:'numeric',minute:'2-digit'})+' '+zone)+'</div>'
+ side.innerHTML='<h3>'+(daily?'Daily ':'')+(costs?'Material Cost':'Market')+' History <small>'+zone+'</small></h3><div class="periodRows">'+header+rows+'</div>'
  side.querySelector('.periodRows').scrollTop=old
  const band=el.querySelector('.dayBand')
  side.querySelectorAll('.periodRow').forEach((row,n)=>{
@@ -185,13 +185,18 @@ function draw(el){
   return
  }
  const diff=(asks.at(-1)/asks[0]-1)*100
+ const observed=data.filter(d=>Number.isFinite(d.ask))
+ const pointDate=d=>dateLabel(d.t,view==='1D'?{hour:'numeric'}:{month:'short',day:'numeric'})
+ const changeLabel=asks.length<2?'Change':asks.length<data.length?
+  'Change ('+pointDate(observed[0])+' – '+pointDate(observed.at(-1))+')':(view==='1M'?'30D':view)+' change'
+ const changeHint='First to last plotted price'+(asks.length>1?' · '+money(asks[0],false)+' → '+money(asks.at(-1),false):'')
  const dependencies=catalog.dependencies?.(r)||r.r.map(a=>a[0])
  const waiting=!e.blocked&&dependencies.some(id=>!loaded.has(id)||pending.has(id))
  const preview=!catalog.enchants&&!(loaded.get(r.item)>0)?'Hourly preview':null
  const incomplete=!catalog.gathering&&data.some(d=>d.ask!=null&&d.cost==null)&&!catalog.enchants
  const note=failed?'Showing available history · retry by reselecting range':asks.length<data.length?'Partial history · '+asks.length+'/'+data.length+' price points':preview||(!waiting&&incomplete?'Partial cost history':waiting?'Loading costs…':null)
  const costs=data.map(d=>d.cost).filter(Number.isFinite)
- stats.innerHTML=`<span>Low ${money(Math.min(...asks))}</span><span>High ${money(Math.max(...asks))}</span><span>Change <b class="${tint(catalog.enchants?-diff:diff)}">${asks.length<2?'—':(diff>0?'+':'')+diff.toFixed(1)+'%'}</b></span>`+(note?'<small>'+note+'</small>':!catalog.enchants&&!catalog.gathering&&!costs.length?'<small>Cost unavailable</small>':'')
+ stats.innerHTML=`<span>Low ${money(Math.min(...asks))}</span><span>High ${money(Math.max(...asks))}</span><span tabindex="0" data-hint="${changeHint}">${changeLabel} <b class="${tint(catalog.enchants?-diff:diff)}">${asks.length<2?'—':(diff>0?'+':'')+diff.toFixed(1)+'%'}</b></span>`+(note?'<small>'+note+'</small>':!catalog.enchants&&!catalog.gathering&&!costs.length?'<small>Cost unavailable</small>':'')
  el.parentNode.querySelector('.legend small>span').textContent=span+'h'
  const W=el.clientWidth,H=el.clientHeight,L=W<420?48:65,R=W-9,T=12,B=H-(catalog.enchants?28:141),V=H-28
  const top=Math.max(...asks,...costs),bottom=Math.min(...asks,...costs)
@@ -319,3 +324,31 @@ function speedLabel(e){
  const info=s?'Estimated turnover in '+band+' from recent demand and units listed within 5% of buyout. Your sale may take longer.':'Insufficient price, supply or sales data.'
  return `<span class="speed band${s?.band??4}" tabindex="0" data-hint="${info}">${label}</span>`
 }
+
+// Explanations work with a mouse, keyboard or touch, including inside dialogs.
+const hint=document.createElement('div')
+hint.className='hint';hint.id='hint';hint.role='tooltip';hint.hidden=true
+let owner
+function hideHint(){
+ owner?.removeAttribute('aria-describedby')
+ owner=null;hint.hidden=true
+}
+function showHint(el){
+ if(!el)return
+ hideHint()
+ owner=el
+ ;(el.closest('dialog')||document.body).append(hint)
+ hint.textContent=el.dataset.hint;hint.hidden=false
+ el.setAttribute('aria-describedby',hint.id)
+ const rect=el.getBoundingClientRect()
+ hint.style.left=Math.max(8,Math.min(innerWidth-hint.offsetWidth-8,rect.left+(rect.width-hint.offsetWidth)/2))+'px'
+ hint.style.top=(rect.top>hint.offsetHeight+12?rect.top-hint.offsetHeight-8:rect.bottom+8)+'px'
+}
+document.addEventListener('pointerover',e=>{if(e.pointerType==='mouse')showHint(e.target.closest('[data-hint]'))})
+document.addEventListener('pointerout',e=>{if(owner&&!owner.contains(e.relatedTarget))hideHint()})
+document.addEventListener('focusin',e=>showHint(e.target.closest('[data-hint]')))
+document.addEventListener('focusout',hideHint)
+document.addEventListener('pointerdown',e=>{hideHint();if(e.pointerType==='touch')showHint(e.target.closest('[data-hint]'))})
+document.addEventListener('scroll',hideHint,true)
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hideHint()})
+

@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs')
 const src=['basket','markets'].map(k=>fs.readFileSync(__dirname+'/../'+k+'.js','utf8')).join('\n')
-const {basket,anchors,basketIndex,marketRows,priorTotals,moverTargets,moverURL}=new Function(src+';return {basket,anchors,basketIndex,marketRows,priorTotals,moverTargets,moverURL}')()
+const {basket,anchors,basketIndex,marketRows,priorTotals,moverURL}=new Function(src+';return {basket,anchors,basketIndex,marketRows,priorTotals,moverURL}')()
 const weights=basket.flatMap(([w,...items])=>items.map(()=>w/items.length))
 for(const anchor of Object.values(anchors)){
  assert.ok(Math.abs(anchor[0]-Date.parse('2026-12-09T23:00Z'))<=21600000)
@@ -16,8 +16,4 @@ const now=1797899547000,then=now-86400000
 const rows=marketRows(now,[[now,11,22,33],[then,1,2,3]],[[then,5,6,7]])
 assert.deepEqual(priorTotals(rows,now),[5,6,7])
 assert.deepEqual(priorTotals(rows,now+3600000),[])
-const lookup=moverTargets([{book:{prof:'Alchemy',recipes:[{item:13444,id:9961}]}}],[{id:13468}],{mining:{items:[{id:2770}]}},[{id:14344}])
-assert.equal(moverURL(lookup,13444,12),'alchemy/?recipe=9961&hours=12')
-assert.equal(moverURL(lookup,13468,3),'herbalism/?recipe=13468&hours=3')
-assert.equal(moverURL(lookup,14344,24),'enchanting/materials.html?recipe=14344&hours=24')
-assert.equal(moverURL(lookup,12434,3),'item/?id=12434&hours=3')
+for(const id of [13454,13444,13468,14344,12434,871])assert.equal(moverURL(id),'item/?id='+id)

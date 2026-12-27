@@ -17,7 +17,6 @@ const models=[catalog,leatherCatalog,...Object.values(tradeBooks)].map(source=>{
  if(book.useComponents)book.cooldowns=source.recipes.filter(r=>r.cd).map(r=>r.id)
  return {book,model:createMarketModel(book)}
 })
-const targets=moverTargets(models,herbItems,gatherBooks,enchantingMaterials)
 let archive={}
 let generation=0,time=0,span=24,timer,prices=[],offline=false,history=[],gmi=[],base
 for(const h of houses)select.add(new Option(h.label,h.key))
@@ -159,7 +158,7 @@ function racket({x,book}){
  return '<a class="hit" href="'+url+'" title="'+safe(x.name)+'">'+iconFor(book.icons[x.r.item])+'<span>'+safe(x.name)+'<small>'+book.prof+'</small></span><span>'+coin(Math.round(x.profit/x.r.qty))+'</span><em class="tone'+band+'">'+(speedLabels[band]||'—')+'</em><b>'+x.score+'</b><em class="tone'+x.risk+'">'+(riskLabels[x.risk]||'—')+'</em></a>'
 }
 function move(x){
- return '<a class="move" href="'+moverURL(targets,x.id,span)+'" title="'+safe(x.name)+'"><img alt="" src="'+imageURL(x.icon)+'"><span>'+safe(x.name)+'</span>'+delta(x.pct)+'</a>'
+ return '<a class="move" href="'+moverURL(x.id)+'" title="'+safe(x.name)+'"><img alt="" src="'+imageURL(x.icon)+'"><span>'+safe(x.name)+'</span>'+delta(x.pct)+'</a>'
 }
 const filtered=()=>rankings.filter(r=>!trade.value||r.book.prof===trade.value)
 function rankView(){
