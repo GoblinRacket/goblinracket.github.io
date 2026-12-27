@@ -132,7 +132,19 @@ q.addEventListener('keydown',e=>{
  choices.forEach((a,i)=>a.setAttribute('aria-selected',i===active))
  q.setAttribute('aria-activedescendant',choices[active].id);choices[active].scrollIntoView({block:'nearest'})
 })
+function showWatchList(){
+ const box=$('#watchList'),items=read('watchList')||[]
+ box.hidden=!items.length
+ const byId=new Map(prices.map(i=>[i.id,i]))
+ box.innerHTML='<h2>Watchlist</h2><div>'+items.map(i=>{
+  const x=byId.get(i.id)
+  return '<a href="item/?id='+Number(i.id)+'">'+safe(i.name)+' <b>'+(x?.ask>0?coin(x.ask):prices.length?'Unlisted':'—')+'</b></a>'
+ }).join('')+'</div>'
+}
+window.addEventListener('pageshow',showWatchList)
+window.addEventListener('storage',showWatchList)
 function indexItems(savedItems={}){
+ showWatchList()
  const items=new Map(Object.values(savedItems).map(i=>[i.id,i]))
  for(const i of prices)items.set(i.id,i)
  directory=[...items.values()].filter(i=>i.name).map(i=>({...i,key:normalized(i.name)}))
@@ -234,7 +246,7 @@ function switchHouse(){
  const house=houses.find(h=>h.key===select.value),gen=++generation
  save('market',house.key)
  clearTimeout(timer);offline=false;age.className=''
- time=0;prices=[];directory=[];rankings=[];changes=[];hideMenu();base=null;gmi=[];summaries.clear();render();stats();age.textContent='Loading market…'
+ time=0;prices=[];directory=[];rankings=[];changes=[];hideMenu();showWatchList();base=null;gmi=[];summaries.clear();render();stats();age.textContent='Loading market…'
  $('#topRows').textContent=$('#movers').textContent='Loading market…'
  let loading=false
  async function update(){
@@ -242,10 +254,11 @@ function switchHouse(){
   loading=true
   try{
    recipes??=marketArchive.recipes().catch(()=>{recipes=null;return null})
-   const totals=marketArchive.totals().catch(()=>null)
-   totals.then(rows=>{if(rows&&gen===generation)archive=rows})
    const d=await marketArchive.market(house.key)
    if(gen!==generation)return
+   if(time===d.t&&prices.length&&!offline&&!d.offline){stamp();return}
+   const totals=marketArchive.totals().catch(()=>null)
+   totals.then(rows=>{if(rows&&gen===generation)archive=rows})
    if(d.house.key!==house.key||(d.t<time&&prices.length))throw Error()
    if(!d.items.length)throw Error()
    time=d.t;offline=!!d.offline

@@ -79,6 +79,7 @@ function parseMarket(data){
  for(const i of data.items)if(catalog.names[i.id]){
   const o=Object.fromEntries(data.f.map((key,k)=>[key,i.o[k]]))
   o.snapshot=data.t
+  o.levels=i.levels;o.partial=i.partial
   o.asks=i.s||[]
   o.volumes=i.v||[]
   o.previous={3:o.asks.at(-4),12:o.asks.at(-13),24:i.prior||o.asks.at(-25)||o.open24}

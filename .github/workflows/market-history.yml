@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['scripts/collect.py', '.github/workflows/market-history.yml']
+    paths: ['scripts/check.py', 'scripts/collect.py', '.github/workflows/market-history.yml']
 permissions:
   contents: write
 concurrency: market-history
@@ -29,6 +29,13 @@ jobs:
           ref=refs/heads/market-cache-v1
           old=$(git -C cache ls-remote origin "$ref" | cut -f1)
           title="Goblin Racket rolling market cache"
+          prior="$RUNNER_TEMP/versions.json"
+          export MARKET_FEED="$RUNNER_TEMP/new-markets.json"
+          if [ -n "$old" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/contents/versions.json?ref=$old" --jq .content | base64 -d > "$prior" || rm -f "$prior"
+          fi
+          python3 scripts/check.py "$prior" "$MARKET_FEED"
+          if [ ! -s "$MARKET_FEED" ]; then exit 0; fi
           if [ -n "$old" ]; then
             git -C cache fetch --depth=1 origin "$ref"
             git -C cache checkout --detach FETCH_HEAD

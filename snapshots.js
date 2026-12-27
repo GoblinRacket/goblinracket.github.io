@@ -48,7 +48,23 @@ const marketArchive=(()=>{
   }
   return {t,ask,sold,listed}
  }
- return {series,delay:t=>Math.max(600000,Math.min(hour,t+hour+1200000-Date.now())),market:key=>get(key+'/market',d=>d.house?.key===key&&d.t>0&&d.t===d.house.snapshot&&d.items?.length>0&&d.f.includes('ask')),
+ // Poll a small manifest before repeating any large download in an open page.
+ const latest=new Map()
+ async function market(key){
+  const prior=latest.get(key)
+  if(prior&&!prior.offline){
+   try{
+    const r=await fetch(root+'versions.json?check='+Math.floor(Date.now()/600000),{signal:AbortSignal.timeout(8000)})
+    if(r.ok&&(await r.json())[key]===prior.t)return prior
+   }catch{} // The snapshot can still be reachable without the manifest.
+  }
+  const d=await get(key+'/market',d=>d.house?.key===key&&d.t>0&&d.t===d.house.snapshot&&d.items?.length>0&&d.f.includes('ask'))
+  if(prior&&prior.t>d.t)return prior
+  if(latest.size>=2)latest.delete(latest.keys().next().value)
+  latest.set(key,d)
+  return d
+ }
+ return {series,delay:()=>600000,market,
   catalog:key=>get(key+'/catalog',d=>Object.values(d).some(i=>i.id&&i.name)),
   totals:()=>get('totals',d=>Object.values(d).some(Array.isArray)),
   recipes:()=>get('recipes',d=>d.recipes?.length>100)}

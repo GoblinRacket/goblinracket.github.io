@@ -40,12 +40,31 @@ function samples(e,view=range){
   return {t:p?.t??h*hour,ask,cost:cost==null?null:cost/e.r.qty,profit:profit==null?null:profit/e.r.qty,sold}
  })
 }
+function auctionDepth(e){
+ const p=e.p
+ if(catalog.enchants||e.r.bop||!p?.ask)return ''
+ const priceLevels=p.levels?.length?p.levels:p.listed===1?[[p.ask,1]]:null
+ const title='<h3>Active Auctions</h3>'
+ if(!priceLevels)return '<section class="auctionDepth">'+title+'<small>Price levels unavailable for this snapshot. '+num(p.listed)+' units listed.</small></section>'
+ let total=0
+ const peak=Math.max(...priceLevels.map(l=>l[1]))
+ const rows=priceLevels.map(([price,qty],i)=>{
+  total+=qty
+  const jump=i&&price>=1.05*priceLevels[i-1][0]
+  return '<div class="level"><span>'+money(price)+(i?'':'<em>Lowest</em>')+'</span><span>'+num(qty)+'<i style="width:'+Math.max(1,qty/peak*65)+'%"></i></span><span>'+num(total)+'</span><span'+(jump?' class="jump" title="At least 5% above the previous price level"':'')+'>'+(i?'+'+((price/p.ask-1)*100).toFixed(1)+'%':'—')+'</span></div>'
+ }).join('')
+ return '<section class="auctionDepth"><div class="bookTitle">'+title+'<small>'+num(total)+(p.partial?' of '+num(p.listed):'')+' units · '+priceLevels.length+' price level'+(priceLevels.length===1?'':'s')+'</small><small class="bookTime">'+snapshotLabel()+'</small></div><div class="bookGrid"><div class="level"><span>Price per unit ↑</span><span>Quantity</span><span>Cumulative qty</span><span>Above lowest</span></div>'+rows+'</div></section>'
+}
+function snapshotLabel(){
+ return 'Snapshot · '+dateLabel(state.time,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})
+}
+
 function activity(e,wide){
  const table=wide||catalog.standalone
  return `<div class="chartHead"><h3>${wide?(e.r.alias||e.name):catalog.enchants?'Material Cost History':'Market Activity'}</h3><div class="periods">${Object.keys(windows).map(k=>`<button data-range="${k}" aria-pressed="${k===range}">${k}</button>`).join('')}</div>${wide?'':'<button id="expand" aria-label="Expand chart" title="Expand chart"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3H8 M12 3H17V8 M17 12V17H12 M8 17H3V12"/></svg></button>'}</div>
  ${catalog.enchants?'<div class="metrics">Current &nbsp;'+money(e.cost)+'</div>':`<div class="metrics"><span>Currently listed <b>${num(e.p.listed)}</b></span><span>Est. sold 3h <b>${num(e.p.partialRecent?null:e.p.recent)}</b></span><span>Est. sold (24h) <b>${num(e.sold)}</b></span>${catalog.standalone?'':'<span>Racket Score '+scoreBadge(e)+'</span>'}</div>`}
  ${table?'<div class="historyGrid"><div class="chartBody">':''}<div class="plot" tabindex="0" aria-label="Price history. Left and right select a snapshot.${catalog.enchants?'':' Down shows sales. Up shows prices.'}"></div>
- <div class="legend"><span>● ${catalog.enchants?'Material cost':'Lowest buyout'}</span>${catalog.gathering||catalog.enchants?'':'<span title="Estimated per unit from historical lowest asks and vendor prices">◆ Est. craft cost</span>'}${catalog.enchants?'':'<span>▥ Est. sales</span>'}<small>${zonePicker()} · <span>${windows[range][1]}h</span></small></div><div class="extremes"></div>${table?'</div><aside class="daily"></aside></div>':''}`
+ <div class="legend"><span>● ${catalog.enchants?'Material cost':'Lowest buyout'}</span>${catalog.gathering||catalog.enchants?'':'<span title="Estimated per unit from historical lowest asks and vendor prices">◆ Est. craft cost</span>'}${catalog.enchants?'':'<span>▥ Est. sales</span>'}<small>${zonePicker()} · <span>${windows[range][1]}h</span></small></div><div class="extremes"></div>${table?'</div><aside class="daily"></aside></div>':''}${table?auctionDepth(e):''}`
 }
 const gold='#ffce58',mint='#68e5b0'
 const zones=[['auto','Automatic (local)'],['America/New_York','Eastern'],['America/Chicago','Central'],['America/Denver','Mountain'],['America/Los_Angeles','Pacific'],['UTC','UTC']]
@@ -59,6 +78,7 @@ function zonePicker(){
  return '<label class="zone"><span></span><select aria-label="Display time zone">'+zones.map(([id,title])=>'<option value="'+id+'"'+(zoneChoice===id?' selected':'')+'>'+title+'</option>').join('')+'</select></label>'
 }
 function updateZoneLabels(){
+ for(const el of document.querySelectorAll('.bookTime'))el.textContent=snapshotLabel()
  for(const label of document.querySelectorAll('.zone')){
   label.firstElementChild.textContent=zoneLabel(state.time||Date.now())+' ▾'
   label.title='Time zone · '+displayZone()

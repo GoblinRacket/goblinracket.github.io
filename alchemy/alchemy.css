@@ -253,3 +253,17 @@ body.enchanting{--treasure:url('../assets/enchanting-treasure.webp')}
 .periodFoot{color:#a3bcb0;padding:13px 14px;font-size:12px}
 @media(max-width:1199px){.historyGrid{grid-template-columns:1fr;gap:14px}#large .historyGrid .plot{height:320px}}
 @media(max-width:600px){.periodLine{font-size:12px;min-width:485px}.periodLabel{font-size:11px}#wide .daily h3,.daily h3{font-size:17px}.periodRows{max-height:300px}}
+.auctionDepth{border-top:1px solid #435044;margin:18px 0;padding-top:19px}
+.bookTitle{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:15px}
+.auctionDepth h3,#wide .auctionDepth h3{font:bold 22px Georgia;color:var(--gold);margin:0}
+.auctionDepth small{font:14px Arial;color:#b4c8be;margin:0}
+.auctionDepth .bookTime{margin-left:auto}
+.bookGrid{overflow:auto;max-height:464px;border:1px solid #32463b;border-radius:9px;scrollbar-color:#46675b #0b1914}
+.level{display:grid;grid-template-columns:29% 29% 22% 20%;align-items:center;height:42px;padding:0 18px;border-top:1px solid #243932;font:14px Arial;font-variant-numeric:tabular-nums;text-align:right;min-width:590px}
+.level>:first-child,.level>:nth-child(2){text-align:left}
+.level:first-child{background:#162e26;border:none;color:#c8d9d0;font:bold 13px Arial;position:sticky;top:0}
+.level:nth-child(2){background:#153529;box-shadow:inset 3px 0 #74dfa9;color:#84e9ba}
+.level i{display:inline-block;height:8px;border-radius:2px;background:#53b693;vertical-align:middle;margin-left:12px}
+.level em{color:#83e9ba;font:12px Arial;background:#1d4839;border-radius:4px;margin-left:8px;padding:4px 6px}
+.level .jump{color:#f0c375}
+@media(max-width:640px){.auctionDepth .bookTime{margin-left:0}.level{min-width:435px;padding:0 8px;font-size:12px}.level:first-child{font-size:11px}.level em{display:none}.level i{max-width:50%}}

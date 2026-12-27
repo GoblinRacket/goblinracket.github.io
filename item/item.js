@@ -1,28 +1,42 @@
 const params=new URLSearchParams(location.search)
 const expanded=Number(params.get('id'))
-let period=Number(params.get('hours'))
-if(![3,12,24].includes(period))period=24
 let current,request=0,refreshTimer
 function computeRow(){return current}
 // All supported chart ranges come from a single item request.
 function inspect(){syncCharts()}
 function showPeriod(){
- const before=histories.get(expanded)?.get(Math.floor(state.time/hour)-period)?.ask??current.p.previous?.[period]
- const pct=before>0&&current.sale>0?(current.sale/before-1)*100:null
- $('trend').className=tint(pct)
- $('trend').textContent=pct==null?missing:(pct>0?'+':'')+pct.toFixed(1)+'%'
- document.querySelectorAll('[data-hours]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.hours===period))
+ $('trends').innerHTML=[3,12,24].map(period=>{
+  const before=histories.get(expanded)?.get(Math.floor(state.time/hour)-period)?.ask??current.p.previous?.[period]
+  const pct=before>0&&current.sale>0?(current.sale/before-1)*100:null
+  return '<span>'+period+'H <b class="'+tint(pct)+'">'+(pct==null?missing:(pct>0?'+':'')+pct.toFixed(1)+'%')+'</b></span>'
+ }).join('')
 }
-$('note').onclick=e=>{
- const h=Number(e.target.dataset.hours)
- if(![3,12,24].includes(h))return
- period=h;showPeriod()
+function showWatch(){
+ const on=saved('watchList',[]).some(i=>i.id===expanded)
+ $('watch').setAttribute('aria-pressed',on)
+ $('watch').textContent=on?'★ Watching':'☆ Watch'
 }
+$('watch').onclick=()=>{
+ if(!current)return
+ const list=saved('watchList',[])
+ const others=list.filter(i=>i.id!==expanded)
+ if(list.length===others.length)others.push({id:expanded,name:$('name').textContent})
+ save('watchList',others);showWatch()
+}
+function updateOffer(){
+ const cut=houses.find(h=>h.key===state.key).fee
+ const sale=Math.round($('resale').valueAsNumber*10000),profit=Math.round($('target').valueAsNumber*10000)
+ const max=sale-Math.floor(sale*cut/100)-profit
+ $('maximum').innerHTML=!(sale>0&&profit>=0)?missing:max<0?'Unattainable':money(max)
+ $('feeNote').textContent='Per unit after the '+cut+'% auction fee. Assumes a successful sale. Deposits excluded.'
+}
+$('resale').oninput=$('target').oninput=updateOffer
 async function loadItem(){
  const token=++request,key=$('market').value
  clearTimeout(refreshTimer)
  save('market',key)
  if(state.key!==key){
+  current=null;$('watch').hidden=true;$('resale').value=''
   $('panel').hidden=true
   $('status').textContent='Loading auction data…'
   $('status').hidden=false
@@ -34,6 +48,7 @@ async function loadItem(){
   if(!Number.isSafeInteger(expanded)||expanded<1)throw Error()
   const d=await marketArchive.market(key)
   if(token!==request)return
+  if(current&&d.t===state.time&&!d.offline&&$('status').hidden)return
   const live=d.items.find(i=>i.id===expanded)
   const item=live||(await marketArchive.catalog(key))[expanded]
   if(token!==request)return
@@ -55,6 +70,9 @@ async function loadItem(){
   $('name').textContent=item.name
   document.title=item.name+' · Goblin Racket'
   $('price').innerHTML=money(ask)
+  $('watch').hidden=false;showWatch()
+  if(!$('offer').open||!$('resale').value)$('resale').value=ask>0?ask/10000:''
+  updateOffer()
   $('speed').innerHTML=speedLabel(current)
   $('speed').title=$('speed').firstElementChild.dataset.hint
   $('reference').href='https://www.wowhead.com/forever/item='+expanded

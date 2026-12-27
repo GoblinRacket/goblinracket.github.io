@@ -44,9 +44,10 @@ async function update(){
   const data=await marketArchive.market(key)
   if(gen!==generation)return
   if(data.t<state.time)throw Error('Older snapshot')
-  if(data.t!==state.time)use(data)
-  else if(historyErrors.size)lastTime=0
-  const items=data.items.filter(i=>catalog.names[i.id]).map(({id,s,v,o})=>({id,s,v,o,prior:state.prices.get(id)?.windowStart?null:state.prices.get(id)?.previous[24]}))
+  if(data.t!==state.time||!state.fetched)use(data)
+  state.fetched=true
+  if(historyErrors.size)lastTime=0
+  const items=data.items.filter(i=>catalog.names[i.id]).map(({id,s,v,o,levels,partial})=>({id,s,v,o,levels,partial,prior:state.prices.get(id)?.windowStart?null:state.prices.get(id)?.previous[24]}))
   save(snapshotKey,{data:{...data,items},at:Date.now()})
   state.message=data.offline?'Refresh failed. Showing saved prices.':''
  }catch{
@@ -62,7 +63,7 @@ async function update(){
 function switchMarket(house){
  const {key,fee}=house
  generation++;clearHistory();clearTimeout(timer);lastTime=0
- Object.assign(state,{key,fee,prices:new Map(),books:new Map(),time:0,hours:null,message:'',loading:false})
+ Object.assign(state,{key,fee,fetched:false,prices:new Map(),books:new Map(),time:0,hours:null,message:'',loading:false})
  save('market',key)
  const cache=saved(snapshotKey,null)
  if(key===baseline.house.key)use(baseline)

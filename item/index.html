@@ -3,26 +3,30 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Item Market · Goblin Racket</title>
 <link rel="icon" href="../assets/logo.webp">
-<link rel="stylesheet" href="../style.css?v=aede4e3f41"><link rel="stylesheet" href="../alchemy/alchemy.css?v=2bf98e932e"><link rel="stylesheet" href="item.css?v=cb9ed02f06">
-<script defer src="../houses.js?v=74f65b4152"></script><script defer src="../snapshots.js?v=95f5d82885"></script><script defer src="catalog.js?v=91d037e19a"></script>
-<script defer src="../alchemy/model.js?v=c494730966"></script><script defer src="../alchemy/market.js?v=13264e10b9"></script>
-<script defer src="../alchemy/history.js?v=3ef4128f39"></script><script defer src="../release.js?v=d72e82c836"></script>
-<script defer src="item.js?v=e3155f3913"></script></head><body>
+<link rel="stylesheet" href="../style.css?v=aede4e3f41"><link rel="stylesheet" href="../alchemy/alchemy.css?v=238fd78eda"><link rel="stylesheet" href="item.css?v=321b1dcf7b">
+<script defer src="../houses.js?v=74f65b4152"></script><script defer src="../snapshots.js?v=06ab2c5eb7"></script><script defer src="catalog.js?v=91d037e19a"></script>
+<script defer src="../alchemy/model.js?v=f6b5712c69"></script><script defer src="../alchemy/market.js?v=8936521317"></script>
+<script defer src="../alchemy/history.js?v=59090031f4"></script><script defer src="../release.js?v=0b251a6bf0"></script>
+<script defer src="item.js?v=ccecad8b8c"></script></head><body>
 <header><div class="wrap bar"><a href="../" class="brand"><img src="../assets/logo.webp" alt="">Goblin Racket</a>
 <a href="../#movers" class="back">← Market Movers</a>
 <div class="market"><select id="market" aria-label="Auction house"></select><div class="freshness"><span id="stamp" tabindex="0" aria-live="polite"></span></div></div></div></header>
 
 <main class="wrap">
-<div class="intro"><img id="pic" class="pic" src="../assets/logo.webp" alt=""><div><div class="eyebrow">AUCTION HOUSE</div><h1 id="name">Item Market</h1></div></div>
+<div class="intro"><img id="pic" class="pic" src="../assets/logo.webp" alt=""><div><div class="eyebrow">AUCTION HOUSE</div><h1 id="name">Item Market</h1></div><button id="watch" aria-pressed="false">☆ Watch</button></div>
 <p id="status" role="status">Loading auction data…</p>
 <section id="panel" hidden>
  <div id="summary">
  <div>AH price<strong id="price"></strong></div>
- <div>Price trend<strong id="trend"></strong></div>
- <div>Sell speed<strong id="speed"></strong></div>
- <div id="note">Trend Period <div class="periods" role="group" aria-label="Trend period"><button data-hours="3">3H</button><button data-hours="12">12H</button><button data-hours="24">24H</button></div></div>
+ <div>Price Trends<div class="trends" id="trends"></div></div>
+ <div>Sell Speed<strong id="speed"></strong></div>
  </div>
  <section class="activity" id="chart"></section>
+ <details id="offer"><summary>Maximum purchase price</summary>
+ <div class="offerFields"><label>Resale price (gold)<input type="number" id="resale" min="0" step="0.0001"></label>
+ <label>Desired profit (gold)<input type="number" id="target" min="0" value="0" step="0.0001"></label>
+ <div>Maximum offer <strong id="maximum" aria-live="polite"></strong></div></div>
+ <small id="feeNote"></small></details>
  <a class="wowhead" id="reference" target="_blank" rel="noopener">View Item ↗ <img src="../assets/wowhead.png" alt="on Wowhead" width="18" height="18"></a>
 </section>
 </main>

@@ -125,10 +125,12 @@ def capture(d,item,detail):
 
 def main():
     ROOT.mkdir(exist_ok=True)
-    feed=get(API+'markets')['houses']
+    source=os.getenv('MARKET_FEED')
+    feed=(json.loads(Path(source).read_text()) if source else get(API+'markets'))['houses']
     active=[h for h in feed if valid(h)]
     if not active:raise ValueError('No active houses')
-    before=read(ROOT/'versions.gz',{})
+    manifest=ROOT/'versions.json'
+    before=json.loads(manifest.read_text()) if manifest.exists() else {}
     if before and all(before.get(h['key'],0)>=h['snapshot'] for h in active):
         print('All markets current. No snapshot downloads.')
         return
@@ -149,8 +151,8 @@ def main():
     print('Current houses:',len(ok),'of',len(active),flush=True)
     if not ok:raise ValueError('No usable snapshots')
     versions={**before,**{k:int((ROOT/k/'time').read_text()) for k in ok}}
-    save(ROOT/'versions.gz',versions)
-    (ROOT/'versions.json').write_text(json.dumps(versions,sort_keys=True))
+    (ROOT/'versions.gz').unlink(missing_ok=True)
+    manifest.write_text(json.dumps(versions,sort_keys=True))
     fresh=[k for k in ok if versions[k]>before.get(k,0)]
     now=int(time.time())
     if not (ROOT/'recipes.gz').exists() or now-int((ROOT/'recipe-time').read_text())>86400:
@@ -174,19 +176,23 @@ def main():
     # Every other listing accumulates automatically with each bulk update.
     queue=read(ROOT/'supply-seeded.gz',{})
     # Limit detail calls to a small watch list and the existing seed rotation.
-    for k in ['us-2-113','eu-2-113','us-2-110','eu-2-110']+sorted(fresh):
-        if k not in fresh:continue
-        fresh.remove(k)
+    for k in sorted(fresh,key=lambda k:k!='us-2-113'):
         path=ROOT/k/'market.gz'
         d=read(path,{})
-        if not any(r['id']==871 and r['o'][d['f'].index('ask')] for r in d['items']):continue
-        try:
-            time.sleep(1.2)
-            detail=fetch(API+'m/'+k+'/item/871?hours=24')
-            if capture(d,871,detail):save(path,d)
-        except Exception as e:
-            print('Depth unavailable',k,e)
-            if getattr(e,'code',0)==429:return
+        ids=[871,13454,13444,13468,13512] if k=='us-2-113' else [871]
+        modified=False
+        for item in ids:
+            if not any(r['id']==item and r['o'][d['f'].index('ask')] for r in d['items']):continue
+            try:
+                time.sleep(1.2)
+                detail=fetch(API+'m/'+k+'/item/'+str(item)+'?hours=24')
+                modified|=capture(d,item,detail)
+            except Exception as e:
+                print('Depth unavailable',k,item,e)
+                if getattr(e,'code',0)==429:
+                    if modified:save(path,d)
+                    return
+        if modified:save(path,d)
     priority=['us-2-113']*4+['eu-2-113','us-2-110','eu-2-110']
     for k in priority+ok[(now//3600)%len(ok):][:3]:
         if k not in ok or before.get(k)==versions[k]:continue
