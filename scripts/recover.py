@@ -13,7 +13,7 @@ EXTRA = ('listings', 'median', 'cancelled', 'expired')
 PILOT = [13454, 13444, 13512, 13468, 871, 1198]
 STATE = ROOT / 'recovery-v1.gz'
 BATCH = Path('repair.json.gz')
-LIMIT = 6
+LIMIT = 12
 INTERVAL = 30
 WINDOW = 720
 
