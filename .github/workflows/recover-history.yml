@@ -1,0 +1,83 @@
+name: Recover missing hourly history
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Auction archive freshness check"]
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+concurrency: recover-history
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    outputs:
+      ready: ${{ steps.prepare.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: window
+        # No hourly data from before the migration can be recovered after 30 days.
+        run: |
+          if (( $(date +%s) < 1798449355 + 30*86400 )); then echo "open=yes" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.window.outputs.open == 'yes'
+        with:
+          ref: market-cache-v1
+          path: cache
+          persist-credentials: false
+      - id: prepare
+        if: steps.window.outputs.open == 'yes'
+        run: |
+          python3 scripts/recover.py plan
+          if [ -s repair.json.gz ]; then echo 'ready=yes' >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/upload-artifact@v4
+        if: steps.prepare.outputs.ready == 'yes'
+        with:
+          name: repair
+          path: repair.json.gz
+          retention-days: 1
+  publish:
+    needs: prepare
+    if: needs.prepare.outputs.ready == 'yes'
+    # Only the short merge shares the live publisher's lock.
+    concurrency: market-history
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: market-cache-v1
+          path: cache
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: repair
+      - name: Fill gaps in the latest archive
+        run: |
+          test -f cache/.goblin-cache
+          python3 scripts/recover.py merge
+      - name: Publish only archive changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh auth setup-git
+          cd cache
+          ref=refs/heads/market-cache-v1
+          old=$(git rev-parse HEAD)
+          title="Goblin Racket rolling market cache"
+          test "$(git log -1 --format=%s)" = "$title"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          commit=$(git commit-tree "$(git write-tree)" -m "$title")
+          git push --force-with-lease="$ref:$old" origin "$commit:$ref"

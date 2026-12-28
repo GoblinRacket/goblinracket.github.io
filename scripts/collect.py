@@ -172,10 +172,7 @@ def main():
                 seed('us-2-113',item,dict(t=[t for t,v in values],ask=[v[0] for t,v in values],sold=[v[1] for t,v in values]))
             marker.write_text('1')
         except Exception as e:print('Import unavailable',e)
-    # A small, paced rotation seeds longer histories for high-volume items.
-    # Every other listing accumulates automatically with each bulk update.
-    queue=read(ROOT/'supply-seeded.gz',{})
-    # Limit detail calls to a small watch list and the existing seed rotation.
+    # Live order books only. Older observations are recovered separately.
     for k in sorted(fresh,key=lambda k:k!='us-2-113'):
         path=ROOT/k/'market.gz'
         d=read(path,{})
@@ -193,25 +190,4 @@ def main():
                     if modified:save(path,d)
                     return
         if modified:save(path,d)
-    priority=['us-2-113']*4+['eu-2-113','us-2-110','eu-2-110']
-    for k in priority+ok[(now//3600)%len(ok):][:3]:
-        if k not in ok or before.get(k)==versions[k]:continue
-        d=read(ROOT/k/'market.gz',{})
-        done=queue.setdefault(k,[])
-        if len(done)>=100:continue
-        idx=d['f'].index('vol24')
-        choices=sorted(d['items'],key=lambda r:r['o'][idx] or 0,reverse=True)
-        item=next((i for i in [871,13454,13444,13468,13512]+[x['id'] for x in choices] if i not in done and any(r['id']==i for r in choices)),None)
-        if not item:continue
-        try:
-            time.sleep(1.2)
-            detail=get(API+'m/'+k+'/item/'+str(item)+'?hours=720')
-            if detail['house']['key']==k and detail['item']['id']==item:
-                seed(k,item,detail['series'])
-                if capture(d,item,detail):save(ROOT/k/'market.gz',d)
-                done.append(item)
-        except Exception as e:
-            print('Backfill paused',e)
-            break
-    save(ROOT/'supply-seeded.gz',queue)
 if __name__=='__main__':main()
