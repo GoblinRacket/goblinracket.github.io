@@ -37,7 +37,7 @@
 .hmNote{margin-top:11px}
 .hmEmpty{padding:25px 0}
 @container(max-width:800px){
- .hmGrid{gap:3px;grid-template-columns:34px repeat(24,minmax(0,1fr));min-width:542px}
+ .hmGrid{--half-gap:1.5px;gap:3px;grid-template-columns:34px repeat(24,minmax(0,1fr));min-width:542px}
  .hmGrid button{height:25px}
  .hmGrid>span,.hm .hmGrid>b{font-size:11px;line-height:24px}
  .hmPicks button{padding:9px;gap:7px;font-size:13px}
@@ -60,9 +60,7 @@
 .hmTabs [data-expand]{margin:0 0 8px auto}
 .hmHead .hmModes{margin-left:auto}
 .hmHead .hmModes button+button{border-left:1px solid #526054}
-.hmHelp{color:var(--gold);font-size:12px;text-decoration:underline;text-underline-offset:3px;margin-top:7px}
 #heatGuide b,.craft h3 a,.gather h3 a{color:var(--gold)}
-#heatGuide button{float:right;font-size:22px}
 .details h3 a:hover,.details h3 a:focus-visible{text-decoration:underline;text-underline-offset:4px}
 .hm .hmGrid>span{line-height:1.12;white-space:normal;font-size:12px}
 #large #shrink{position:sticky;top:0;background:#10251f;border:1px solid #495c50;border-radius:6px;width:32px;height:32px;z-index:5}
@@ -71,3 +69,32 @@
 @container(max-width:1030px){.hm .hmGrid>span{font-size:11px;max-width:20px;justify-self:center}}
 @container(max-width:650px){.hmHead .hmModes{margin-left:0}.hmHead>div:first-child{width:100%}.hmModes button{padding:7px 9px}}
 @media(max-width:480px){.hmTabs{gap:8px;font-size:13px}.hmTabs [data-expand]{flex-shrink:0}}
+.hm .hmHelp{display:inline-grid;vertical-align:middle;place-items:center;width:28px;height:26px;margin:-3px 0 0 3px;padding:0;color:#ceae72;background:transparent;border:0;border-radius:5px}
+.hm .hmHelp:hover,.hm .hmHelp:focus-visible{color:#ffe3a3;background:#facd6415}
+#heatGuide{width:min(620px,95vw);max-height:90dvh;padding:0 24px 22px;font:14px/1.45 Arial,sans-serif;color:#cfdfd7;background:#0c1916}
+#heatGuide form{position:sticky;top:0;background:#0c1916;padding:20px 0 9px;border-bottom:1px solid #3d4d41}
+#heatGuide button{float:right;font-size:22px;width:32px;height:30px;color:#ecdfbd}
+#heatGuide h2{margin:0 34px 0 0;color:var(--gold)}
+#heatGuide h3{margin:18px 0 7px;font:700 16px/1.3 Georgia,serif;color:var(--gold)}
+#heatGuide p,#heatGuide ul{margin:7px 0 0;color:inherit}
+#heatGuide ul{padding-left:17px}
+#heatGuide .hmLegend{list-style:none;display:flex;flex-wrap:wrap;gap:8px 15px;padding:0;font-size:13px}
+.hmLegend li{display:flex;align-items:center;gap:6px}
+.hmLegend i{width:15px;height:15px;border-radius:3px}
+#heatGuide table{width:100%;border-collapse:collapse;font-size:13px;line-height:1.35}
+#heatGuide :is(td,th){padding:9px 7px;text-align:left;border-bottom:1px solid #33453b;white-space:normal}
+#heatGuide th{color:#f7efda}
+#heatGuide thead th{background:#172f26;color:#c7d9cd}
+#heatGuide strong{color:#7cdfb8}
+@media(max-width:560px){
+ #heatGuide{padding:0 14px 16px;font-size:13px}
+ #heatGuide :is(td,th){padding:7px 4px;font-size:12px}
+ #heatGuide td strong{display:block}
+}
+#heatGuide p strong{display:inline;font:inherit;font-weight:bold;white-space:nowrap}
+#heatGuide table{display:table;min-width:0}
+#heatGuide thead{display:table-header-group}
+#heatGuide tbody{display:table-row-group}
+#heatGuide tr{display:table-row}
+#heatGuide :is(td,th){display:table-cell;width:auto;position:static}
+#heatGuide td strong{display:block;font:bold 16px/1.4 Arial,sans-serif}

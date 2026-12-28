@@ -23,7 +23,7 @@ const marketInsights=(()=>{
   const ready=usable.filter(c=>c.n>=3).sort((a,b)=>b.value-a.value)
   const describe=c=>days[Math.floor(c.i/24)]+' '+label(c.i)+(c.n?' · '+format(c.value)+' · '+c.n+'/4 weeks':' · No observations')
   box.innerHTML='<h3>Hourly '+(index===1?'gold traded':'units sold')+'</h3><div class="insMeta">Last 28 days · Estimated per hour · '+usable.length+' / 168 hours observed</div>'+
-   '<div class="insScroll"><div class="insHeat"><span></span>'+Array.from({length:24},(_,i)=>'<span>'+label(i)+'</span>').join('')+
+   '<div class="insScroll"><div class="insHeat"><div class="halfDay">AM</div><div class="halfDay">PM</div><span></span>'+Array.from({length:24},(_,i)=>'<span>'+(i%12||12)+'</span>').join('')+
    cells.map(c=>{
     const rank=sorted.filter(x=>x<c.value).length+.5*sorted.filter(x=>x===c.value).length
     const color=c.n?colors[Math.floor(colors.length*rank/sorted.length)]:'#263631'

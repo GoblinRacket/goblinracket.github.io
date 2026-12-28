@@ -51,3 +51,10 @@ footer #version:hover,footer #version:focus-visible{color:var(--gold);text-decor
 .release h3{margin:20px 0 5px;color:var(--gold);font-size:15px}
 .release p{margin:0;font-size:14px}
 @media(max-width:650px){footer.wrap>span{width:100%}footer #version{margin-left:auto}}
+
+/* Weekly grids share a weekday column and two groups of twelve hours. */
+.hmGrid,.insHeat{position:relative;--half-gap:2px}
+.halfDay{grid-column:2/span 12;display:flex;align-items:center;gap:10px;padding:0 4px;color:#d7b879;font:700 11px/16px Arial,sans-serif;letter-spacing:1.5px}
+.halfDay+.halfDay{grid-column:14/span 12}
+.halfDay::before,.halfDay::after{content:"";flex:1;height:1px;background:#cbaa694f}
+.hmGrid::after,.insHeat::after{content:"";position:absolute;grid-column:14;grid-row:2/10;left:calc(-1 * var(--half-gap));top:0;bottom:0;width:1px;background:#d7b87980;pointer-events:none}

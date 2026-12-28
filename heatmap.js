@@ -77,13 +77,23 @@ const marketHeat=(()=>{
   if(!box){
    box=document.createElement('dialog')
    box.id='heatGuide'
-   box.innerHTML=`<form method="dialog"><button aria-label="Close guide">×</button></form><h2>How Heatmaps Work</h2>
-    <p>Each square compares the same weekday and hour over the last 28 days in your selected time zone.</p>
-    <p><b>Buy</b> · 80% lower asking prices, 20% available supply.</p>
-    <p><b>Buy Materials</b> · The same weights apply to the ingredients for one craft. We use direct purchases, cheaper vendor prices and the number of complete sets available.</p>
-    <p><b>Sell</b> · 60% higher asking prices, 40% higher estimated sales. Cancellations may affect estimates.</p>
-    <p>Green indicates stronger opportunities, amber average and red weaker. Grey means fewer than three matching weeks. Gold outlines the current hour.</p>
-    <p>Percentages compare the hour’s median price or cost with the 28-day median. Rankings also consider supply or sales, so the largest percentage may not rank first.</p>`
+   box.setAttribute('aria-labelledby','heatGuideTitle')
+   box.innerHTML=`<form method="dialog"><button aria-label="Close guide">×</button><h2 id="heatGuideTitle">How Heatmaps Work</h2></form>
+    <p>Each square compares the same weekday and hour over the last <strong>28 days</strong> in your selected time zone.</p>
+    <h3>How opportunities are ranked</h3>
+    <table><thead><tr><th>Mode</th><th>Price</th><th>Supply or sales</th></tr></thead><tbody>
+    <tr><th scope="row">Buy</th><td><strong>80%</strong> Lower asking prices</td><td><strong>20%</strong> More units listed</td></tr>
+    <tr><th scope="row">Buy Materials</th><td><strong>80%</strong> Lower cost per craft</td><td><strong>20%</strong> More complete sets</td></tr>
+    <tr><th scope="row">Sell</th><td><strong>60%</strong> Higher asking prices</td><td><strong>40%</strong> More estimated sales</td></tr>
+    </tbody></table>
+    <h3>Reading the heatmap</h3>
+    <ul class="hmLegend"><li><i style="background:${colors.at(-1)}"></i>Strong</li><li><i style="background:${colors[3]}"></i>Average</li><li><i style="background:${colors[0]}"></i>Weak</li><li><i style="background:#28342f"></i>Too little data</li><li><i style="border:2px solid #ffca59"></i>Current hour</li></ul>
+    <h3>What the percentages mean</h3>
+    <p>On Sell, <strong>+15%</strong> means the median asking price for that hour was 15% above the 28-day median. A smaller increase can rank higher if more units typically sell.</p>
+    <h3>Data reliability</h3>
+    <ul><li>Each square needs data from at least three matching weeks.</li>
+    <li>One set includes all ingredients for one craft. We use vendor prices when cheaper.</li>
+    <li>Cancelled auctions can inflate estimated sales.</li></ul>`
    document.body.append(box)
   }
   box.showModal()
@@ -110,9 +120,9 @@ const marketHeat=(()=>{
   const modes=catalog.enchants||r.bop?[]:catalog.gathering||catalog.standalone?['Buy','Sell']:['Buy','Buy Materials','Sell']
   const heading=materials?'Best time to buy materials':buy?'Best time to buy':'Best time to sell'
   const zone=displayZone()
-  host.innerHTML='<div class="hmHead"><div><h3>'+heading+'</h3><small>Last 28 days · '+zoneLabel(state.time)+'</small></div>'+
+  host.innerHTML='<div class="hmHead"><div><h3>'+heading+'<button type="button" class="hmHelp" aria-label="How Heatmaps Work" title="How Heatmaps Work" aria-haspopup="dialog"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="8.5"/><path d="M10 9v5" stroke-linecap="round"/><circle cx="10" cy="6" r="1" fill="currentColor" stroke="none"/></svg></button></h3><small>Last 28 days · '+zoneLabel(state.time)+'</small></div>'+
    (modes.length?'<div class="hmModes">'+modes.map(m=>'<button aria-pressed="'+(m===mode)+'">'+m+'</button>').join('')+'</div>':'')+
-   (catalog.standalone&&!host.closest('#wide')?'<button data-expand aria-label="Expand market heatmap">'+expandIcon+'</button>':'')+'</div><button class="hmHelp">How Heatmaps Work</button>'
+   (catalog.standalone&&!host.closest('#wide')?'<button data-expand aria-label="Expand market heatmap">'+expandIcon+'</button>':'')+'</div>'
   host.querySelector('.hmHelp').onclick=guide
   host.querySelectorAll('.hmModes button').forEach((b,i)=>b.onclick=()=>{
    if(mode===modes[i])return
@@ -143,14 +153,14 @@ const marketHeat=(()=>{
    return entries.map(([label,v])=>'<div><small>'+label+'</small><b>'+v+'</b></div>').join('')
   }
   const cards=best.map((c,j)=>'<button data-best="'+c.i+'"><em>#'+(j+1)+'</em> '+clock(c.i)+' <span>'+delta(c)+'</span></button>').join('')
-  const hours=Array.from({length:24},(_,i)=>'<span>'+(i%12||12)+'<wbr>'+(i<12?'AM':'PM')+'</span>').join('')
+  const hours=Array.from({length:24},(_,i)=>'<span>'+(i%12||12)+'</span>').join('')
   const grid=cells.map(c=>{
    const rank=best.indexOf(c)
    const label=clock(c.i)+(c.ok?', '+money(c.price,false)+', '+delta(c)+', '+c.n+' weeks':', insufficient data')
    return (c.i%24?'':'<b>'+days[c.i/24]+'</b>')+'<button data-slot="'+c.i+'" aria-label="'+label+'" '+'style="background:'+(c.ok?colors[Math.floor(c.score*colors.length)]:'#28342f')+'">'+(rank<0?'':rank+1)+'</button>'
   }).join('')
   host.insertAdjacentHTML('beforeend','<div class="hmPicks">'+(cards||'No strong hours in this period.')+'</div>'+
-   '<div class="hmScroll"><div class="hmGrid"><span></span>'+hours+grid+'</div></div>'+
+   '<div class="hmScroll"><div class="hmGrid"><div class="halfDay">AM</div><div class="halfDay">PM</div><span></span>'+hours+grid+'</div></div>'+
    '<div class="hmKey">Weaker <i></i> Stronger <span>Too little data</span><span class="hmNow">Now</span><small>'+count+' / 168 hours</small></div>'+
    '<div class="hmDetail" aria-live="polite"></div>')
   const out=host.querySelector('.hmDetail'),slots=host.querySelectorAll('[data-slot]')
