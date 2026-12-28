@@ -66,6 +66,7 @@ const marketArchive=(()=>{
  }
  return {series,delay:()=>600000,market,
   catalog:key=>get(key+'/catalog',d=>Object.values(d).some(i=>i.id&&i.name)),
+  activity:key=>get(key+'/activity',Array.isArray),
   totals:()=>get('totals',d=>Object.values(d).some(Array.isArray)),
   recipes:()=>get('recipes',d=>d.recipes?.length>100)}
 })()

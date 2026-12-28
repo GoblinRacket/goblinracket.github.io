@@ -48,55 +48,75 @@ const marketHeat=(()=>{
   const best=eligible.filter(c=>buy?c.stock>=1:c.sold>0).filter(c=>c.score>.5).slice(0,3)
   return {cells,best,count:eligible.length,base:median(all.map(x=>x.price))}
  }
+ const expandIcon='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3H8 M12 3H17V8 M17 12V17H12 M8 17H3V12"/></svg>'
  function markHour(){
-  const grid=document.querySelector('.hmGrid')
-  if(!grid)return
   const now=new Date()
   const current=days.indexOf(dateLabel(now,{weekday:'short'}))*24+Number(dateLabel(now,{hour:'numeric',hourCycle:'h23'}))
-  grid.querySelector('[aria-current]')?.removeAttribute('aria-current')
-  grid.querySelector('[data-slot="'+current+'"]')?.setAttribute('aria-current','time')
+  for(const grid of document.querySelectorAll('.hmGrid')){
+   grid.querySelector('[aria-current]')?.removeAttribute('aria-current')
+   grid.querySelector('[data-slot="'+current+'"]')?.setAttribute('aria-current','time')
+   grid.closest('.hm').querySelector('.hmNow').textContent='Now · '+clock(current)+' '+zoneLabel(now)
+  }
  }
- let selection,entry,showMap,buy,picked,previousZone
+ let selection,entry,showMap,mode,picked,previousZone
  function wrap(e,chart){
   entry=e
   const key=JSON.stringify([state.key,catalog.prof,e.r.id])
   if(selection!==key){
    selection=key
    showMap=!!catalog.standalone
-   buy=!!(catalog.enchants||e.r.bop)
+   mode=catalog.enchants||e.r.bop?'Buy Materials':'Sell'
    picked=null
   }
   if(catalog.standalone)return chart+'<div class="hm standalone"></div>'
-  return '<div class="hmTabs"><button data-chart="activity" aria-pressed="'+!showMap+'">Market Activity</button><button data-chart="heatmap" aria-pressed="'+showMap+'">Market Heatmap</button></div>'+
-   '<div class="hmChart" '+(showMap?'hidden':'')+'>'+chart+'</div><div class="hm" '+(showMap?'':'hidden')+'></div>'
+  return '<div class="hmTabs"><button data-chart="activity">Market Activity</button><button data-chart="heatmap">Market Heatmap</button><button data-expand aria-label="Expand market analysis">'+expandIcon+'</button></div>'+
+   '<div class="hmStack"><div class="hmChart">'+chart+'</div><div class="hm"></div></div>'
+ }
+ function guide(){
+  let box=document.getElementById('heatGuide')
+  if(!box){
+   box=document.createElement('dialog')
+   box.id='heatGuide'
+   box.innerHTML=`<form method="dialog"><button aria-label="Close guide">×</button></form><h2>How Heatmaps Work</h2>
+    <p>Each square compares the same weekday and hour over the last 28 days in your selected time zone.</p>
+    <p><b>Buy</b> · 80% lower asking prices, 20% available supply.</p>
+    <p><b>Buy Materials</b> · The same weights apply to the ingredients for one craft. We use direct purchases, cheaper vendor prices and the number of complete sets available.</p>
+    <p><b>Sell</b> · 60% higher asking prices, 40% higher estimated sales. Cancellations may affect estimates.</p>
+    <p>Green indicates stronger opportunities, amber average and red weaker. Grey means fewer than three matching weeks. Gold outlines the current hour.</p>
+    <p>Percentages compare the hour’s median price or cost with the 28-day median. Rankings also consider supply or sales, so the largest percentage may not rank first.</p>`
+   document.body.append(box)
+  }
+  box.showModal()
  }
  function render(){
-  const host=document.querySelector('.hm')
-  if(!host||!entry)return
-  const tabs=host.parentElement.querySelector('.hmTabs')
+  const tabs=document.querySelector('.hmTabs')
   if(tabs){
-   tabs.querySelectorAll('button').forEach(b=>{
+   const stack=tabs.nextElementSibling
+   stack.children[0].inert=showMap
+   stack.children[1].inert=!showMap
+   tabs.querySelectorAll('[data-chart]').forEach(b=>{
     b.onclick=()=>{
      showMap=b.dataset.chart==='heatmap'
-     host.hidden=!showMap
-     host.previousElementSibling.hidden=showMap
      render()
     }
     b.setAttribute('aria-pressed',String((b.dataset.chart==='heatmap')===showMap))
    })
   }
-  if(!showMap)return
-  const r=entry.r,materials=buy&&!catalog.gathering&&!catalog.standalone
-  const mode=materials?'Buy Materials':'Buy'
-  const solo=catalog.enchants||r.bop
+  if(!entry)return
+  for(const host of document.querySelectorAll('.hm'))paint(host)
+ }
+ function paint(host){
+  const r=entry.r,materials=mode==='Buy Materials',buy=mode!=='Sell'
+  const modes=catalog.enchants||r.bop?[]:catalog.gathering||catalog.standalone?['Buy','Sell']:['Buy','Buy Materials','Sell']
   const heading=materials?'Best time to buy materials':buy?'Best time to buy':'Best time to sell'
   const zone=displayZone()
-  const note=materials?'Cost per craft · Supply in complete sets':buy?'Lower asking prices and more stock':'Higher asking prices and stronger estimated sales'
-  host.innerHTML='<div class="hmHead"><div><h3>'+heading+'</h3><small>28 days · '+zoneLabel(state.time)+' · '+note+'</small></div>'+
-   (solo?'':'<div class="hmModes"><button aria-pressed="'+buy+'">'+mode+'</button><button aria-pressed="'+!buy+'">Sell</button></div>')+'</div>'
+  host.innerHTML='<div class="hmHead"><div><h3>'+heading+'</h3><small>Last 28 days · '+zoneLabel(state.time)+'</small></div>'+
+   (modes.length?'<div class="hmModes">'+modes.map(m=>'<button aria-pressed="'+(m===mode)+'">'+m+'</button>').join('')+'</div>':'')+
+   (catalog.standalone&&!host.closest('#wide')?'<button data-expand aria-label="Expand market heatmap">'+expandIcon+'</button>':'')+'</div><button class="hmHelp">How Heatmaps Work</button>'
+  host.querySelector('.hmHelp').onclick=guide
   host.querySelectorAll('.hmModes button').forEach((b,i)=>b.onclick=()=>{
-   if(buy===(i===0))return
-   buy=i===0;picked=null;render()
+   if(mode===modes[i])return
+   mode=modes[i];picked=null;render()
    host.querySelectorAll('.hmModes button')[i].focus({preventScroll:true})
   })
   const ids=materials?r.r.map(x=>x[0]):[r.item]
@@ -123,7 +143,7 @@ const marketHeat=(()=>{
    return entries.map(([label,v])=>'<div><small>'+label+'</small><b>'+v+'</b></div>').join('')
   }
   const cards=best.map((c,j)=>'<button data-best="'+c.i+'"><em>#'+(j+1)+'</em> '+clock(c.i)+' <span>'+delta(c)+'</span></button>').join('')
-  const hours=Array.from({length:24},(_,i)=>'<span>'+String(i).padStart(2,'0')+'</span>').join('')
+  const hours=Array.from({length:24},(_,i)=>'<span>'+(i%12||12)+'<wbr>'+(i<12?'AM':'PM')+'</span>').join('')
   const grid=cells.map(c=>{
    const rank=best.indexOf(c)
    const label=clock(c.i)+(c.ok?', '+money(c.price,false)+', '+delta(c)+', '+c.n+' weeks':', insufficient data')
@@ -131,11 +151,8 @@ const marketHeat=(()=>{
   }).join('')
   host.insertAdjacentHTML('beforeend','<div class="hmPicks">'+(cards||'No strong hours in this period.')+'</div>'+
    '<div class="hmScroll"><div class="hmGrid"><span></span>'+hours+grid+'</div></div>'+
-   '<div class="hmKey">Weaker <i></i> Stronger <span>Too little data</span><span>Now</span><small>'+count+' / 168 hours</small></div>'+
-   '<div class="hmDetail" aria-live="polite"></div><div class="hmNote">'+
-   (buy?'80% lower '+(materials?'material costs':'asking prices')+' · 20% available supply':'60% higher asking prices · 40% estimated sales')+
-   '. Percentages compare '+(materials?'costs':'prices')+' with the 28-day median. At least 3 weeks per hour.'+
-   (materials?' Uses direct purchases and cheaper vendor prices.':'')+'</div>')
+   '<div class="hmKey">Weaker <i></i> Stronger <span>Too little data</span><span class="hmNow">Now</span><small>'+count+' / 168 hours</small></div>'+
+   '<div class="hmDetail" aria-live="polite"></div>')
   const out=host.querySelector('.hmDetail'),slots=host.querySelectorAll('[data-slot]')
   const picks=host.querySelectorAll('[data-best]')
   function select(i,scroll=false){
@@ -163,5 +180,5 @@ const marketHeat=(()=>{
   markHour()
   select(picked??best[0]?.i??cells.find(c=>c.ok).i,true)
  }
- return {wrap,render,markHour,summarize,basket}
+ return {showing:()=>showMap,wrap,render,markHour,summarize,basket}
 })()

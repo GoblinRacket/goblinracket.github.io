@@ -70,20 +70,29 @@ function stats(h){
   const k='marketHistory:'+h.key
   const row=[time,h.value,h.hours===24?h.traded:null,h.hours===24?h.sold:null]
   history=marketRows(time,initialTotals[h.key],archive[h.key],read(k),[row])
-  save(k,history)
+  save(k,history.slice(-52))
   old=priorTotals(history,time)
   if(h.hours!==24)old[1]=old[2]=null
   old[3]=calcIndex(items.map(i=>i?.open))
   lines=values.map((_,i)=>i===3?gmi:history.filter(a=>a[0]>=time-24*hour).map(a=>a[i+1]))
  }
- $('#stats').innerHTML=labels.map((name,i)=>{
-  const n=values[i],value=display(n,i)
-  if((i===1||i===2)&&h?.hours<24)name=name.replace('24h',h.hours+'h of 24h')
-  const tag=i===3?'button':'div',trend=change(n,old?.[i])
-  return '<'+tag+' class="stat" title="'+descriptions[i]+ ' '+comparisons[i]+(trend==null?' No matching snapshot available.':'')+'"><div><small>'+name+'</small><b>'+value+'</b> '+(trend==null?'<span class="waiting">—</span>':delta(trend))+'</div>'+line(lines[i])+'</'+tag+'>'
+ const captions=labels.map((name,i)=>(i===1||i===2)&&h?.hours<24?name.replace('24h',h.hours+'h of 24h'):name)
+ const trends=values.map((n,i)=>{
+  const pct=change(n,old?.[i])
+  if(!Number.isFinite(pct))return '<span class="waiting">—</span>'
+  const prior=i<3&&priorSample(history,time,i+1)
+  const age=prior?(time-prior[0])/hour:24
+  return delta(pct).replace('>',Math.abs(age-24)>=.5?'>≈':'>')
+ })
+ $('#stats').innerHTML=captions.map((name,i)=>{
+  const prior=i<3&&priorSample(history,time,i+1)
+  const compare=prior&&old?.[i]?' Compared with '+Number(((time-prior[0])/hour).toFixed(1))+' hours ago.':old?.[i]?' '+comparisons[i]:' No matching snapshot available.'
+  return '<button '+(h?'':'disabled')+' class="stat" aria-haspopup="dialog" title="'+descriptions[i]+compare+'"><div><small>'+name+'</small><b>'+display(values[i],i)+'</b> '+trends[i]+'</div>'+line(lines[i])+'</button>'
  }).join('')
  transition(values)
- $('#stats button').onclick=()=>show('<h2>Goblin Market Index</h2><p>'+ (base?'Raid launch · Dec 9, 2026 · Base 100<br>'+selectedHouse().label+' · '+new Date(base[0]).toLocaleString()+(values[3]==null?'':'<br>Since launch '+delta(values[3]-100)):'No complete raid-launch basket for this market.')+' A rise means the basket costs more. The percentage compares roughly 24 hours of lowest buyouts.</p>'+line(gmi)+'<p>Herbs 25% · Metals 20% · Consumables 20% · Enchanting 15% · Leather 10% · Cloth 10%</p><small>Nearest complete snapshot within six hours of raid launch. Three equally weighted items per group. Missing prices leave gaps. A dash means a matching snapshot is unavailable.</small>')
+ document.querySelectorAll('#stats button').forEach((button,index)=>{
+  button.onclick=()=>marketInsights.open({index,title:captions[index],value:values[index],trend:trends[index],house:selectedHouse(),time,history,gmi,base})
+ })
 }
 let rankings=[],changes=[],directory=[],active=-1
 const trade=$('#trade'),menu=$('#matches'),panel=$('#listView')

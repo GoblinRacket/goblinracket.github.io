@@ -1,3 +1,62 @@
+function createItemSearch(){
+ const input=$('lookup'),list=$('suggestions')
+ let rows=[],focus=-1
+ const normalize=x=>x.toLowerCase().replace(/[^a-z0-9]/g,'')
+ function hide(){
+  list.hidden=true;focus=-1
+  input.setAttribute('aria-expanded','false')
+  input.removeAttribute('aria-activedescendant')
+ }
+ function suggest(){
+  hide()
+  const term=normalize(input.value)
+  if(!term||document.activeElement!==input)return
+  const weight=i=>String(i.id)===term||i.term===term?0:i.term.startsWith(term)?1:2
+  const matches=rows.filter(i=>i.term.includes(term)||String(i.id)===term)
+   .sort((a,b)=>weight(a)-weight(b)||Number(!a.ask)-Number(!b.ask)||a.name.localeCompare(b.name))
+  list.replaceChildren()
+  for(const i of matches.slice(0,25)){
+   const a=document.createElement('a'),img=new Image(),name=document.createElement('span'),price=document.createElement('b')
+   a.href='?id='+Number(i.id);a.id='suggestion'+i.id;a.role='option';a.tabIndex=-1
+   img.alt='';img.loading='lazy'
+   img.onerror=()=>{img.onerror=null;img.src='../assets/logo.webp'}
+   img.src=i.icon?.startsWith('https://render.worldofwarcraft.com/')?i.icon:'../assets/logo.webp'
+   name.textContent=i.name;price.innerHTML=i.ask>0?money(i.ask):'Unlisted'
+   a.append(img,name,price);list.append(a)
+  }
+  if(!matches.length)list.textContent=rows.length?'No matching items':'Loading items…'
+  list.scrollTop=0;list.hidden=false;input.setAttribute('aria-expanded','true')
+ }
+ input.oninput=input.onfocus=input.onclick=suggest
+ input.onkeydown=ev=>{
+  if(ev.key==='Escape'){hide();return}
+  const a=list.children
+  if(list.hidden||!a.length)return
+  if(ev.key==='Enter'){ev.preventDefault();a[Math.max(0,focus)].click();return}
+  if(!['ArrowUp','ArrowDown'].includes(ev.key))return
+  ev.preventDefault()
+  if(focus>=0)a[focus].setAttribute('aria-selected','false')
+  focus=ev.key==='ArrowDown'?(focus+1)%a.length:focus<1?a.length-1:focus-1
+  a[focus].setAttribute('aria-selected','true')
+  input.setAttribute('aria-activedescendant',a[focus].id)
+  a[focus].scrollIntoView({block:'nearest'})
+ }
+ for(const type of ['pointerdown','focusin'])document.addEventListener(type,e=>{if(!input.parentElement.contains(e.target))hide()})
+ return (data,token)=>{
+  if(!data){rows=[];hide();return}
+  const ask=data.f.indexOf('ask')
+  function index(saved){
+   if(token!==request)return
+   const items=new Map(Object.values(saved).map(i=>[i.id,i]))
+   for(const i of data.items)items.set(i.id,{...i,ask:i.o[ask]})
+   rows=[...items.values()].filter(i=>i.name).map(i=>({...i,term:normalize(i.name)}))
+   suggest()
+  }
+  index({})
+  marketArchive.catalog(data.house.key).then(index).catch(()=>{})
+ }
+}
+const itemSearch=createItemSearch()
 const params=new URLSearchParams(location.search)
 const expanded=Number(params.get('id'))
 let current,request=0,refreshTimer
@@ -28,7 +87,7 @@ async function loadItem(){
  clearTimeout(refreshTimer)
  save('market',key)
  if(state.key!==key){
-  current=null;$('watch').hidden=true
+  itemSearch(null);current=null;$('watch').hidden=true
   $('panel').hidden=true
   $('status').textContent='Loading auction data…'
   $('status').hidden=false
@@ -41,6 +100,7 @@ async function loadItem(){
   const d=await marketArchive.market(key)
   if(token!==request)return
   if(current&&d.t===state.time&&!d.offline&&$('status').hidden)return
+  itemSearch(d,token)
   const live=d.items.find(i=>i.id===expanded)
   const item=live||(await marketArchive.catalog(key))[expanded]
   if(token!==request)return

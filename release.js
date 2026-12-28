@@ -1,5 +1,6 @@
 ;(()=>{
  const releases=[
+  ['1.11.0','Market insights','Open market statistics for detailed trends. Compare item prices, material costs and selling hours in expanded heatmaps. Search for another item directly from Item Market.'],
   ['1.10.0','Market heatmaps','Compare buying and selling hours over four weeks. Buy Materials tracks ingredient costs for one craft. Select an hour for historical prices, supply and estimated sales.'],
   ['1.9.1','Clearer item pages','Market Movers opens item pages. Profession details link to Item Market. Chart changes show their period, and sell speed and demand have tooltips. Removed the offer calculator.'],
   ['1.9.0','Auction monitoring','Watch items on this browser, compare three price trends, and check auction supply. Active Auctions shows verified price levels where available. Market updates are checked on a ten-minute schedule.'],

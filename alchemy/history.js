@@ -61,11 +61,11 @@ function snapshotLabel(){
 
 function activity(e,wide){
  const table=wide||catalog.standalone
- const chart=`<div class="chartHead"><h3>${wide?(e.r.alias||e.name):catalog.enchants?'Material Cost History':'Market Activity'}</h3><div class="periods">${Object.keys(windows).map(k=>`<button data-range="${k}" aria-pressed="${k===range}">${k}</button>`).join('')}</div>${wide?'':'<button id="expand" aria-label="Expand chart" title="Expand chart"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3H8 M12 3H17V8 M17 12V17H12 M8 17H3V12"/></svg></button>'}</div>
+ const chart=`<div class="chartHead"><h3>${wide?(e.r.alias||e.name):catalog.enchants?'Material Cost History':'Market Activity'}</h3><div class="periods">${Object.keys(windows).map(k=>`<button data-range="${k}" aria-pressed="${k===range}">${k}</button>`).join('')}</div>${wide||!catalog.standalone?'':'<button id="expand" aria-label="Expand chart" title="Expand chart"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3H8 M12 3H17V8 M17 12V17H12 M8 17H3V12"/></svg></button>'}</div>
  ${catalog.enchants?'<div class="metrics">Current &nbsp;'+money(e.cost)+'</div>':`<div class="metrics"><span>Currently listed <b>${num(e.p.listed)}</b></span><span>Est. sold 3h <b>${num(e.p.partialRecent?null:e.p.recent)}</b></span><span>Est. sold (24h) <b>${num(e.sold)}</b></span>${catalog.standalone?'':'<span>Racket Score '+scoreBadge(e)+'</span>'}</div>`}
  ${table?'<div class="historyGrid"><div class="chartBody">':''}<div class="plot" tabindex="0" aria-label="Price history. Left and right select a snapshot.${catalog.enchants?'':' Down shows sales. Up shows prices.'}"></div>
  <div class="legend"><span>● ${catalog.enchants?'Material cost':'Lowest buyout'}</span>${catalog.gathering||catalog.enchants?'':'<span title="Estimated per unit from historical lowest asks and vendor prices">◆ Est. craft cost</span>'}${catalog.enchants?'':'<span>▥ Est. sales</span>'}<small>${zonePicker()} · <span>${windows[range][1]}h</span></small></div><div class="extremes"></div>${table?'</div><aside class="daily"></aside></div>':''}`
- return wide?chart+auctionDepth(e):marketHeat.wrap(e,chart)+(table?auctionDepth(e):'')
+ return wide?chart+'<div class="hm standalone"></div>'+auctionDepth(e):marketHeat.wrap(e,chart)+(table?auctionDepth(e):'')
 }
 const gold='#ffce58',mint='#68e5b0'
 const zones=[['auto','Automatic (local)'],['America/New_York','Eastern'],['America/Chicago','Central'],['America/Denver','Mountain'],['America/Los_Angeles','Pacific'],['UTC','UTC']]
@@ -275,17 +275,29 @@ function draw(el){
 const observer=new ResizeObserver(entries=>entries.forEach(({target})=>draw(target)))
 function syncCharts(){
  observer.disconnect()
- marketHeat.render()
  const r=catalog.recipes.find(r=>r.id===expanded)
  if(!r)return
- if($('large').open)$('wide').innerHTML=activity(computeRow(r),true)
+ if($('large').open){
+  const e=computeRow(r)
+  $('wide').innerHTML=r.bop?catalog.personal(e)+'<div class="hm standalone"></div>':activity(e,true)
+ }
+ marketHeat.render()
  updateZoneLabels()
  document.querySelectorAll('.plot').forEach(el=>observer.observe(el))
 }
 document.addEventListener('click',ev=>{
  const b=ev.target.closest('button')
  if(!b)return
- if(b.id==='expand'){$('large').showModal();syncCharts()}
+ if(b.id==='expand'||b.hasAttribute('data-expand')){
+  const heat=!!b.closest('.hm')||(!catalog.standalone&&marketHeat.showing())
+  const dialog=$('large')
+  dialog.showModal();syncCharts()
+  dialog.scrollTop=0
+  if(heat)requestAnimationFrame(()=>{
+   const grid=dialog.querySelector('.hm')
+   if(grid)dialog.scrollTop+=grid.getBoundingClientRect().top-dialog.getBoundingClientRect().top-36
+  })
+ }
  if(b.id==='shrink')$('large').close()
  if(b.hasAttribute('data-info'))explainScore(+b.dataset.info)
  if(b.dataset.range||b.hasAttribute("data-retry-history")){

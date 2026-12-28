@@ -52,3 +52,22 @@
  .hmDetail{display:grid;grid-template-columns:repeat(3,1fr);gap:13px 5px}.hmDetail>div{gap:3px}
  .hmKey i{width:60px}.hmKey span{margin:0}.hmGrid{min-width:755px}.hmGrid button{height:31px}
 }
+.hmStack{display:grid;grid-template-columns:minmax(0,1fr)}
+.hmStack>div{grid-area:1/1;min-width:0}
+.hmStack>[inert]{visibility:hidden;pointer-events:none}
+.hmTabs{gap:15px}
+.hmTabs [data-expand],.hmHead [data-expand]{border:1px solid #455e50;border-radius:5px;height:32px;width:34px;display:grid;place-items:center;padding:0}
+.hmTabs [data-expand]{margin:0 0 8px auto}
+.hmHead .hmModes{margin-left:auto}
+.hmHead .hmModes button+button{border-left:1px solid #526054}
+.hmHelp{color:var(--gold);font-size:12px;text-decoration:underline;text-underline-offset:3px;margin-top:7px}
+#heatGuide b,.craft h3 a,.gather h3 a{color:var(--gold)}
+#heatGuide button{float:right;font-size:22px}
+.details h3 a:hover,.details h3 a:focus-visible{text-decoration:underline;text-underline-offset:4px}
+.hm .hmGrid>span{line-height:1.12;white-space:normal;font-size:12px}
+#large #shrink{position:sticky;top:0;background:#10251f;border:1px solid #495c50;border-radius:6px;width:32px;height:32px;z-index:5}
+#wide>.chartHead{padding-right:46px}
+#wide .hmHead h3{margin:0 0 4px}
+@container(max-width:1030px){.hm .hmGrid>span{font-size:11px;max-width:20px;justify-self:center}}
+@container(max-width:650px){.hmHead .hmModes{margin-left:0}.hmHead>div:first-child{width:100%}.hmModes button{padding:7px 9px}}
+@media(max-width:480px){.hmTabs{gap:8px;font-size:13px}.hmTabs [data-expand]{flex-shrink:0}}

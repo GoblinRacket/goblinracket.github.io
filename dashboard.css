@@ -161,3 +161,59 @@ main{
 #watchList>div{display:flex;gap:10px;overflow:auto;padding-bottom:5px}
 #watchList a{white-space:nowrap;background:#0c1c17;border:1px solid #466754;border-radius:7px;padding:10px 14px;font-size:14px}
 #watchList b{margin-left:10px}#watchList i{font-style:normal}
+.wrap{width:min(1500px,95%)}
+.stat:hover,.stat:focus-visible{background:#284e3c55}
+.stat:hover small{text-decoration:underline;text-underline-offset:4px}
+.stat small{display:block}
+.boards{gap:20px}
+@media(min-width:1161px){
+ .boards{grid-template-columns:minmax(0,.98fr) minmax(0,1.02fr)}
+ .board{--height:51px;--cols:minmax(0,1fr) 94px 72px 80px 65px}
+ .hit{grid-template-columns:34px var(--cols);font-size:14px}
+ .hit span:first-of-type{font-size:15px}
+ .hit b{justify-self:center;min-width:40px}
+ .move{grid-template-columns:31px minmax(0,1fr) auto;gap:10px;font-size:14px}
+ #movers{gap:27px}
+}
+@media(min-width:1380px){.hit,.hitHeading{gap:13px}.board{--cols:minmax(0,1fr) 106px 76px 86px 68px}}
+@media(max-width:1160px){.hitHeading span:nth-child(4){white-space:normal;line-height:1.1}.hitHeading{font-size:11px}}
+@media(min-width:901px) and (max-width:1300px){.stat{padding-inline:12px}.stat b{font-size:19px}.stat span{display:block;margin:4px 0 0}}
+@media(max-width:540px){.board{--cols:minmax(0,1fr) 44px 54px}.stat{padding:9px}.stat b{font-size:16px}}
+#insights{width:min(1450px,96vw);max-height:94dvh;padding:clamp(14px,2vw,30px);background:#0b1714;color:#f4ead6;font:14px Arial,sans-serif;scrollbar-width:thin}
+#insights form{position:sticky;top:0;float:right;z-index:4}
+#insights form button{font-size:24px;background:#11251e;border:1px solid #42564a;width:32px;border-radius:5px}
+#insights h2{margin-right:34px}
+#insights h3{font:bold 21px Georgia;color:var(--gold);margin:0 0 10px}
+.insMeta,.insStats,.insScale{color:#b4c6bc;font-size:13px}
+.insMeta{margin:6px 0 15px}
+.insMeta select{color:var(--gold);border:none;max-width:120px;padding:3px}
+.insTop,.insStats,.insScale,.insPeriods{display:flex;align-items:center;flex-wrap:wrap;gap:13px}
+.insTop strong{font:bold 25px Georgia;color:#ffdb90;margin:0}
+.insTop span{font-weight:bold;font-size:16px}
+.insPeriods{margin-left:auto;border:1px solid #475a50;border-radius:6px;overflow:hidden;gap:0}
+.insPeriods button{padding:9px 12px}
+.insPeriods button[aria-pressed=true]{background:#f4cb73;color:#171507;font-weight:bold}
+.insStats{border-block:1px solid #34473f;margin:16px 0;padding:14px 0;gap:10px 20px}
+.insStats b{color:#f6ecd9;margin-left:6px}
+.insStats span:last-child{margin-left:auto}
+.insLayout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(465px,1fr);gap:24px}
+.insPlot canvas{width:100%;height:clamp(245px,37vh,390px);cursor:crosshair;touch-action:pan-y}
+.insDaily{background:#10211c;border:1px solid #344b40;border-radius:9px;padding:15px 0 0;min-width:0}
+.insDaily h3{padding-left:14px}
+.insTable{overflow:auto;max-height:clamp(220px,35vh,373px);scrollbar-width:thin}
+.insTable table{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:13px}
+.insTable td,.insTable th{padding:12px 9px;text-align:right;border-bottom:1px solid #2a4036}
+.insTable th{position:sticky;top:0;background:#193128;color:#bbd5c6}
+.insTable :is(td,th):first-child{text-align:left}
+.insActivity:not(:empty),#insights details{padding-top:18px;margin-top:20px;border-top:1px solid #384a41}
+.insScroll{overflow:auto;padding:3px;scrollbar-width:thin}
+.insHeat{display:grid;grid-template-columns:40px repeat(24,minmax(0,1fr));gap:4px;min-width:770px;align-items:center}
+.insHeat span{text-align:center;font-size:12px;color:#b9cdc2}
+.insHeat b{font-size:13px;position:sticky;left:0;background:#0b1714;line-height:28px}
+.insHeat button{border-radius:4px;height:28px}
+.insHeat button:hover,.insHeat button:focus{outline:2px solid #ffe5ae}
+.insScale{margin:12px 0}.insScale i{height:9px;width:100px;border-radius:4px;background:linear-gradient(90deg,#a44b3c,#967a45,#408055,#51d99d)}
+.insRead{font-weight:bold;color:#ffdda0;line-height:1.55}
+#insights summary{color:var(--gold);cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:1040px){.insLayout{grid-template-columns:minmax(0,1fr)}.insHeat span{font-size:11px}}
+@media(max-width:590px){.insStats span:last-child{margin-left:0}.insPeriods{margin:0}.insTop strong{font-size:21px}.insTable table{font-size:12px}.insTable td,.insTable th{padding:10px 6px}}

@@ -55,12 +55,12 @@ function herbDetails(e){
  const r=e.r,uses=herbUses[e.id],sold=x=>state.prices.get(x[2])?.sold??-1
  const links=[...uses].sort((a,b)=>sold(b)-sold(a)).map(([key,id,item,name,icon,n])=>
   `<a class="use" href="../${key}/${key==='enchanting'&&!item?'enchants.html':(key==='enchanting'&&item||['mining','skinning','fishing'].includes(key))?'recipes.html':''}?recipe=${id}"><img alt="" loading="lazy" src="${icon?'https://render.worldofwarcraft.com/forever-us/icons/56/'+icon:fallbackIcon}"><span>${name}</span><small>×${n}</small></a>`)
- return `<div class="details"><section class="gather"><h3>${r.name}</h3>
+ return `<div class="details"><section class="gather"><h3><a href="../item/?id=${r.item}">${r.name}</a></h3>
  <p>${r.skill?'Skill '+r.skill+' · ':''}${r.source}</p>
  ${r.zones.length?'<h4>Gathering zones</h4>':''}<div class="regions">${r.zones.map(z=>'<span>'+z+'</span>').join('')}</div>
  ${links.length?'<h4>Used in ('+links.length+') <small>Per craft</small></h4>'+links.slice(0,5).join(''):''}
  ${links.length>5?moreUses(links,open):''}
- <a class="wowhead" href="../item/?id=${r.item}">Item Market ↗</a> &nbsp; <a class="wowhead" target="_blank" rel="noopener" href="https://www.wowhead.com/forever/item=${r.item}">View Item ↗ <img src="../assets/wowhead.png" alt="on Wowhead" width="18" height="18"></a></section>
+ <a class="wowhead" target="_blank" rel="noopener" href="https://www.wowhead.com/forever/item=${r.item}">View Item <img src="../assets/wowhead.png" alt="on Wowhead" width="18" height="18"></a></section>
  <section class="activity">${activity(e,false)}</section></div>`
 }
 

@@ -15,5 +15,7 @@ assert.equal(basketIndex([null,...prices.slice(1)],weights,us),null)
 const now=1797899547000,then=now-86400000
 const rows=marketRows(now,[[now,11,22,33],[then,1,2,3]],[[then,5,6,7]])
 assert.deepEqual(priorTotals(rows,now),[5,6,7])
-assert.deepEqual(priorTotals(rows,now+3600000),[])
+assert.deepEqual(priorTotals(rows,now+3600000),[5,6,7])
+assert.deepEqual(priorTotals(rows,now+7200001),[null,null,null])
+assert.deepEqual(priorTotals([...rows,[then+1,8,null,9]],now+1),[8,6,9])
 for(const id of [13454,13444,13468,14344,12434,871])assert.equal(moverURL(id),'item/?id='+id)

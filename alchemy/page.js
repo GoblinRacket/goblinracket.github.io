@@ -107,7 +107,7 @@ function details(e){
  if(catalog.enchants)return enchantDetails(e)
  if(catalog.gathering)return herbDetails(e)
  const r=e.r,x=computeRow(r,batch),p=e.p
- return `<div class="details"><section class="craft"><h3>${r.name}</h3>
+ return `<div class="details"><section class="craft"><h3>${r.bop?r.name:`<a href="../item/?id=${r.item}">${r.name}</a>`}</h3>
  <p>${r.cat} · Skill ${r.skill||'unknown'} · ${r.review?'Yield under review':r.reload?'Reloads an empty mortar':'Makes '+yieldText(r)}${r.max?' · Priced at minimum yield':''}${r.spec?' · '+r.spec:''}${r.station?' · '+r.station:''}${r.tools?' · '+r.tools:''}${cooldowns.has(r.id)?' · Cooldown':''}</p>
  ${e.blocked?'<p class="bad">Recipe under review · pricing paused</p>':''}
  <div class="batch">Crafts <div class="step"><button data-step="-1" aria-label="Decrease crafts">−</button><input aria-label="Crafts" type="number" id="batch" value="${batch}" min="1" max="9999"><button data-step="1" aria-label="Increase crafts">+</button></div>${r.max?'→ '+yieldText(r,batch)+' units':r.qty>1?'→ '+fmt(batch*r.qty)+' units':''}</div>
@@ -117,8 +117,7 @@ function details(e){
  <div class="summary"><span>Materials ${money(x.cost)}</span>${r.bop||e.blocked?'':`<span>Revenue ${money(x.gross)}</span><span>AH fee (${state.fee}%) ${money(x.fee)}</span>`}</div>
  ${r.bop||e.blocked?'':`<h3>${r.qty>1?'Batch net profit':'Net profit'} &nbsp;${signed(x.profit)}</h3>`}
  ${r.bop||e.blocked?'':trendLabel(e,true)}
- ${r.bop?'':'<a class="wowhead" href="../item/?id='+r.item+'">Item Market ↗</a> &nbsp; '}
- <a class="wowhead"  target="_blank" rel="noopener" title="View Item on Wowhead (opens in a new tab)" href="https://www.wowhead.com/forever/item=${r.item}">View Item <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13L13 3M4 3H13V12"/></svg><img src="../assets/wowhead.png" alt="on Wowhead" width="18" height="18"></a></section>
+ <a class="wowhead"  target="_blank" rel="noopener" title="View Item on Wowhead (opens in a new tab)" href="https://www.wowhead.com/forever/item=${r.item}">View Item <img src="../assets/wowhead.png" alt="on Wowhead" width="18" height="18"></a></section>
  <section class="activity">${r.bop?marketHeat.wrap(e,catalog.personal(x)):activity(e,false)}</section></div>`
 }
 let lastTime=0
@@ -155,7 +154,7 @@ function refresh(){
  document.querySelectorAll('[data-hours]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.hours===period))
  const h=state.hours
  const coverage=h==null||h>=24||catalog.enchants?'':h+'/24 hours reported · '+(h<6?'Insufficient sales history for scoring.':(h<12?'Reduced confidence. ':'')+'Sales show reported estimates. Demand is adjusted for missing hours.')
- const msg=[state.message,coverage,state.time&&Date.now()-state.time>2*hour?'Stale data · Market estimates are over 2 hours old. Verify in game.':'',state.auditError?'Using reviewed recipes. Feed check unavailable.':'',state.check?.pending.length?state.check.pending.length+' recipe changes awaiting review.':'',state.check?.added?state.check.added+' new recipes awaiting review.':''].filter(Boolean)
+ const msg=[state.message,coverage,state.time&&Date.now()-state.time>2*hour?'Stale data · Market estimates are over 2 hours old. Verify in game.':'',state.auditError?'Using reviewed recipes. Feed check unavailable.':''].filter(Boolean)
  $('warn').hidden=!msg.length;$('warn').textContent=msg.join(' ')
  const focused=document.activeElement?.id==='batch'
  const old=document.querySelector('.selected')?.getBoundingClientRect().top
