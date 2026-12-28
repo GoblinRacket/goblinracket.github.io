@@ -48,7 +48,7 @@ const marketInsights=(()=>{
   dialog.innerHTML='<form method="dialog"><button aria-label="Close market details">×</button></form><h2>'+title+'</h2><div class="insMeta">'+house.label+' · <select aria-label="Display time zone">'+zones.map(([id,name])=>'<option value="'+id+'">'+name+'</option>').join('')+'</select></div>'+
    '<div class="insTop"><strong>'+format(value)+'</strong>'+trend+'<div class="insPeriods">'+Object.keys(ranges).map(r=>'<button data-span="'+r+'">'+r+'</button>').join('')+'</div></div>'+
    '<div class="insStats"></div><div class="insLayout"><div class="insPlot"></div><div class="insDaily"></div></div><div class="insActivity"></div>'+
-   '<details><summary>How this is calculated</summary><p>'+notes[index]+'</p><p>The percentage compares with roughly 24 hours ago. ≈ indicates a nearby snapshot within two hours of the target. Daily averages include available observations only.</p></details>'
+   '<details><summary>How this is calculated</summary><p>'+notes[index]+'</p><p>The percentage compares with roughly 24 hours ago. For market value, gold traded and units sold, we use the closest snapshot within two hours of that target. Daily averages include available observations only.</p></details>'
   const get=s=>dialog.querySelector(s)
   const picker=get('select')
   try{picker.value=JSON.parse(localStorage.getItem('gr:timeZone'))||'auto'}catch{}

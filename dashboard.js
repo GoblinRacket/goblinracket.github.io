@@ -80,9 +80,7 @@ function stats(h){
  const trends=values.map((n,i)=>{
   const pct=change(n,old?.[i])
   if(!Number.isFinite(pct))return '<span class="waiting">—</span>'
-  const prior=i<3&&priorSample(history,time,i+1)
-  const age=prior?(time-prior[0])/hour:24
-  return delta(pct).replace('>',Math.abs(age-24)>=.5?'>≈':'>')
+  return delta(pct)
  })
  $('#stats').innerHTML=captions.map((name,i)=>{
   const prior=i<3&&priorSample(history,time,i+1)

@@ -61,8 +61,34 @@ const params=new URLSearchParams(location.search)
 const expanded=Number(params.get('id'))
 let current,request=0,refreshTimer
 function computeRow(){return current}
-// All supported chart ranges come from a single item request.
-function inspect(){syncCharts()}
+// Keep the auction chart item-only. Load ingredient history on the first
+// Buy Materials selection, using the same audit and loader as professions.
+const crafts=itemCrafts.byItem[expanded]||[]
+let selectedCraft=crafts.find(c=>c.id===Number(params.get('recipe')))||crafts[0]
+function refresh(){marketHeat.render()}
+function prepareCraft(entry,choice=selectedCraft){
+ if(entry.craft===choice)return
+ selectedCraft=entry.craft=choice
+ entry.blocked=false
+ const book=itemCrafts.books[choice.prof]
+ catalog.vendor=book.vendor
+ const recipe={...choice,item:expanded}
+ const model=createMarketModel({...book,prof:choice.prof,recipes:[recipe]})
+ entry.checking=true
+ marketArchive.recipes().then(feed=>{
+  if(entry!==current||entry.craft!==choice)return
+  entry.blocked=model.audit(feed).pending.has(choice.id)
+ }).catch(()=>{
+  if(entry!==current||entry.craft!==choice)return
+  const check=saved((choice.prof==='Alchemy'?'':choice.prof+':')+'check',null)
+  entry.blocked=!!check?.pending?.includes(choice.id)
+ }).finally(()=>{
+  if(entry!==current||entry.craft!==choice)return
+  entry.checking=false
+  if(!entry.blocked)inspect(recipe)
+  refresh()
+ })
+}
 function showPeriod(){
  $('trends').innerHTML=[3,12,24].map(period=>{
   const before=histories.get(expanded)?.get(Math.floor(state.time/hour)-period)?.ask??current.p.previous?.[period]
@@ -92,7 +118,7 @@ async function loadItem(){
   $('status').textContent='Loading auction data…'
   $('status').hidden=false
   state.time=0
-  histories.clear();loaded.clear();if($('large').open)$('large').close()
+  clearHistory();if($('large').open)$('large').close()
  }
  state.key=key;state.loading=true;stamp()
  try{
@@ -106,7 +132,9 @@ async function loadItem(){
   if(token!==request)return
   if(!item||d.t<state.time)throw Error()
   catalog.names[expanded]=item.name
-  const p=live?parseMarket({...d,items:[item]}).get(expanded):{listed:0,asks:[],volumes:[],ask:null}
+  for(const c of crafts)for(const [id] of c.r)catalog.names[id]=String(id)
+  const prices=parseMarket(d)
+  const p=live?prices.get(expanded):{listed:0,asks:[],volumes:[],ask:null}
   const ask=p.ask
   const series=indexHours(await marketArchive.series(key,expanded,d.t,p).catch(()=>({
    t:p.asks.map((_,i)=>d.t-(p.asks.length-1-i)*hour),ask:p.asks,sold:p.volumes
@@ -114,7 +142,9 @@ async function loadItem(){
   if(token!==request)return
   const name=item.name.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
   const r={id:expanded,item:expanded,name,r:[],qty:1}
-  current={name,r,p,sold:p.observedSold,sale:ask,speed:turnover(p,1)}
+  clearHistory()
+  state.prices=prices
+  current={name,r,p,crafts,prepareCraft,sold:p.observedSold,sale:ask,speed:turnover(p,1)}
   catalog.recipes=[r]
   histories.set(expanded,series);loaded.set(expanded,720)
   state.time=d.house.snapshot

@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict')
+const fs=require('node:fs')
+const build=require('../scripts/item-recipes.cjs')
+const source=fs.readFileSync(__dirname+'/../item/recipes.js','utf8')
+assert.equal(source===build(),true,'Run node scripts/item-recipes.cjs after updating catalogs')
+const {byItem,books}=new Function(source+';return itemCrafts')()
+assert.deepEqual(byItem[250935][0].r,[[3356,2],[3818,1],[3372,1]])
+assert.equal(books.Alchemy.vendor[3372],40)
+assert.equal(byItem[14342][0].prof,'Tailoring')
+assert.equal(byItem[871],undefined)
+assert.equal(byItem[13468],undefined)
+assert.deepEqual(byItem[3577].map(c=>c.prof).sort(),['Alchemy','Mining'])
+for(const recipes of Object.values(byItem)){
+ assert.equal(new Set(recipes.map(r=>r.id)).size,recipes.length)
+ for(const c of recipes)assert(c.r.length&&books[c.prof].vendor)
+}

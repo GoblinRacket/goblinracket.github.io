@@ -116,8 +116,11 @@ const marketHeat=(()=>{
   for(const host of document.querySelectorAll('.hm'))paint(host)
  }
  function paint(host){
-  const r=entry.r,materials=mode==='Buy Materials',buy=mode!=='Sell'
-  const modes=catalog.enchants||r.bop?[]:catalog.gathering||catalog.standalone?['Buy','Sell']:['Buy','Buy Materials','Sell']
+  const materials=mode==='Buy Materials',buy=mode!=='Sell'
+  const craftable=catalog.standalone?entry.crafts?.length:!catalog.gathering
+  if(materials&&catalog.standalone&&craftable)entry.prepareCraft(entry)
+  const r=materials&&entry.craft?entry.craft:entry.r
+  const modes=catalog.enchants||r.bop?[]:craftable?['Buy','Buy Materials','Sell']:['Buy','Sell']
   const heading=materials?'Best time to buy materials':buy?'Best time to buy':'Best time to sell'
   const zone=displayZone()
   host.innerHTML='<div class="hmHead"><div><h3>'+heading+'<button type="button" class="hmHelp" aria-label="How Heatmaps Work" title="How Heatmaps Work" aria-haspopup="dialog"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="8.5"/><path d="M10 9v5" stroke-linecap="round"/><circle cx="10" cy="6" r="1" fill="currentColor" stroke="none"/></svg></button></h3><small>Last 28 days · '+zoneLabel(state.time)+'</small></div>'+
@@ -131,6 +134,19 @@ const marketHeat=(()=>{
   })
   const ids=materials?r.r.map(x=>x[0]):[r.item]
   const message=s=>host.insertAdjacentHTML('beforeend','<div class="hmEmpty">'+s+'</div>')
+  if(materials&&entry.crafts?.length>1){
+   const label=document.createElement('label'),select=document.createElement('select')
+   label.className='hmRecipe'
+   label.append('Recipe ',select)
+   entry.crafts.forEach(c=>select.add(new Option(c.prof+' · '+c.name,c.id,false,c===r)))
+   select.onchange=()=>{
+    picked=null
+    entry.prepareCraft(entry,entry.crafts[select.selectedIndex])
+    render()
+   }
+   host.append(label)
+  }
+  if(materials&&entry.checking)return message('Checking recipe…')
   if(materials&&(entry.blocked||!r.r.length))return message('Material pricing unavailable for this recipe.')
   if(ids.some(id=>pending.has(id)))return message('Loading hourly history…')
   const end=Math.floor(state.time/hour)

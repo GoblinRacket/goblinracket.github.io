@@ -98,3 +98,4 @@
 #heatGuide tr{display:table-row}
 #heatGuide :is(td,th){display:table-cell;width:auto;position:static}
 #heatGuide td strong{display:block;font:bold 16px/1.4 Arial,sans-serif}
+.hm .hmRecipe{display:flex;align-items:center;gap:8px;margin:12px 0;color:#c3d2ca;font-size:13px}.hm .hmRecipe select{min-width:0;max-width:100%;flex:0 1 auto}

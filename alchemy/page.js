@@ -107,7 +107,7 @@ function details(e){
  if(catalog.enchants)return enchantDetails(e)
  if(catalog.gathering)return herbDetails(e)
  const r=e.r,x=computeRow(r,batch),p=e.p
- return `<div class="details"><section class="craft"><h3>${r.bop?r.name:`<a href="../item/?id=${r.item}">${r.name}</a>`}</h3>
+ return `<div class="details"><section class="craft"><h3>${r.bop?r.name:`<a href="../item/?id=${r.item}&amp;recipe=${r.id}">${r.name}</a>`}</h3>
  <p>${r.cat} · Skill ${r.skill||'unknown'} · ${r.review?'Yield under review':r.reload?'Reloads an empty mortar':'Makes '+yieldText(r)}${r.max?' · Priced at minimum yield':''}${r.spec?' · '+r.spec:''}${r.station?' · '+r.station:''}${r.tools?' · '+r.tools:''}${cooldowns.has(r.id)?' · Cooldown':''}</p>
  ${e.blocked?'<p class="bad">Recipe under review · pricing paused</p>':''}
  <div class="batch">Crafts <div class="step"><button data-step="-1" aria-label="Decrease crafts">−</button><input aria-label="Crafts" type="number" id="batch" value="${batch}" min="1" max="9999"><button data-step="1" aria-label="Increase crafts">+</button></div>${r.max?'→ '+yieldText(r,batch)+' units':r.qty>1?'→ '+fmt(batch*r.qty)+' units':''}</div>
