@@ -39,6 +39,36 @@ class Repair(unittest.TestCase):
         with self.assertRaises(ValueError):
             r.normalize(self.d,r.HOME,1198)
 
+    def check_pacing(self, count, seconds):
+        def response(url):
+            ident=int(url.split('?')[0].split('/')[-1])
+            return dict(self.d,item=dict(id=ident))
+        with patch.object(r,'candidates',return_value=range(1,31)), patch.object(r,'fetch',side_effect=response), patch.object(r.time,'sleep') as sleep:
+            r.plan()
+        self.assertEqual(len(r.read(r.BATCH,None)['records']),count)
+        self.assertEqual([call.args for call in sleep.call_args_list],[(seconds,)]*(count-1))
+
+    def test_pacing(self):
+        self.check_pacing(24,15)
+
+    def test_cooldown_and_fallback(self):
+        from urllib.error import HTTPError
+        error=HTTPError('test',429,'Limited',{'Retry-After':'7200'},None)
+        with patch.object(r,'candidates',return_value=[871,1198]),patch.object(r,'fetch',side_effect=error) as fetch:
+            r.plan()
+            r.merge()
+            r.plan()
+            self.assertEqual(fetch.call_count,1)
+        resume=r.state()[1]['pause']
+        self.assertAlmostEqual(resume-r.time.time(),7200,delta=2)
+        with patch.object(r.time,'time',return_value=resume+1):
+            self.check_pacing(12,30)
+
+    def test_partial_batch(self):
+        with patch.object(r,'candidates',return_value=[871,1198]),patch.object(r,'fetch',return_value=self.d),patch.object(r.time,'monotonic',side_effect=[0,380]):
+            r.plan()
+        self.assertEqual(list(r.read(r.BATCH,None)['records']),['871'])
+
     def test_retry(self):
         with patch.object(r,'candidates',return_value=[871,1198]),patch.object(r,'fetch',side_effect=TimeoutError):
             r.plan()

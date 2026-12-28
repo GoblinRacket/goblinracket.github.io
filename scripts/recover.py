@@ -14,8 +14,10 @@ PILOT = [13454, 13444, 13512, 13468, 871, 1198]
 PILOT += list(range(19267, 19276))  # Elementals Deck and Ace through Eight
 STATE = ROOT / 'recovery-v1.gz'
 BATCH = Path('repair.json.gz')
-LIMIT = 12
-INTERVAL = 30
+LIMIT = 24
+INTERVAL = 15
+# Reserve time for the final request and artifact upload in the 8-minute job.
+LAST_START = 390
 WINDOW = 720
 
 
@@ -91,10 +93,12 @@ def normalize(d, key, item):
 
 
 def plan():
+    deadline = time.monotonic() + LAST_START
     versions, tracker = state()
     now = time.time()
     if tracker['pause'] > now:
         return
+    limit, interval = (12, 30) if tracker.get('slow') else (LIMIT, INTERVAL)
     # Once the original gap has aged out, old records cannot be recovered
     # through the hourly endpoint. Do not crawl mature houses indefinitely.
     for key in sorted(versions, key=lambda k: (k != HOME, k)):
@@ -106,7 +110,7 @@ def plan():
         work = []
         for item in candidates(key, progress):
             work.append(item)
-            if len(work) == LIMIT:
+            if len(work) == limit:
                 break
         if work:
             break
@@ -116,7 +120,10 @@ def plan():
     batch = {'start': tracker['start'], 'key': key, 'records': {}, 'pause': 0}
     for index, item in enumerate(work):
         if index:
-            time.sleep(INTERVAL)
+            if time.monotonic() + interval >= deadline:
+                print('Saving partial batch before job timeout.')
+                break
+            time.sleep(interval)
         record = {}
         batch['records'][str(item)] = record
         try:
@@ -142,6 +149,10 @@ def merge():
     end = versions[key] // HOUR
     tracker['start'] = batch['start']
     tracker['pause'] = batch['pause']
+    if batch['pause']:
+        # Keep the original pace after an HTTP 403 or 429 cooldown.
+        tracker['slow'] = True
+        print('::warning::Recovery will resume at 12 items per batch, 30 seconds apart.')
     progress = tracker['houses'].setdefault(key, {})
     for ident, record in batch['records'].items():
         item = int(ident)
