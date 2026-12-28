@@ -123,6 +123,54 @@ def capture(d,item,detail):
     row['partial']=bool(detail.get('bookMore')) or count<listed
     return True
 
+def activity(d):
+    """Capture hourly flows independently of the provider's rolling totals."""
+    path=ROOT/d['house']['key']/'activity.gz'
+    end=d['t']//HOUR
+    rows={t:[t,v,u,g] for t,v,u,g in read(path,[]) if end-2160<t<=end}
+    fields={name:i for i,name in enumerate(d['f'])}
+    def field(row,name):
+        return row['o'][fields[name]] if name in fields else None
+    # Only the latest hour has a matching paid-price field for each seller group.
+    units=gold=observed=0
+    priced=True
+    for row in d['items']:
+        count=row['v'][-1] if row['v'] else None
+        if count is None:continue
+        observed+=1
+        units+=count
+        if not count:continue
+        mean=field(row,'lastSoldP')
+        if field(row,'lastSoldT')!=d['t'] or not mean:
+            priced=False
+        else:
+            gold+=count*mean
+    if observed and d['house'].get('hours')==24:
+        rows[end]=[end,round(gold) if priced else None,units,None]
+        # Bulk volume has 24 hourly observations. Only fill the preceding
+        # hours when the per-item numbers reconcile to the entire market.
+        if sum(sum(n or 0 for n in r['v']) for r in d['items'])==d['house'].get('sold'):
+            for off in range(1,24):
+                if rows.get(end-off,[None]*4)[2] is not None:continue
+                counts=[r['v'][-1-off] for r in d['items'] if len(r['v'])>off and r['v'][-1-off] is not None]
+                if counts:rows.setdefault(end-off,[end-off,None,None,None])[2]=sum(counts)
+    # Use the same GMI weights and launch prices as the dashboard, without
+    # evaluating JavaScript or making requests for individual items.
+    config=(Path(__file__).resolve().parents[1]/'basket.js').read_text().splitlines()[0]
+    groups,anchors=config.removeprefix('const basket=').split(',anchors=')
+    base=json.loads(anchors).get(d['house']['key'])
+    if base:
+        weights=[(item,w/len(ids)) for w,*ids in json.loads(groups) for item in ids]
+        by_id={r['id']:r['s'] for r in d['items']}
+        for off in range(24):
+            if rows.get(end-off,[None]*4)[3] is not None:continue
+            values=[by_id[i][-off-1] if len(by_id.get(i,[]))>off else None for i,w in weights]
+            if all(values):
+                value=sum(w*p/b for (_,w),p,b in zip(weights,values,base[1]))
+                rows.setdefault(end-off,[end-off,None,None,None])[3]=round(value,6)
+    save(path,[rows[h] for h in sorted(rows)])
+
+
 def main():
     ROOT.mkdir(exist_ok=True)
     source=os.getenv('MARKET_FEED')
@@ -131,7 +179,7 @@ def main():
     if not active:raise ValueError('No active houses')
     manifest=ROOT/'versions.json'
     before=json.loads(manifest.read_text()) if manifest.exists() else {}
-    if before and all(before.get(h['key'],0)>=h['snapshot'] for h in active):
+    if before and all(before.get(h['key'],0)>=h['snapshot'] and (ROOT/h['key']/'activity.gz').exists() for h in active):
         print('All markets current. No snapshot downloads.')
         return
     totals=read(ROOT/'totals.gz',{})
@@ -144,7 +192,7 @@ def main():
         if rows and t<=rows[-1][0]:continue
         full=h.get('hours')==24
         rows.append([t,h.get('value'),h.get('traded') if full else None,h.get('sold') if full else None])
-        totals[h['key']]=[r for r in rows if t-r[0]<=72*HOUR]
+        totals[h['key']]=[r for r in rows if t-r[0]<=90*24*HOUR]
     save(ROOT/'totals.gz',totals)
     with ThreadPoolExecutor(3) as pool:
         ok=list(filter(None,pool.map(collect,active)))
@@ -154,6 +202,10 @@ def main():
     (ROOT/'versions.gz').unlink(missing_ok=True)
     manifest.write_text(json.dumps(versions,sort_keys=True))
     fresh=[k for k in ok if versions[k]>before.get(k,0)]
+    for k in ok:
+        if k not in fresh and (ROOT/k/'activity.gz').exists():continue
+        try:activity(read(ROOT/k/'market.gz',{}))
+        except Exception as e:print('::warning::Activity archive unavailable',k,e)
     now=int(time.time())
     if not (ROOT/'recipes.gz').exists() or now-int((ROOT/'recipe-time').read_text())>86400:
         try:
