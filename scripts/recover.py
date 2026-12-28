@@ -11,6 +11,7 @@ HOME = 'us-2-113'
 FIELDS = ('ask', 'sold', 'listed')
 EXTRA = ('listings', 'median', 'cancelled', 'expired')
 PILOT = [13454, 13444, 13512, 13468, 871, 1198]
+PILOT += list(range(19267, 19276))  # Elementals Deck and Ace through Eight
 STATE = ROOT / 'recovery-v1.gz'
 BATCH = Path('repair.json.gz')
 LIMIT = 12
