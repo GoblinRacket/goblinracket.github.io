@@ -1,0 +1,54 @@
+.hm,.hmTabs{text-align:left;white-space:normal;min-width:0;line-height:1.35;font:14px/1.35 Arial,sans-serif;color:#f6eedc}
+.hm{container-type:inline-size}
+.hm.standalone{border-top:1px solid #35483c;margin-top:22px;padding:22px 0 10px}
+.hmChart[hidden],.hm[hidden]{display:none!important}
+.hmTabs,.hmHead,.hmModes,.hmPicks,.hmKey,.hmDetail{display:flex;align-items:center}
+.hmTabs{gap:21px;border-bottom:1px solid #35473e;margin-bottom:17px}
+.hmTabs button{font-weight:bold;color:#b5c8be;border-bottom:2px solid transparent;padding:0 0 11px}
+.hmTabs button[aria-pressed=true]{color:#ffda89;border-color:#eec169}
+.hmHead{justify-content:space-between;flex-wrap:wrap;gap:10px}
+.hm .hmHead h3{margin:0 0 4px;color:var(--gold);font:bold 22px Georgia,serif}
+.hm small,.hmNote,.hmKey,.hmEmpty{font:13px/1.4 Arial,sans-serif;color:#adc2b7;margin:0}
+.hmModes{border:1px solid #536153;border-radius:6px;overflow:hidden}
+.hmModes button{padding:8px 16px;font-size:14px;font-weight:bold}
+.hmModes button[aria-pressed=true]{background:#f6cd72;color:#191708}
+.hmPicks{gap:9px;margin:18px 0 14px}
+.hmPicks button{flex:1;background:#122720;border:1px solid #2a493d;border-radius:7px;padding:11px 13px;font-weight:bold;display:flex;align-items:center;gap:9px;white-space:nowrap}
+.hmPicks button[aria-pressed=true],.hmPicks button:hover{border-color:#b29252;background:#1a2e23}
+.hmPicks em{font:bold 14px Georgia;color:var(--gold)}
+.hmPicks span{margin-left:auto;color:#79dfb6}
+.hmScroll{position:relative;overflow:auto;padding:3px;scrollbar-width:thin}
+.hmGrid{display:grid;grid-template-columns:39px repeat(24,minmax(0,1fr));gap:4px;min-width:605px;align-items:center}
+.hmGrid>span{text-align:center;color:#bbcec4;font-size:12px;padding-bottom:3px}
+.hm .hmGrid>b{font-size:13px;color:#ceddd6;position:sticky;left:-3px;background:#0b1613;z-index:2;line-height:30px}
+.hmGrid button{height:30px;min-width:0;border-radius:4px;box-shadow:inset 0 1px #ffffff17;font:bold 13px Arial;color:#06291d}
+.hmGrid button[aria-current]{box-shadow:inset 0 0 0 2px #ffca59}
+.hmGrid button:hover,.hmGrid button:focus-visible,.hmGrid button[aria-pressed=true]{outline:2px solid #fffeee;outline-offset:0}
+.hmKey{gap:7px;flex-wrap:wrap;margin:11px 0 15px}
+.hmKey i{width:105px;border-radius:3px;height:9px;background:linear-gradient(90deg,#ac5044,#a88b43,#49784a,#11976d,#55d99a)}
+.hmKey span{display:flex;align-items:center;gap:6px;margin-left:9px}
+.hmKey span:before{content:'';width:11px;height:11px;border-radius:2px;background:#28342f}
+.hmKey span+span:before{background:none;border:2px solid #ffca59}
+.hmKey small{margin-left:auto}
+.hmDetail{justify-content:space-between;gap:12px;flex-wrap:wrap;background:#10231e;border:1px solid #344d40;border-radius:8px;padding:15px}
+.hmDetail>div{display:grid;gap:6px}
+.hm .hmDetail b{font-size:16px;color:#f5ede0}
+.hmDetail>div:first-child b{color:var(--gold)}
+.hmNote{margin-top:11px}
+.hmEmpty{padding:25px 0}
+@container(max-width:800px){
+ .hmGrid{gap:3px;grid-template-columns:34px repeat(24,minmax(0,1fr));min-width:542px}
+ .hmGrid button{height:25px}
+ .hmGrid>span,.hm .hmGrid>b{font-size:11px;line-height:24px}
+ .hmPicks button{padding:9px;gap:7px;font-size:13px}
+ .hm small,.hmKey,.hmNote{font-size:12px}
+ .hmDetail{padding:11px;gap:8px}
+ .hm .hmDetail b{font-size:14px}
+ .hmModes button{padding:7px 11px;font-size:13px}
+ .hm .hmHead h3{font-size:19px}
+}
+@container(max-width:565px){
+ .hmPicks{gap:5px}.hmPicks button{padding:8px 3px;flex-direction:column;gap:4px;font-size:12px}.hmPicks span{margin:0}
+ .hmDetail{display:grid;grid-template-columns:repeat(3,1fr);gap:13px 5px}.hmDetail>div{gap:3px}
+ .hmKey i{width:60px}.hmKey span{margin:0}.hmGrid{min-width:755px}.hmGrid button{height:31px}
+}

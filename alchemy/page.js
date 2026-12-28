@@ -119,7 +119,7 @@ function details(e){
  ${r.bop||e.blocked?'':trendLabel(e,true)}
  ${r.bop?'':'<a class="wowhead" href="../item/?id='+r.item+'">Item Market ↗</a> &nbsp; '}
  <a class="wowhead"  target="_blank" rel="noopener" title="View Item on Wowhead (opens in a new tab)" href="https://www.wowhead.com/forever/item=${r.item}">View Item <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13L13 3M4 3H13V12"/></svg><img src="../assets/wowhead.png" alt="on Wowhead" width="18" height="18"></a></section>
- <section class="activity">${r.bop?catalog.personal(x):activity(e,false)}</section></div>`
+ <section class="activity">${r.bop?marketHeat.wrap(e,catalog.personal(x)):activity(e,false)}</section></div>`
 }
 let lastTime=0
 function refresh(){
