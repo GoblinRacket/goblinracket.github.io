@@ -39,7 +39,7 @@ function herbRow(r){
 function herbTrend(e){
  if(e.trend==null)return missing
  const approx=period===24&&e.p.windowStart
- return '<b class="'+tint(e.trend)+'" title="'+(approx?'From the first available price in 24h':'Change over '+period+'h')+'">'+(approx?'≈ ':'')+(e.trend>0?'+':'')+e.trend.toFixed(1)+'%</b>'
+ return '<b class="'+tint(e.trend)+'" tabindex="0" data-heading="Buyout trend" data-hint="'+(approx?'From the first available price in 24h':'Change over '+period+'h')+'">'+(approx?'≈ ':'')+(e.trend>0?'+':'')+e.trend.toFixed(1)+'%</b>'
 }
 let openUses=null
 function toggleUses(button){

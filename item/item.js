@@ -119,7 +119,8 @@ function showSignal(){
  el.setAttribute('aria-label','Recommendation: '+a.action)
  el.dataset.hint=a.reason
  el.dataset.confidence=a.confidence||''
- if(owner===el)showHint(el)
+ el.dataset.heading=a.action+(a.confidence?' · '+a.confidence+' confidence':'')
+ grHints.refresh(el)
 }
 async function loadItem(){
  const token=++request,key=$('market').value

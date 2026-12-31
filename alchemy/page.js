@@ -31,7 +31,7 @@ function computeRow(r,n=1){
 function scoreBadge(e){
  const score=e.score
  const tone=score==null?'':score>=75?'good':score<40?'bad':''
- return `<button class="score ${tone}" data-info="${e.id}" aria-haspopup="dialog" aria-label="Racket Score ${num(score)}. View score breakdown" title="View score breakdown">${num(score)}</button>`
+ return `<button class="score ${tone}" data-info="${e.id}" aria-haspopup="dialog" aria-label="Racket Score ${num(score)}. View score breakdown" data-heading="Racket Score · ${num(score)}" data-hint="Open the score breakdown">${num(score)}</button>`
 }
 const requestedHours=Number(new URLSearchParams(location.search).get("hours"))
 let period=[3,12,24].includes(requestedHours)?requestedHours:[3,12,24].includes(saved('trendHours',3))?saved('trendHours',3):3
@@ -51,28 +51,27 @@ function trendLabel(e,expandedView=false){
  const interval=a.approximate?'≈24h (23h available)':period+'h'
  if(expandedView)return `<div class="changes"><small>Per unit · ${interval}</small><span>Craft cost <b class="${cost===missing?'':tint(a.cost-e.cost)}">${cost}</b></span><span>AH price <b class="${sale===missing?'':tint(e.sale-a.sale)}">${sale}</b></span><span>Profit Trend <b class="${tint(points)}">${change}</b></span></div>`
  if(!d)return missing
- const hint=[interval+' · Per unit','Previous profit   '+money(a.profit/e.r.qty,false),'Current profit   '+money(e.profit/e.r.qty,false),'Profit change   '+(d.delta>0?'+':'')+money(d.delta/e.r.qty,false),'Baseline   '+money(d.base/e.r.qty,false),d.label].filter(Boolean).join('\n')
- return `<span class="profitTrend ${tint(points)}" tabindex="0" data-hint="${hint}">${a.approximate&&d.rank!=null?'≈ ':''}${change}</span>`
+ const hint=['Previous profit '+money(a.profit/e.r.qty,false),'Current profit '+money(e.profit/e.r.qty,false),(d.delta>0?'+ ':d.delta<0?'− ':'')+(d.delta>0?'Up ':d.delta<0?'Down ':'Change ')+money(Math.abs(d.delta)/e.r.qty,false)].join('\n')
+ return `<span class="profitTrend ${tint(points)}" tabindex="0" data-heading="Profit per unit · ${interval}" data-hint="${hint}">${a.approximate&&d.rank!=null?'≈ ':''}${change}</span>`
 }
 function riskLabel(e){
  if(e.risk==null)return missing
- const reasons=e.riskInfo.reasons
- const hint=reasons.length?reasons.map(t=>'• '+t).join('\n'):'No current warning signs. Sales are estimated.'
- return `<span class="risk risk${e.risk}" tabindex="0" data-hint="${hint}">${riskNames[e.risk]}</span>`
+ const hint=grHints.risk(e)
+ return `<span class="risk risk${e.risk}" tabindex="0" data-heading="${riskNames[e.risk]} risk" data-hint="${hint}">${riskNames[e.risk]}</span>`
 }
 function headerHint(k){
- if(catalog.enchants)return {name:'Select an enchantment for materials and cost history.',slot:'Equipment slot.',cost:'Lowest material prices for one enchant, excluding rods and tips.',trend:'Green means cheaper. ≈ uses the earliest price within 24 hours.'}[k]+' Click to sort. Shift-click to break ties.'
+ if(catalog.enchants)return {name:'Select an enchantment for materials and cost history.',slot:'Equipment slot.',cost:'Lowest material prices for one enchant, excluding rods and tips.',trend:'Green means cheaper. ≈ uses the earliest price within 24 hours.'}[k]
  return {
   name:catalog.prof==='Enchanting materials'?'Select a material for related enchants, crafts and price history.':catalog.gathering?'Select an item for gathering zones, uses and price history.':'Select an item for ingredients and price history.',
   cost:'Material cost per unit, rounded to the nearest copper. ≈ uses the lowest ask for multiple units. Verify stack prices in game.',
   sale:'Lowest buyout per unit.',
-  trend:catalog.gathering?'Buyout change over the selected period. ≈ uses the earliest available price within 24 hours.':'Net profit change divided by the larger of previous craft cost and absolute previous profit. Hover to compare amounts. A dash means insufficient data. ≈ uses the nearest available hour.',
-  risk:'Low to Extreme. Hover over a rating for its reasons. Independent of Racket Score.',
+  trend:catalog.gathering?'Buyout change over the selected period. ≈ uses the earliest available price within 24 hours.':'Profit change relative to prior cost or profit, whichever was larger in magnitude.\n≈ uses the nearest available hour.',
+  risk:'Select a rating to see market risks.\nSeparate from Racket Score.',
   profit:'Net profit per unit after the '+state.fee+'% AH cut, assuming all units sell.',
-  sell:'Estimated market turnover based on recent sales and competing listings. Faster sorts first.',
+  sell:'Estimated from recent demand and competing supply.',
   sold:'Units estimated sold in the last 24 hours. Cancellations can affect estimates.',
   score:'Up to 100 points. Click a score for the guide.'
- }[k]+' Click to sort. Shift-click to break ties.'
+ }[k]
 }
 // The table compares individual items. Budgets and scores still use whole crafts.
 function tableValue(e,key){
@@ -99,7 +98,7 @@ function tableModel(){
 }
 function row(e){
  const im=catalog.icons[e.r.item]
- const yieldBadge=!catalog.enchants&&(e.r.max||e.r.qty>1)?`<span class="yieldBadge" title="Makes ${yieldText(e.r)} per craft · Table prices per unit${e.r.max?' at minimum yield':''}">×${yieldText(e.r)}</span>`:''
+ const yieldBadge=!catalog.enchants&&(e.r.max||e.r.qty>1)?`<span class="yieldBadge" tabindex="0" data-heading="Recipe yield" data-hint="Makes ${yieldText(e.r)} per craft · Table prices per unit${e.r.max?' at minimum yield':''}">×${yieldText(e.r)}</span>`:''
  const icon=im?'https://render.worldofwarcraft.com/forever-us/icons/56/'+im:fallbackIcon
  const first='<div class="cell">'+star(e.id)+'<button class="item" aria-expanded="false"><img alt="" loading="lazy" src="'+icon+'">'+e.name+yieldBadge+'</button></div>'
  const values=catalog.enchants?enchantCells(e,first):catalog.gathering?[first,money(e.sale),herbTrend(e),speedLabel(e),num(e.sold),scoreBadge(e),riskLabel(e)]:[first,
@@ -154,7 +153,7 @@ function showDetail(tr,e){
 }
 function recommendation(e){
  if(e.r.bop)return ''
- const status=(text,explanation,tone='neutral')=>`<div class="rec">Recommended crafts <span tabindex="0" class="verdict ${tone}" data-hint="${explanation}">${text}</span></div>`
+ const status=(text,explanation,tone='neutral')=>`<div class="rec">Recommended crafts <span tabindex="0" class="verdict ${tone}" data-heading="Recommended crafts" data-hint="${text==='Not recommended'?'− ':''}${explanation}">${text}</span></div>`
  const no=(reason,tone='skip')=>status('Not recommended',reason,tone)
  const missing=reason=>status('Unavailable',reason)
  if(cooldowns.has(e.id))return status('Cooldown limited','Check the cooldown in game before crafting.','limited')
@@ -170,11 +169,10 @@ function recommendation(e){
  if(!plan||plan.waiting)return incomplete()
  if(!plan.count)return no((demandCheck(e.p).weak?'Unconfirmed price jump · ':'')+plan.reason)
  if(!plan.worthwhile)return no(fmt(plan.count)+' crafts would earn '+money(plan.profit,false)+' at buyout, below the 1g minimum.\n'+plan.reason)
- const hint=[...(demandCheck(e.p).weak?['Unconfirmed price jump · Half share, tested at last estimated sale']:[]),'Next 3 hours · '+fmt(plan.forecast)+' estimated market sales',
-  'Target share '+(plan.share*100).toFixed(1)+'% · '+fmt(plan.count*e.r.qty)+' units',
-  'Net after a '+(plan.drop*100).toFixed(1)+'% price drop   '+money(plan.stress,false),
-  plan.estimated?'Estimate based on current asks and nearby supply. Check stack prices before buying.':plan.reason,'Potential profit assumes all units sell at buyout after the AH fee. Deposits excluded.'].join('\n')
- return `<div class="rec">Recommended crafts ${plan.estimated?'≈ ' : ''}<button data-count="${plan.count}" aria-label="Use ${plan.count} crafts" data-hint="${hint}">${fmt(plan.count)}</button>
+ const hint=['Estimated sales in 3h: '+fmt(plan.forecast)+' units',
+  (plan.stress>0?'+ ':plan.stress<0?'− ':'')+'Net after a '+(plan.drop*100).toFixed(1)+'% price drop: '+money(plan.stress,false),
+  demandCheck(e.p).weak?'− Price jump lacks sales support':plan.estimated?'Check stack prices before buying':'Assumes all units sell after fees'].join('\n')
+ return `<div class="rec">Recommended crafts ${plan.estimated?'≈ ' : ''}<button data-count="${plan.count}" data-heading="${fmt(plan.count)} recommended crafts" aria-label="Use ${plan.count} crafts" data-hint="${hint}">${fmt(plan.count)}</button>
  <div class="recTotals"><span>Investment ${money(plan.cost)}</span><span>Potential profit ${signed(plan.profit)}</span></div></div>`
 }
 function details(e){
@@ -187,11 +185,11 @@ function details(e){
  <div class="batch">Crafts <div class="step"><button data-step="-1" aria-label="Decrease crafts">−</button><input aria-label="Crafts" type="number" id="batch" value="${batch}" min="1" max="9999"><button data-step="1" aria-label="Increase crafts">+</button></div>${r.max?'→ '+yieldText(r,batch)+' units':r.qty>1?'→ '+fmt(batch*r.qty)+' units':''}</div>
  ${recommendation(e)}
  ${catalog.materials?catalog.materials(x):`<div class="ingredients"><span>Material</span><span>Each</span><span>Total</span>
- ${x.parts.map(a=>`<span title="${a.method}"><img alt="" src="${catalog.icons[a.id]?'https://render.worldofwarcraft.com/forever-us/icons/56/'+catalog.icons[a.id]:fallbackIcon}">${fmt(a.n)} × ${catalog.names[a.id]}</span><span title="${a.method}">${money(a.total==null?null:a.total/a.n)}</span><span title="${a.method}">${a.estimate?'≈ ':''}${money(a.total)}</span>`).join('')}</div>`}
+ ${x.parts.map(a=>`<span tabindex="0" data-heading="Material source" data-hint="${a.method}"><img alt="" src="${catalog.icons[a.id]?'https://render.worldofwarcraft.com/forever-us/icons/56/'+catalog.icons[a.id]:fallbackIcon}">${fmt(a.n)} × ${catalog.names[a.id]}</span><span tabindex="0" data-heading="Material source" data-hint="${a.method}">${money(a.total==null?null:a.total/a.n)}</span><span tabindex="0" data-heading="Material source" data-hint="${a.method}">${a.estimate?'≈ ':''}${money(a.total)}</span>`).join('')}</div>`}
  <div class="summary"><span>Materials ${money(x.cost)}</span>${r.bop||e.blocked?'':`<span>Revenue ${money(x.gross)}</span><span>AH fee (${state.fee}%) ${money(x.fee)}</span>`}</div>
  ${r.bop||e.blocked?'':`<h3>${r.qty>1?'Batch net profit':'Net profit'} &nbsp;${signed(x.profit)}</h3>`}
  ${r.bop||e.blocked?'':trendLabel(e,true)}
- <a class="wowhead"  target="_blank" rel="noopener" title="View Item on Wowhead (opens in a new tab)" href="https://www.wowhead.com/forever/item=${r.item}">View Item <img src="../assets/wowhead.png" alt="on Wowhead" width="18" height="18"></a></section>
+ <a class="wowhead"  target="_blank" rel="noopener" data-heading="Wowhead" data-hint="Open this item in a new tab" href="https://www.wowhead.com/forever/item=${r.item}">View Item <img src="../assets/wowhead.png" alt="on Wowhead" width="18" height="18"></a></section>
  <section class="activity">${r.bop?marketHeat.wrap(e,catalog.personal(x)):activity(e,false)}</section></div>`
 }
 let lastTime=0
@@ -223,7 +221,7 @@ function refresh(){
  })
  $('heads').innerHTML=columns.map(([k,name])=>{
   const idx=order.findIndex(o=>o[0]===k)
-  return '<th class="'+(idx>=0?'active':'')+'"><button data-hint="'+headerHint(k)+'" data-key="'+k+'">'+name+(idx<0?'':(order[idx][1]===1?' ↑':' ↓')+(order.length>1?idx+1:''))+'</button></th>'
+  return '<th class="'+(idx>=0?'active':'')+'"><button data-heading="'+name+'" data-hint="'+headerHint(k).replaceAll('. ','.\n')+'" data-key="'+k+'">'+name+(idx<0?'':(order[idx][1]===1?' ↑':' ↓')+(order.length>1?idx+1:''))+'</button></th>'
  }).join('')
  $('count').textContent=list.length+' of '+catalog.recipes.length+(catalog.enchants?' enchantments':catalog.gathering?' items':' recipes · '+list.filter(e=>e.profit>0).length+' profitable')
  document.querySelectorAll('[data-hours]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.hours===period))
@@ -360,17 +358,17 @@ function explainScore(id){
  const recipe=catalog.recipes.find(r=>r.id===id)
  const e=recipe&&computeRow(recipe)
  const why=e?.why,plan=why?.plan
- const batchInfo=!e?'Estimated net for the next 3 hours at buyout. Cooldowns count once. The 1g minimum applies to recommendations only.':
+ const batchInfo=!e?'Estimated net over the next 3 hours\nCooldown crafts count once':
   plan?.count?(plan.cooldown?'One cooldown craft':(plan.estimated?'Snapshot estimate, ':'')+plan.count+' craft'+(plan.count===1?'':'s'))+' · '+money(plan.profit,false)+' net if all sell at current buyout.':
   'No profitable batch projected from available demand, supply and budget.'
  const rows=catalog.gathering?herbFactors:[
-  [5,'Estimated batch profit',30,batchInfo+' Log scale up to 50g. Estimates refine as market history and material prices load.'],
+  [5,'Estimated batch profit',30,batchInfo+'\nFull points at 50g net'],
   [4,'Profit momentum (3h)',20,'Each 5% of positive 3h Profit Trend earns one point, rounded to the nearest point.'],
   [2,'Supply clearance',15,'Estimated time to clear nearby supply. Under 2h earns 15, under 8h 9, under 24h 4, otherwise 0.'],
-  [0,'Net profit per craft',10,'After the AH cut. Log scale up to 10g per craft.'],
+  [0,'Net profit per craft',10,'After the AH cut. Full points at 10g per craft.'],
   [1,'Return on investment',10,'Net profit divided by material cost. Full points at 100% ROI.'],
-  [3,'Sales volume',10,'Estimated sales in 24 hours. Log scale up to 10,000 units.'],
-  [6,'Demand acceleration',5,'Hourly sales in the last 3h compared with the previous 21h. Requires 10 recent and 7 earlier sales. Full bonus at triple speed with 30+ recent sales.']
+  [3,'Sales volume',10,'Estimated sales in 24 hours. Full points at 10,000 units.'],
+  [6,'Demand acceleration',5,'Last 3h vs. previous 21h\nNeeds 10 recent and 7 earlier sales\nFull bonus at 3× pace and 30+ recent sales']
  ]
  const levels=['Stable prices and steady demand.',catalog.gathering?'Uneven demand or limited supply.':'Thin margins or uneven demand.','Sharp price swings or limited sales.','Unsupported price spikes or very little trading.']
  const note=!e?'':e.score==null?'Missing price, demand or 3h history.':e.profit<=0?'No positive net profit.':e.p.confidence<1?'Reduced confidence · 25% discount after other adjustments.':why.penalty?'Price spike without enough demand support. '+why.raw+' points − '+Math.round(100*why.penalty)+'% = '+e.score+'.':why.raw>e.score?'No estimated sales in 24h. Score capped at 10.':''
@@ -386,7 +384,7 @@ function explainScore(id){
  <h3>Score breakdown <span>${e?num(e.score)+' / 100':'100 pts'}</span></h3>
  ${!e||why.parts?rows.map(([i,name,max,info])=>{
   const pts=e?why.parts[i]:max
-  return `<div class="factor" tabindex="0" data-hint="${info}"><span>${name}</span><i aria-hidden="true"><i style="width:${100*pts/(e?max:30)}%"></i></i><b>${e?pts+' / ':''}${max}</b></div>`
+  return `<div class="factor" data-heading="${name}" tabindex="0" data-hint="${info.replaceAll('. ','.\n')}"><span>${name}</span><i aria-hidden="true"><i style="width:${100*pts/(e?max:30)}%"></i></i><b>${e?pts+' / ':''}${max}</b></div>`
  }).join(''):''}
  <div class="guideRule" aria-hidden="true">◇</div>
  ${note?'<div class="guideNote">'+note+'</div>':!e?'<ul>'+(catalog.gathering?'':'<li>Break-even or loss scores zero.</li>')+'<li>No reported sales caps the score at 10.</li><li>Missing hours are excluded. With 6–11 hours, scores, sell rates and target shares are reduced by 25% and risk starts at Medium. Below 6 hours, scoring pauses.</li><li>Unsupported spikes reduce points by 15%, 30% or 50% as the price gap grows.</li><li>Accelerating sales or recurring busy hours can preserve the score.</li><li>A dash means data is missing.</li></ul>':'<div class="guideNote">Hover or tap a factor to see how it’s scored.</div>'}

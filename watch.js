@@ -12,7 +12,7 @@ const watchItems=(()=>{
    const on=has(+b.dataset.watch)
    b.textContent=on?'★':'☆'
    b.setAttribute('aria-pressed',on)
-   b.title=on?'Remove from watchlist':'Add to watchlist'
+   b.dataset.hint=on?'Remove from watchlist':'Add to watchlist'
   }
   window.dispatchEvent(new Event('watchchange'))
  }
@@ -30,7 +30,7 @@ const watchItems=(()=>{
   put(list.some(i=>i.id===id)?list.filter(i=>i.id!==id):[...list,entry(id,name,market,price)])
  }
  function button(id,name,market,price){
-  return '<button type="button" class="watchStar" data-watch="'+id+'" data-title="'+escape(name)+'" data-house="'+market+'" data-price="'+(Number(price)||0)+'" aria-label="Watch '+escape(name)+'" aria-pressed="'+has(id)+'" title="'+(has(id)?'Remove from watchlist':'Add to watchlist')+'">'+(has(id)?'★':'☆')+'</button>'
+  return '<button type="button" class="watchStar" data-watch="'+id+'" data-title="'+escape(name)+'" data-house="'+market+'" data-price="'+(Number(price)||0)+'" aria-label="Watch '+escape(name)+'" aria-pressed="'+has(id)+'" data-heading="Watchlist" data-hint="'+(has(id)?'Remove from watchlist':'Add to watchlist')+'">'+(has(id)?'★':'☆')+'</button>'
  }
  function material(id,n,book,state){
   const name=book.names[id]||'Item '+id

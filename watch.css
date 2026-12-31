@@ -21,3 +21,24 @@
 #profNav a:hover,#profNav summary:hover{background:#1b3a31}
 @media(max-width:980px){header .bar{flex-wrap:wrap;height:auto;gap:10px;padding-block:9px}.intro:has(#profNav){flex-wrap:wrap;gap:9px}#profNav{margin-left:0}#profNav details div{left:0;right:auto}#profNav a{white-space:normal;min-width:122px;max-width:240px}}
 @media(max-width:600px){.watchNav{font-size:12px}.material .watchStar{font-size:16px;min-width:16px;width:16px}.material>span:last-child{min-width:0}header .bar .watchNav{display:inline-block}.watchRow{gap:2px}}
+
+.marketHint,.plot .tip:not([hidden]){
+ box-sizing:border-box;font:14px/1.4 Arial,sans-serif;letter-spacing:normal;
+ color:#e8efe9;background:#0c1c18;border:1px solid #917649;border-radius:8px;
+ padding:12px 15px;text-align:left;box-shadow:0 8px 24px #0007;pointer-events:none;
+}
+.marketHint{position:fixed;z-index:10000;width:max-content;max-width:min(320px,100vw - 16px);overflow-wrap:anywhere}
+.marketHint[hidden]{display:none}
+.marketHint>b,.plot .tip>b{display:block;font:600 14px/1.35 Arial,sans-serif;color:#f1cf8b;letter-spacing:normal;margin:0}
+.marketHint ul{list-style:none;margin:7px 0 0;padding:0}
+.marketHint li{display:flex;align-items:flex-start;gap:9px;margin:0;padding:0}
+.marketHint li+li{margin-top:5px}
+.marketHint li:before,.plot .tip>span:nth-child(even):before{content:'';display:inline-block;flex:0 0 6px;width:6px;height:6px;background:#95a59f;border-radius:50%;margin-top:7px}
+.marketHint li.positiveDot:before,.plot .tip>span.positiveDot:before{background:#6fdbac}
+.marketHint li.negativeDot:before,.plot .tip>span.negativeDot:before{background:#fa907d}
+.plot .tip:not([hidden]){font-size:13px;max-width:100%;gap:5px 10px;white-space:normal}
+.plot .tip>span:nth-child(even):before{margin:0 7px 2px 0}
+.plot .tip>b{border:0;padding-bottom:2px;font-size:13px}
+.plot .tip>strong{white-space:nowrap;font-size:13px}
+[data-hint]:focus-visible{outline:1px solid #f1cf8b;outline-offset:2px}
+.auctionDepth small button{color:var(--gold);text-decoration:underline}

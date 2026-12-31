@@ -85,7 +85,7 @@ function stats(h){
  $('#stats').innerHTML=captions.map((name,i)=>{
   const prior=i<3&&priorSample(history,time,i+1)
   const compare=prior&&old?.[i]?' Compared with '+Number(((time-prior[0])/hour).toFixed(1))+' hours ago.':old?.[i]?' '+comparisons[i]:' No matching snapshot available.'
-  return '<button '+(h?'':'disabled')+' class="stat" aria-haspopup="dialog" title="'+descriptions[i]+compare+'"><div><small>'+name+'</small><b>'+display(values[i],i)+'</b> '+trends[i]+'</div>'+line(lines[i])+'</button>'
+  return '<button '+(h?'':'disabled')+' class="stat" aria-haspopup="dialog" data-heading="'+name+'" data-hint="'+descriptions[i]+'\n'+compare.trim()+'"><div><small>'+name+'</small><b>'+display(values[i],i)+'</b> '+trends[i]+'</div>'+line(lines[i])+'</button>'
  }).join('')
  transition(values)
  document.querySelectorAll('#stats button').forEach((button,index)=>{
@@ -150,10 +150,10 @@ const speedLabels=['Fast','Medium','Slow','Very Slow']
 function racket({x,book}){
  const url=book.prof.toLowerCase().replace(' ','-')+'/'+(book.prof==='Enchanting'||gatherBooks[book.prof.toLowerCase()]?'recipes.html':'')+'?recipe='+x.id
  const band=x.speed?.band
- return '<div class="watchRow">'+watchItems.button(x.r.item,x.name,select.value,x.sale)+'<a class="hit" href="'+url+'" title="'+safe(x.name)+'">'+iconFor(book.icons[x.r.item])+'<span>'+safe(x.name)+'<small>'+book.prof+'</small></span><span>'+coin(Math.round(x.profit/x.r.qty))+'</span><em class="tone'+band+'">'+(speedLabels[band]||'—')+'</em><b>'+x.score+'</b><em class="tone'+x.risk+'">'+(riskLabels[x.risk]||'—')+'</em></a></div>'
+ return '<div class="watchRow">'+watchItems.button(x.r.item,x.name,select.value,x.sale)+'<a class="hit" href="'+url+'" data-heading="'+safe(x.name)+'" data-hint="Open recipe">'+iconFor(book.icons[x.r.item])+'<span>'+safe(x.name)+'<small>'+book.prof+'</small></span><span tabindex="0" data-heading="Profit per unit" data-hint="After materials and auction fees">'+coin(Math.round(x.profit/x.r.qty))+'</span><em tabindex="0" data-heading="Sell speed · '+(speedLabels[band]||'Unknown')+'" data-hint="'+safe(grHints.speed(x.speed))+'" class="tone'+band+'">'+(speedLabels[band]||'—')+'</em><b tabindex="0" data-heading="Racket Score · '+x.score+'" data-hint="Out of 100 points&#10;Open the recipe to see the breakdown">'+x.score+'</b><em tabindex="0" data-heading="Risk · '+(riskLabels[x.risk]||'Unknown')+'" data-hint="'+safe(grHints.risk(x))+'" class="tone'+x.risk+'">'+(riskLabels[x.risk]||'—')+'</em></a></div>'
 }
 function move(x){
- return '<div class="watchRow">'+watchItems.button(x.id,x.name,select.value,x.ask)+'<a class="move" href="'+moverURL(x.id)+'" title="'+safe(x.name)+'"><img alt="" src="'+imageURL(x.icon)+'"><span>'+safe(x.name)+'</span>'+delta(x.pct)+'</a></div>'
+ return '<div class="watchRow">'+watchItems.button(x.id,x.name,select.value,x.ask)+'<a class="move" href="'+moverURL(x.id)+'" data-heading="'+safe(x.name)+'" data-hint="Buyout change over '+span+'h&#10;Open item market"><img alt="" src="'+imageURL(x.icon)+'"><span>'+safe(x.name)+'</span>'+delta(x.pct)+'</a></div>'
 }
 const filtered=()=>rankings.filter(r=>!trade.value||r.book.prof===trade.value)
 function rankView(){
@@ -199,7 +199,6 @@ function movers(){
   rows.push({...x,pct:change(x.ask,prior)})
  }
  rows.sort((a,b)=>b.pct-a.pct)
- $('#movers').title='Buyout changes of at least 10s · 100+ estimated sales in 24h · 5+ listings · Recent estimated sales within 3h · Price check within 20% using the prior hourly ask when sale prices are unavailable'
  changes=rows
  $('#movers').innerHTML=moverView(rows,15)
  if(panel.open)fullView()
@@ -240,9 +239,9 @@ function stamp(){
  if(!time)return
  const m=Math.max(0,Math.floor((Date.now()-time)/60000))
  age.textContent=(offline?'Saved · ':m>=120?'Stale · ':'')+'Market updated '+(m<60?m+'m':Math.floor(m/60)+'h '+m%60+'m')+' ago'
- age.title=new Date(time).toLocaleString()
+ age.dataset.hint=new Date(time).toLocaleString()
  age.className=offline||m>=120?'down':'up'
- age.title+=' · Last successful market snapshot · Hourly updates'
+ age.dataset.hint+='\nLast successful snapshot · Hourly updates'
 }
 document.addEventListener('error',e=>{if(e.target.matches?.('.board img,#matches img')&&!e.target.src.endsWith('logo.webp'))e.target.src='assets/logo.webp'},true)
 let recipes

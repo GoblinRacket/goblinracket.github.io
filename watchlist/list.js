@@ -27,10 +27,10 @@ function render(){
   const met=kind=>data&&!data.offline&&Date.now()-data.t<=7200000&&info[kind]>0&&ask>0&&(kind==='buy'?ask<=info.buy:ask>=info.sell)
   if(met('buy')||met('sell'))hits++
   if(!i.name.toLowerCase().includes(text))continue
-  const target=kind=>'<button data-target="'+i.id+'" data-kind="'+kind+'" aria-label="Edit '+kind+' target for '+safe(i.name)+'" class="'+(met(kind)?'hitTarget':'')+'">'+(met(kind)?'✓ ':'')+(info[kind]?money(info[kind]):'Set target')+'</button>'
+  const target=kind=>'<button data-heading="Price target" data-hint="Highlights when the fresh market price reaches your target&#10;Saved for this market on this browser" data-target="'+i.id+'" data-kind="'+kind+'" aria-label="Edit '+kind+' target for '+safe(i.name)+'" class="'+(met(kind)?'hitTarget':'')+'">'+(met(kind)?'✓ ':'')+(info[kind]?money(info[kind]):'Set target')+'</button>'
   const icon=q?.icon?.startsWith('https://render.worldofwarcraft.com/')?safe(q.icon):'../assets/logo.webp'
   const speed=p&&turnover(p,1)
-  const cells=[watchItems.button(i.id,i.name,key,ask)+'<a href="../item/?id='+i.id+'"><img alt="" src="'+icon+'">'+safe(i.name)+'</a>',ask?money(ask):data?'Unlisted':'—',change(ask,p?.previous?.[period]),'<span title="'+(info.start?'First observed at '+money(info.start):'Waiting for a listed price')+'">'+change(ask,info.start)+'</span>',p?.observedSold?.toLocaleString()??'—',p?.listed?.toLocaleString()??'—',speed?speedBands[speed.band][0]:'—',target('buy'),target('sell')]
+  const cells=[watchItems.button(i.id,i.name,key,ask)+'<a href="../item/?id='+i.id+'"><img alt="" src="'+icon+'">'+safe(i.name)+'</a>',ask?money(ask):data?'Unlisted':'—',change(ask,p?.previous?.[period]),'<span tabindex="0" data-heading="Since watching" data-hint="'+(info.start?'First observed at '+money(info.start):'Waiting for a listed price')+'">'+change(ask,info.start)+'</span>',p?.observedSold?.toLocaleString()??'—',p?.listed?.toLocaleString()??'—','<span tabindex="0" data-heading="Sell speed" data-hint="'+safe(grHints.speed(speed))+'">'+(speed?speedBands[speed.band][0]:'—')+'</span>',target('buy'),target('sell')]
   rows.push('<tr>'+cells.map((value,n)=>'<td data-label="'+labels[n]+'">'+value+'</td>').join('')+'</tr>')
  }
  el('summary').textContent=list.length+' watched · '+hits+' at target'

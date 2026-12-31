@@ -22,7 +22,7 @@ function enchantRow(r){
  return {r,id:r.id,name:r.name,slot:r.cat,cost,old,trend,approx,blocked}
 }
 function enchantCells(e,first){
- const trend=e.trend==null?missing:`<b class="${tint(-e.trend)}" data-hint="Previous cost ${money(e.old,false)}">${e.approx?'≈ ':''}${e.trend>0?'+':''}${e.trend.toFixed(1)}%</b>`
+ const trend=e.trend==null?missing:`<b class="${tint(-e.trend)}" tabindex="0" data-heading="Material cost" data-hint="Previous cost ${money(e.old,false)}">${e.approx?'≈ ':''}${e.trend>0?'+':''}${e.trend.toFixed(1)}%</b>`
  return [first,e.slot,e.blocked?'Review':money(e.cost),trend]
 }
 function enchantDetails(e){

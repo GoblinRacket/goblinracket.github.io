@@ -33,11 +33,24 @@ function marketSignal(p,series,time,fee,now=Date.now(),offline=false){
   trend!=null&&trend>=-.45&&supply!=null&&supply<=.35&&forecast>=p.listed*.04
  const sell=liquid&&p.ask*keep>=base*1.03&&p.ask>=recent*1.02&&
   p.recent>=expected*.5&&supply!=null&&supply<=.25&&trend!=null&&trend<.35
+ // An extreme reset can be a listing opportunity for stock already held.
+ // Activity before the jump does not establish demand at the new price.
+ const pct=Math.round(Math.abs(delta)*100)
+ if(!sell&&trend>=.35&&p.ask*keep>=2*base&&p.ask>=2*recent&&p.recent>0&&p.listings>=2){
+  const raised=[end-2,end-1,end].map(h=>series.get(h))
+  const emptied=raised.some(x=>x?.listed===0)
+  const confirmed=p.lastSoldT>=(end-2)*3600000&&p.lastSoldT<=time&&p.lastSoldP>=p.ask*.9&&p.lastSoldP<=p.ask*1.1
+  const first=raised.findIndex(x=>x?.ask>=p.ask*.9)
+  const quiet=first>=0&&raised.slice(first).every(x=>x?.sold===0)
+  const lines=['+ Price '+pct.toLocaleString('en-US')+'% above 7-day median',
+   emptied?'+ Supply recently fell to zero':'• Consider listing existing stock',
+   confirmed?'• Recent estimated sale near this price':quiet?'− No estimated sales since the spike':'− Demand at this price is unconfirmed']
+  return {action:'Sell',tone:'sell',confidence:'Low',reason:lines.join('\n'),forecast,spike:true}
+ }
  const action=buy?'Buy':sell?'Sell':'Hold'
  const confidence=!buy&&(sell||Math.abs(delta)<.05)&&week.length>=150&&reported>=150&&active>=84&&p.coverage===24&&supply!=null&&trend!=null&&Math.abs(trend)<.15?'High':
   active>=20&&p.coverage>=18?'Medium':'Low'
- const pct=Math.round(Math.abs(delta)*100)
- const price=pct?'Price is '+pct+'% '+(delta<0?'below':'above')+' the 7-day median.':'Price is near the 7-day median.'
+ const price=pct?'Price '+pct.toLocaleString('en-US')+'% '+(delta<0?'below':'above')+' the 7-day median.':'Price is near the 7-day median.'
  const why=buy?'A rebound to the 24-hour median would cover the '+fee+'% fee.':
   sell?'Recent demand supports selling at a premium.':
   !liquid?'Recent demand is weak or uneven.':
@@ -45,5 +58,5 @@ function marketSignal(p,series,time,fee,now=Date.now(),offline=false){
   supply>.35?'Supply is rising quickly.':
   Math.abs(p.ask/recent-1)<.03?'It’s close to the 24-hour median.':
   Math.abs(delta)<.08?'There’s little room after the '+fee+'% fee.':'Recent prices and demand give mixed signals.'
- return {action,tone:action.toLowerCase(),confidence,reason:price+' '+why,forecast}
+ return {action,tone:action.toLowerCase(),confidence,reason:(sell||buy?'+ ':'• ')+price+'\n'+(sell||buy?'+ ':!liquid||supply>.35||trend<-.15?'− ':'• ')+why,forecast}
 }

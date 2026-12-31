@@ -1,5 +1,6 @@
 ;(()=>{
  const releases=[
+  ['1.16.1','Market details and auction prices','Clearer tooltips, on-demand auction prices and low-confidence sell signals for extreme price spikes.'],
   ['1.16.0','Item recommendations and clearer charts','See Buy, Sell or Hold on item pages. Hover or tap for confidence and reasons. Sell Speed now recognizes sustained high demand.'],
   ['1.15.0','Watchlist and crafting routes','Track prices and targets across professions. Open ingredients directly, jump back to recipes, and compare buying with crafting intermediate materials.'],
   ['1.14.0','Faster profession pages','Profession tables load smaller market snapshots and skip the duplicate preview on fast connections. Saved prices remain available on slow connections.'],
@@ -38,7 +39,7 @@
  link.id='version'
  link.textContent='Goblin Racket v'+releases[0][0]
  link.setAttribute('aria-haspopup','dialog')
- link.title='View changelog'
+ link.dataset.heading='Goblin Racket';link.dataset.hint='View changelog'
  document.querySelector('footer').append(link)
  link.onclick=()=>{
   const dialog=document.querySelector('dialog')

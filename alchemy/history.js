@@ -45,13 +45,13 @@ function auctionDepth(e){
  if(catalog.enchants||e.r.bop||!p?.ask)return ''
  const priceLevels=p.levels?.length?p.levels:p.listed===1?[[p.ask,1]]:null
  const title='<h3>Active Auctions</h3>'
- if(!priceLevels)return '<section class="auctionDepth">'+title+'<small>Price levels unavailable for this snapshot. '+num(p.listed)+' units listed.</small></section>'
+ if(!priceLevels)return '<section class="auctionDepth" data-book="'+e.r.item+'">'+title+'<small role="status">Loading price levels…</small></section>'
  let total=0
  const peak=Math.max(...priceLevels.map(l=>l[1]))
  const rows=priceLevels.map(([price,qty],i)=>{
   total+=qty
   const jump=i&&price>=1.05*priceLevels[i-1][0]
-  return '<div class="level"><span>'+money(price)+(i?'':'<em>Lowest</em>')+'</span><span>'+num(qty)+'<i style="width:'+Math.max(1,qty/peak*65)+'%"></i></span><span>'+num(total)+'</span><span'+(jump?' class="jump" title="At least 5% above the previous price level"':'')+'>'+(i?'+'+((price/p.ask-1)*100).toFixed(1)+'%':'—')+'</span></div>'
+  return '<div class="level"><span>'+money(price)+(i?'':'<em>Lowest</em>')+'</span><span>'+num(qty)+'<i style="width:'+Math.max(1,qty/peak*65)+'%"></i></span><span>'+num(total)+'</span><span'+(jump?' class="jump" tabindex="0" data-heading="Price gap" data-hint="At least 5% above the previous price level"':'')+'>'+(i?'+'+((price/p.ask-1)*100).toFixed(1)+'%':'—')+'</span></div>'
  }).join('')
  return '<section class="auctionDepth"><div class="bookTitle">'+title+'<small>'+num(total)+(p.partial?' of '+num(p.listed):'')+' units · '+priceLevels.length+' price level'+(priceLevels.length===1?'':'s')+'</small><small class="bookTime">'+snapshotLabel()+'</small></div><div class="bookGrid"><div class="level"><span>Price per unit ↑</span><span>Quantity</span><span>Cumulative qty</span><span>Above lowest</span></div>'+rows+'</div></section>'
 }
@@ -61,10 +61,10 @@ function snapshotLabel(){
 
 function activity(e,wide){
  const table=wide||catalog.standalone
- const chart=`<div class="chartHead"><h3>${wide?(e.r.alias||e.name):catalog.enchants?'Material Cost History':'Market Activity'}</h3>${catalog.standalone?zonePicker():''}<div class="periods">${Object.keys(windows).map(k=>`<button data-range="${k}" aria-pressed="${k===range}">${k}</button>`).join('')}</div>${wide||!catalog.standalone?'':'<button id="expand" aria-label="Expand chart" title="Expand chart"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3H8 M12 3H17V8 M17 12V17H12 M8 17H3V12"/></svg></button>'}</div>
+ const chart=`<div class="chartHead"><h3>${wide?(e.r.alias||e.name):catalog.enchants?'Material Cost History':'Market Activity'}</h3>${catalog.standalone?zonePicker():''}<div class="periods">${Object.keys(windows).map(k=>`<button data-range="${k}" aria-pressed="${k===range}">${k}</button>`).join('')}</div>${wide||!catalog.standalone?'':'<button id="expand" aria-label="Expand chart" data-heading="Chart" data-hint="Open expanded view"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3H8 M12 3H17V8 M17 12V17H12 M8 17H3V12"/></svg></button>'}</div>
  ${catalog.enchants?'<div class="metrics">Current &nbsp;'+money(e.cost)+'</div>':`<div class="metrics"><span>Currently listed <b>${num(e.p.listed)}</b></span><span>${catalog.standalone?'Est. sold (3h)':'Est. sold 3h'} <b>${num(e.p.partialRecent?null:e.p.recent)}</b></span><span>Est. sold (24h) <b>${num(e.sold)}</b></span>${catalog.standalone?'':'<span>Racket Score '+scoreBadge(e)+'</span>'}</div>`}
  ${table?'<div class="historyGrid"><div class="chartBody">':''}${catalog.standalone?'<div class="priceTitle">Lowest Buyout</div>':''}<div class="plot" tabindex="0" aria-label="Price history. Left and right select a snapshot.${catalog.enchants?'':' Down shows sales. Up shows prices.'}"></div>
- ${catalog.standalone?'':`<div class="legend"><span>● ${catalog.enchants?'Material cost':'Lowest buyout'}</span>${catalog.gathering||catalog.enchants?'':'<span title="Estimated per unit from historical lowest asks and vendor prices">◆ Est. craft cost</span>'}${catalog.enchants?'':'<span>▥ Est. sales</span>'}<small>${zonePicker()} · <span>${windows[range][1]}h</span></small></div>`}<div class="extremes"></div>${table?'</div><aside class="daily"></aside></div>':''}`
+ ${catalog.standalone?'':`<div class="legend"><span>● ${catalog.enchants?'Material cost':'Lowest buyout'}</span>${catalog.gathering||catalog.enchants?'':'<span tabindex="0" data-heading="Craft cost" data-hint="Estimated per unit from historical lowest asks and vendor prices">◆ Est. craft cost</span>'}${catalog.enchants?'':'<span>▥ Est. sales</span>'}<small>${zonePicker()} · <span>${windows[range][1]}h</span></small></div>`}<div class="extremes"></div>${table?'</div><aside class="daily"></aside></div>':''}`
  return wide?chart+'<div class="hm standalone"></div>'+auctionDepth(e):marketHeat.wrap(e,chart)+(table?auctionDepth(e):'')
 }
 const gold='#ffce58',mint='#68e5b0'
@@ -89,7 +89,7 @@ function updateZoneLabels(){
  for(const el of document.querySelectorAll('.bookTime'))el.textContent=snapshotLabel()
  for(const label of document.querySelectorAll('.zone')){
   label.firstElementChild.textContent=zoneLabel(state.time||Date.now())+' ▾'
-  label.title='Time zone · '+displayZone()
+  label.dataset.heading='Time zone';label.dataset.hint=displayZone()
   label.querySelector('select').value=zoneChoice
  }
 }
@@ -147,8 +147,8 @@ function historyTable(el,e,view,L,R,dx){
  const zone=zoneLabel(state.time)
  const now=day(state.time)
  const label=daily?'Day':view==='1D'?'Hour':'3h ending'
- const hint='Estimated units sold during the row period / average hourly units listed. Today and short intervals use the preceding 24 hours for color. Previous days use that day’s sales and average supply. Green above 100%, yellow 50–100%, red below 50%. Gray means insufficient data. ≈ indicates partial coverage.'
- const header='<div class="periodLine periodLabel"><span>'+label+'</span><span>Avg. '+(costs?'cost':'buyout')+'</span><span>Low</span><span>High</span>'+(costs?'':'<span tabindex="0" data-hint="'+hint+'">Est. Sold / Avg. Listed</span>')+'</div>'
+ const hint='Estimated sales vs. average supply\nToday and hourly rows use 24h for color\nGreen over 100% · Amber 50–100% · Red below 50%'
+ const header='<div class="periodLine periodLabel"><span>'+label+'</span><span>Avg. '+(costs?'cost':'buyout')+'</span><span>Low</span><span>High</span>'+(costs?'':'<span tabindex="0" data-heading="Demand vs. supply" data-hint="'+hint+'">Est. Sold / Avg. Listed</span>')+'</div>'
  const rows=groups.map(({start,end:i},n)=>{
   const part=data.slice(start,i+1),t=data[i].t
   const current=daily&&day(t)===now
@@ -156,11 +156,11 @@ function historyTable(el,e,view,L,R,dx){
   const a=summaryOf(part)
   const basis=current||!daily?summaryOf(points.slice(i,i+24)):a
   const tone=basis.complete?demandTone(basis.sold,basis.listed):''
-  const note=day(t)+' · '+clock(t)+' '+zoneLabel(t)+' · '+a.coverage[0]+'/'+part.length+' hourly prices'+(costs?'':' · '+a.coverage[1]+' sales samples · '+a.coverage[2]+' supply samples'+(tone?' · '+tone+' demand'+(basis!==a?' (rolling 24h)':''):''))
+  const note=[a.coverage[0]+'/'+part.length+' hourly prices',costs?'':a.coverage[1]+' sales and '+a.coverage[2]+' supply samples',!a.complete?'≈ marks partial data':tone?(tone==='strong'?'+ ':tone==='weak'?'− ':'')+tone+' demand'+(basis!==a?' over 24h':''):''].filter(Boolean).join('\n')
   const value=v=>v==null?'—':v>0&&v<1?'&lt;1':fmt(Math.round(v))
   const partial=(v,n)=>v!=null&&n<part.length?'≈ '+value(v):value(v)
   const pair=costs?'':'<span><b class="'+tone+'">'+partial(a.sold,a.coverage[1])+'</b> / '+partial(a.listed,a.coverage[2])+'</span>'
-  return '<div tabindex="0" class="periodLine periodRow '+(!n?'latest':'')+'" title="'+note+'"><span>'+text+'</span><span>'+money(a.avg)+'</span><span>'+money(a.low)+'</span><span>'+money(a.high)+'</span>'+pair+'</div>'
+  return '<div tabindex="0" class="periodLine periodRow '+(!n?'latest':'')+'" data-heading="'+day(t)+' · '+clock(t)+' '+zone+'" data-hint="'+note+'"><span>'+text+'</span><span>'+money(a.avg)+'</span><span>'+money(a.low)+'</span><span>'+money(a.high)+'</span>'+pair+'</div>'
  }).join('')
  side.classList.toggle('costOnly',!!costs)
  side.innerHTML='<h3>'+(daily?'Daily ':'')+(costs?'Material Cost':'Market')+' History <small>'+zone+'</small></h3><div class="periodRows">'+header+rows+'</div>'
@@ -205,12 +205,12 @@ function draw(el){
  const incomplete=!catalog.gathering&&data.some(d=>d.ask!=null&&d.cost==null)&&!catalog.enchants
  const note=failed?'Showing available history · retry by reselecting range':asks.length<data.length?'Partial history · '+asks.length+'/'+data.length+' price points':preview||(!waiting&&incomplete?'Partial cost history':waiting?'Loading costs…':null)
  const costs=data.map(d=>d.cost).filter(Number.isFinite)
- stats.innerHTML=`<span>Low ${money(Math.min(...asks))}</span><span>High ${money(Math.max(...asks))}</span><span tabindex="0" data-hint="${changeHint}">${changeLabel} <b class="${tint(catalog.enchants?-diff:diff)}">${asks.length<2?'—':(diff>0?'+':'')+diff.toFixed(1)+'%'}</b></span>`+(note?'<small>'+note+'</small>':!catalog.enchants&&!catalog.gathering&&!costs.length?'<small>Cost unavailable</small>':'')
+ stats.innerHTML=`<span>Low ${money(Math.min(...asks))}</span><span>High ${money(Math.max(...asks))}</span><span tabindex="0" data-heading="Price change" data-hint="${changeHint}">${changeLabel} <b class="${tint(catalog.enchants?-diff:diff)}">${asks.length<2?'—':(diff>0?'+':'')+diff.toFixed(1)+'%'}</b></span>`+(note?'<small>'+note+'</small>':!catalog.enchants&&!catalog.gathering&&!costs.length?'<small>Cost unavailable</small>':'')
  if(catalog.standalone){
   const period=view==='1M'?'30D':view
   const field=(title,value)=>'<span>'+title+'<b>'+value+'</b></span>'
   stats.innerHTML=field(period+' Low',money(Math.min(...asks)))+field(period+' High',money(Math.max(...asks)))+
-   '<span tabindex="0" data-hint="'+changeHint+'">'+(asks.length===data.length?period+' Change':'Observed change')+'<b class="'+tint(diff)+'">'+(asks.length<2?'—':(diff>0?'+':'')+diff.toFixed(1)+'%')+'</b></span>'+(note?'<small>'+note+'</small>':'')
+   '<span tabindex="0" data-heading="Price change" data-hint="'+changeHint+'">'+(asks.length===data.length?period+' Change':'Observed change')+'<b class="'+tint(diff)+'">'+(asks.length<2?'—':(diff>0?'+':'')+diff.toFixed(1)+'%')+'</b></span>'+(note?'<small>'+note+'</small>':'')
  }else el.parentNode.querySelector('.legend small>span').textContent=span+'h'
  const W=el.clientWidth,H=el.clientHeight,L=W<420?48:65,R=W-9,T=12,B=H-(catalog.enchants?28:141),V=H-28
  const top=Math.max(...asks,...costs),bottom=Math.min(...asks,...costs)
@@ -270,14 +270,17 @@ function draw(el){
   tip.innerHTML=`<b>${dateLabel(d.t,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})}</b>
    <span>${catalog.enchants?'Material cost':'Buyout'}</span><span>${money(d.ask)}</span>
    ${catalog.gathering||catalog.enchants?'':`<span>Est. cost${r.qty>1?' / unit':''}</span><span>${money(d.cost)}</span>
-   <span>Net${r.qty>1?' / unit':' profit'}</span>${signed(d.profit)}`}`
+   <span class="${d.profit>0?'positiveDot':d.profit<0?'negativeDot':''}">Net${r.qty>1?' / unit':' profit'}</span>${signed(d.profit)}`}`
   }
   tip.hidden=false
   tip.style.left=Math.max(0,Math.min(W-tip.offsetWidth,X>W/2?X-tip.offsetWidth-10:X+10))+'px'
  }
- el.onpointermove=el.onpointerdown=ev=>show(Math.round((ev.clientX-el.getBoundingClientRect().left-L)/dx),ev.clientY-el.getBoundingClientRect().top>B+36)
- el.onblur=el.onpointerleave=()=>{mark.innerHTML='';tip.hidden=true;delete el.firstElementChild.dataset.index}
+ el.onpointerdown=ev=>{if(ev.pointerType==='touch')el.focus({preventScroll:true});el.onpointermove(ev)}
+ el.onpointermove=ev=>show(Math.round((ev.clientX-el.getBoundingClientRect().left-L)/dx),ev.clientY-el.getBoundingClientRect().top>B+36)
+ el.onpointerleave=ev=>{if(ev.pointerType!=='touch')el.onblur()}
+ el.onblur=()=>{mark.innerHTML='';tip.hidden=true;delete el.firstElementChild.dataset.index}
  el.onkeydown=ev=>{
+  if(ev.key==='Escape'){el.onblur();return}
   if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(ev.key))return
   ev.preventDefault()
   show(index+(ev.key==='ArrowLeft'?-1:ev.key==='ArrowRight'?1:0),ev.key==='ArrowDown'||ev.key!=='ArrowUp'&&tip.classList.contains('sales'))
@@ -293,6 +296,7 @@ function syncCharts(){
   const e=computeRow(r)
   $('wide').innerHTML=r.bop?catalog.personal(e)+'<div class="hm standalone"></div>':activity(e,true)
  }
+ document.querySelectorAll('.auctionDepth[data-book]:not([data-busy])').forEach(auctionBooks.show)
  marketHeat.render()
  updateZoneLabels()
  document.querySelectorAll('.plot').forEach(el=>observer.observe(el))
@@ -343,48 +347,12 @@ function stamp(){
  el.textContent=state.time?(age>2*hour?'Stale · ':'● ')+'Market updated '+(mins<60?mins+'m':Math.floor(mins/60)+'h '+mins%60+'m')+' ago':state.loading?'Loading market…':'No snapshot'
  const time=t=>dateLabel(t,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})
  const next=state.time+hour
- el.dataset.hint=state.time?['Market snapshot · '+time(state.time),next>now?'Next expected around '+time(next)+' (~'+Math.ceil((next-now)/60000)+'m)':'Waiting for a newer snapshot','Market data usually refreshes hourly.'].join('\n'):'Waiting for market data'
+ el.dataset.heading='Market update';el.dataset.hint=state.time?['Market snapshot · '+time(state.time),next>now?'Next expected around '+time(next)+' (~'+Math.ceil((next-now)/60000)+'m)':'Waiting for a newer snapshot','Market data usually refreshes hourly.'].join('\n'):'Waiting for market data'
  updateZoneLabels()
  marketHeat.markHour()
 }
 function speedLabel(e){
- const s=e.speed
- const [label,band]=s?speedBands[s.band]:['Unknown','']
- const info=s?.liquid?'High recent demand. Estimated daily sales are at least twice current supply. Individual sale times vary.':s?'Estimated turnover in '+band+' from recent demand and units listed within 5% of buyout. Your sale may take longer.':'Insufficient price, supply or sales data.'
- return `<span class="speed band${s?.band??4}" tabindex="0" data-hint="${info}">${label}</span>`
+ const s=e.speed,label=s?speedBands[s.band][0]:'Unknown'
+ return `<span class="speed band${s?.band??4}" tabindex="0" data-heading="Sell speed · ${label}" data-hint="${grHints.speed(s)}">${label}</span>`
 }
-
-// Explanations work with a mouse, keyboard or touch, including inside dialogs.
-const hint=document.createElement('div')
-hint.className='hint';hint.id='hint';hint.role='tooltip';hint.hidden=true
-let owner
-function hideHint(){
- owner?.removeAttribute('aria-describedby')
- owner=null;hint.hidden=true
-}
-function showHint(el){
- if(!el)return
- hideHint()
- owner=el
- ;(el.closest('dialog')||document.body).append(hint)
- hint.textContent=el.dataset.hint
- hint.classList.toggle('decisionHint',el.id==='signal')
- if(el.id==='signal'){
-  const header=document.createElement('b')
-  header.textContent=el.textContent+(el.dataset.confidence?' · '+el.dataset.confidence+' confidence':'')
-  hint.prepend(header)
- }
- hint.hidden=false
- el.setAttribute('aria-describedby',hint.id)
- const rect=el.getBoundingClientRect()
- hint.style.left=Math.max(8,Math.min(innerWidth-hint.offsetWidth-8,rect.left+(rect.width-hint.offsetWidth)/2))+'px'
- hint.style.top=(rect.top>hint.offsetHeight+12?rect.top-hint.offsetHeight-8:rect.bottom+8)+'px'
-}
-document.addEventListener('pointerover',e=>{if(e.pointerType==='mouse')showHint(e.target.closest('[data-hint]'))})
-document.addEventListener('pointerout',e=>{if(owner&&!owner.contains(e.relatedTarget))hideHint()})
-document.addEventListener('focusin',e=>showHint(e.target.closest('[data-hint]')))
-document.addEventListener('focusout',hideHint)
-document.addEventListener('pointerdown',e=>{hideHint();if(e.pointerType==='touch')showHint(e.target.closest('[data-hint]'))})
-document.addEventListener('scroll',hideHint,true)
-document.addEventListener('keydown',e=>{if(e.key==='Escape')hideHint()})
-
+const hideHint=grHints.hide
