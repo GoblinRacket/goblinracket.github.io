@@ -156,11 +156,6 @@ main{
  #fullTools input{max-width:50%}
  .bar{gap:6px;justify-content:space-between}.realm{display:flex;justify-content:space-between;align-items:center;width:100%}
 }
-#watchList{margin-top:22px}
-#watchList h2{font-size:18px;margin-bottom:8px}
-#watchList>div{display:flex;gap:10px;overflow:auto;padding-bottom:5px}
-#watchList a{white-space:nowrap;background:#0c1c17;border:1px solid #466754;border-radius:7px;padding:10px 14px;font-size:14px}
-#watchList b{margin-left:10px}#watchList i{font-style:normal}
 .wrap{width:min(1500px,95%)}
 .stat:hover,.stat:focus-visible{background:#284e3c55}
 .stat:hover small{text-decoration:underline;text-underline-offset:4px}
