@@ -28,8 +28,9 @@ function marketSignal(p,series,time,fee,now=Date.now(),offline=false){
  const keep=1-fee/100
  // Require agreement between the weekly reference and the recent market.
  // A seller pays the fee once. Exclude sudden crashes and unconfirmed spikes.
- const discounted=p.ask<=recent*.80&&day.filter(v=>v*keep>p.ask).length>=day.length*.85
- const buy=liquid&&discounted&&Math.min(base,recent)*keep>=p.ask*1.03&&delta<=-.1&&
+ const clear=day.filter(v=>v*keep>p.ask).length
+ const discounted=p.ask<=recent*.80&&clear>=day.length*.85
+ const baselineBuy=liquid&&discounted&&Math.min(base,recent)*keep>=p.ask*1.03&&delta<=-.1&&
   trend!=null&&trend>=-.45&&supply!=null&&supply<=.35&&forecast>=p.listed*.04
  const sell=liquid&&p.ask*keep>=base*1.03&&p.ask>=recent*1.02&&
   p.recent>=expected*.5&&supply!=null&&supply<=.25&&trend!=null&&trend<.35
@@ -46,6 +47,26 @@ function marketSignal(p,series,time,fee,now=Date.now(),offline=false){
    emptied?'+ Supply recently fell to zero':'• Consider listing existing stock',
    confirmed?'• Recent estimated sale near this price':quiet?'− No estimated sales since the spike':'− Demand at this price is unconfirmed']
   return {action:'Sell',tone:'sell',confidence:'Low',reason:lines.join('\n'),forecast,spike:true}
+ }
+ // Phase 2. Score the current snapshot only. The baseline tier is not
+ // persistent state and no outcome after the snapshot enters this score.
+ let buy=false
+ const change=p.ask/series.get(end-3)?.ask-1
+ if(!sell&&p.recent>0&&forecast>=1&&Math.min(base,recent)*keep>=p.ask*1.03&&
+    Number.isFinite(change)&&change>=-.45&&supply!=null&&supply<=.35){
+  let observations=0,recoveries=0
+  for(let h=end-167;h<=end-3;h++){
+   const x=series.get(h),y=series.get(h+3)
+   if(!(x?.ask>0&&x.ask<=p.ask*1.1&&y?.ask>0&&Number.isFinite(y.sold)))continue
+   observations++
+   if(y.ask*keep>x.ask&&y.sold>0)recoveries++
+  }
+  const clip=x=>Math.min(1,Math.max(0,x))
+  const bounce=(recoveries+1)/(observations+4)
+  const score=25*(active/reported)+10*clip((forecast/p.listed)/.6)+25*clip(bounce/.6)+
+   15*clip((1-p.ask/recent)/.25)+10*(clear/day.length)+5*clip((forecast/expected)/1.5)+
+   5*clip((.35-supply)/.55)+5*clip((change+.35)/.3)
+  buy=score>=(baselineBuy?45:75)
  }
  const action=buy?'Buy':sell?'Sell':'Hold'
  const confidence=!buy&&(sell||Math.abs(delta)<.05)&&week.length>=150&&reported>=150&&active>=84&&p.coverage===24&&supply!=null&&trend!=null&&Math.abs(trend)<.15?'High':

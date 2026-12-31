@@ -1,5 +1,6 @@
 ;(()=>{
  const releases=[
+  ['1.18.0','Buy recommendations','Buy signals now consider recent sales consistency, price recoveries after fees and available supply.'],
   ['1.17.1','Heatmap price adjustments','See estimates based on recent prices after a market shift. Buy Materials now compares costs within each week.'],
   ['1.17.0','Live heatmap recommendations','Check current buying and selling conditions, see score factors on hover and review crafting costs alongside net profit.'],
   ['1.16.1','Market details and auction prices','Clearer tooltips, on-demand auction prices and low-confidence sell signals for extreme price spikes.'],
