@@ -1,5 +1,6 @@
 ;(()=>{
  const releases=[
+  ['1.16.0','Item recommendations and clearer charts','See Buy, Sell or Hold on item pages. Hover or tap for confidence and reasons. Sell Speed now recognizes sustained high demand.'],
   ['1.15.0','Watchlist and crafting routes','Track prices and targets across professions. Open ingredients directly, jump back to recipes, and compare buying with crafting intermediate materials.'],
   ['1.14.0','Faster profession pages','Profession tables load smaller market snapshots and skip the duplicate preview on fast connections. Saved prices remain available on slow connections.'],
   ['1.13.0','Faster item history','Charts and heatmaps load smaller history files and reuse recent downloads across pages.'],

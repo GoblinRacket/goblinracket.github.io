@@ -166,7 +166,13 @@ function turnover(p,qty){
  if(![p.sold,p.recent,p.depth5].every(n=>Number.isFinite(n)&&n>=0)||!(p.ask>0))return null
  const rate=(.65*p.sold/24+.35*p.recent/3)*(p.confidence??1)
  const hours=rate?(p.depth5+qty)/rate:Infinity
- return {rate,hours,band:hours<2?0:hours<8?1:hours<24?2:3}
+ // Clearance of all nearby supply remains the conservative scoring input.
+ const clearance=hours<2?0:hours<8?1:hours<24?2:3
+ // A small competitive listing can move fast in a liquid market even if
+ // clearing every auction within 5% would take several hours.
+ const liquid=p.coverage===24&&!p.partialRecent&&p.listed>0&&p.sold>=2*p.listed&&
+  p.recent>=Math.max(100,qty*10,p.listed*.15)&&hours<12
+ return {rate,hours,clearance,band:liquid?0:clearance,liquid}
 }
 // Use a single historical horizon for the output and all material routes.
 // The bulk snapshot includes now and 23 previous hours.
@@ -253,7 +259,7 @@ function scoreFor(profit,roi,p,speed,momentum,plan){
  const logScale=(value,max)=>cap(Math.log1p(value)/Math.log1p(max))
  const parts=[
   10*logScale(profit/100,1000),
-  10*cap(roi/100),speedBands[speed.band][2],
+  10*cap(roi/100),speedBands[speed.clearance??speed.band][2],
   10*logScale(p.sold,10000),
   20*cap(momentum/100),
   30*logScale((plan?.profit||0)/100,5000),

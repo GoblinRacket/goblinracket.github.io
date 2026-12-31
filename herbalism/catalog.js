@@ -19,7 +19,7 @@ if(gatheringBook?.prof==='Enchanting'){
 const herbFactors=[
  [1,'Sales volume',25,'24h estimated sales on a log scale up to 50,000 units.'],
  [0,'Price per unit',20,'Lowest buyout on a log scale up to 100g.'],
- [2,'Sell speed',20,'Fast earns 20, Medium 12, Slow 5 and Very Slow 0.'],
+ [2,'Supply clearance',20,'Estimated time to clear nearby supply. Under 2h earns 20, under 8h 12, under 24h 5, otherwise 0.'],
  [3,'Price momentum (3h)',20,'Full points for a 50% rise over three hours.'],
  [4,'Demand acceleration',15,'Compares the last 3h to the preceding 21h. Triple the hourly pace with at least 30 recent and 7 earlier sales earns full points.']]
 function herbRow(r){
@@ -30,7 +30,7 @@ function herbRow(r){
   const earlier=p.sold-p.recent
   const acceleration=!p.partialRecent&&earlier>=7&&p.recent>=10?Math.min(1,Math.max(0,(7*p.recent/earlier-1)/2))*Math.min(1,p.recent/30):0
   const log=(n,max)=>Math.min(1,Math.log1p(n)/Math.log1p(max))
-  parts=[20*log(sale/100,10000),25*log(p.sold,50000),[20,12,5,0][speed.band],Math.min(20,Math.max(0,p.trend*.4)),15*acceleration].map(Math.round)
+  parts=[20*log(sale/100,10000),25*log(p.sold,50000),[20,12,5,0][speed.clearance],Math.min(20,Math.max(0,p.trend*.4)),15*acceleration].map(Math.round)
   raw=parts.reduce((s,v)=>s+v,0)
   ;({value:score,penalty}=adjustScore(p,raw))
  }

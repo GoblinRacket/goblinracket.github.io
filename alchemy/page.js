@@ -76,6 +76,7 @@ function headerHint(k){
 }
 // The table compares individual items. Budgets and scores still use whole crafts.
 function tableValue(e,key){
+ if(key==='sell'&&e.speed)return e.speed.band*100+Math.min(99,e.speed.hours)
  const v=e[key]
  return v!=null&&!catalog.enchants&&(key==='cost'||key==='profit')?v/e.r.qty:v
 }
@@ -365,7 +366,7 @@ function explainScore(id){
  const rows=catalog.gathering?herbFactors:[
   [5,'Estimated batch profit',30,batchInfo+' Log scale up to 50g. Estimates refine as market history and material prices load.'],
   [4,'Profit momentum (3h)',20,'Each 5% of positive 3h Profit Trend earns one point, rounded to the nearest point.'],
-  [2,'Sell speed',15,'Fast earns 15, Medium 9, Slow 4 and Very Slow 0.'],
+  [2,'Supply clearance',15,'Estimated time to clear nearby supply. Under 2h earns 15, under 8h 9, under 24h 4, otherwise 0.'],
   [0,'Net profit per craft',10,'After the AH cut. Log scale up to 10g per craft.'],
   [1,'Return on investment',10,'Net profit divided by material cost. Full points at 100% ROI.'],
   [3,'Sales volume',10,'Estimated sales in 24 hours. Log scale up to 10,000 units.'],

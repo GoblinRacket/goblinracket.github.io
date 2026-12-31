@@ -110,6 +110,17 @@ $('watch').onclick=()=>{
  if(current)watchItems.toggle(expanded,current.name,state.key,current.sale)
 }
 window.addEventListener('watchchange',showWatch)
+function showSignal(){
+ if(!current)return
+ const el=$('signal'),fee=houses.find(h=>h.key===state.key).fee
+ const a=marketSignal(current.p,histories.get(expanded),state.time,fee,Date.now(),current.offline)
+ el.textContent=a.action
+ el.dataset.tone=a.tone
+ el.setAttribute('aria-label','Recommendation: '+a.action)
+ el.dataset.hint=a.reason
+ el.dataset.confidence=a.confidence||''
+ if(owner===el)showHint(el)
+}
 async function loadItem(){
  const token=++request,key=$('market').value
  clearTimeout(refreshTimer)
@@ -127,7 +138,7 @@ async function loadItem(){
   if(!Number.isSafeInteger(expanded)||expanded<1)throw Error()
   const d=await marketArchive.market(key)
   if(token!==request)return
-  if(current&&d.t===state.time&&!d.offline&&$('status').hidden)return
+  if(current&&d.t===state.time&&!current.offline&&!d.offline&&$('status').hidden)return
   itemSearch(d,token)
   const live=d.items.find(i=>i.id===expanded)
   const item=live||(await marketArchive.catalog(key))[expanded]
@@ -148,7 +159,7 @@ async function loadItem(){
   const r={id:expanded,item:expanded,name,r:[],qty:1}
   clearHistory()
   state.prices=prices
-  current={name,r,p,crafts,prepareCraft,sold:p.observedSold,sale:ask,speed:turnover(p,1)}
+  current={offline:d.offline,name,r,p,crafts,prepareCraft,sold:p.observedSold,sale:ask,speed:turnover(p,1)}
   catalog.recipes=[r]
   histories.set(expanded,series);loaded.set(expanded,720)
   state.time=d.house.snapshot
@@ -157,7 +168,7 @@ async function loadItem(){
   document.title=item.name+' · Goblin Racket'
   $('price').innerHTML=money(ask)
   $('watch').hidden=false;showWatch();watchItems.professions(expanded,crafts,itemCrafts.gather[expanded]||[])
-  $('speed').innerHTML=speedLabel(current)
+  $('speed').innerHTML=speedLabel(current);showSignal()
   $('reference').href='https://www.wowhead.com/forever/item='+expanded
   $('panel').hidden=false
   $('status').hidden=!d.offline&&p.coverage===24
@@ -170,6 +181,7 @@ async function loadItem(){
   showPeriod();syncCharts()
  }catch{
   if(token!==request)return
+  if(current){current.offline=true;showSignal()}
   $('status').hidden=false
   $('status').textContent=state.time?'Refresh failed. Showing the last snapshot.':'Item data unavailable for this market. Try a different auction house.'
  }finally{
@@ -184,10 +196,10 @@ $('market').value=selectedHouse().key
 $('market').onchange=loadItem
 $('stamp').insertAdjacentHTML('afterend',zonePicker())
 $('sources').onclick=()=>{
- $('help').textContent='AH price is the lowest listed buyout. Header trends compare the current buyout with 3, 12 and 24 hours ago. Chart change compares the first and last plotted prices. Estimated sales can include cancellations. Sell speed uses recent demand and supply near the current price.'
+ $('help').textContent='AH price is the lowest listed buyout. Header trends compare the current buyout with 3, 12 and 24 hours ago. Chart change compares the first and last plotted prices. Estimated sales can include cancellations. Sell speed uses recent demand and supply near the current price. Recommendations compare current prices with the last day and week, expected demand, available supply and the market fee. Confidence reflects data quality and stability. Actual sales may differ.'
  $('close').parentElement.showModal()
 }
 $('close').onclick=()=>$('close').parentElement.close()
 $('pic').onerror=()=>{if(!$('pic').src.endsWith('logo.webp'))$('pic').src='../assets/logo.webp'}
-setInterval(stamp,60000)
+setInterval(()=>{stamp();showSignal()},60000)
 loadItem()
