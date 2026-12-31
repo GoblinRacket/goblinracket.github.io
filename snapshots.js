@@ -110,7 +110,7 @@ const marketArchive=(()=>{
   if(prior&&!prior.offline&&prior.t===await version&&valid(prior))return prior
   let small
   try{
-   small=await load(path,valid,false,3500)
+   small=await load(path,valid,false,8000)
    if(!small.offline&&small.t>=(await version||0)){
     if(latest.size>=6)latest.delete(latest.keys().next().value)
     latest.set(path,small)
