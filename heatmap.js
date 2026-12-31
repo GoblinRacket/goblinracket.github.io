@@ -19,34 +19,47 @@ const marketHeat=(()=>{
   }
   return price>0?{price,stock:Number.isFinite(stock)?stock:null}:null
  }
- function summarize(end,zone,point,buy){
+ function summarize(end,zone,point,buy,materials=false){
   const formatter=new Intl.DateTimeFormat('en-US',{timeZone:zone,weekday:'short',day:'numeric',hour:'numeric',hourCycle:'h23'})
+  const weeks=[[],[],[],[]]
   const groups=Array.from({length:168},()=>new Map())
   for(let h=end-671;h<=end;h++){
    const x=point(h)
    if(!(x?.price>0))continue
+   const week=Math.floor((end-h)/168)
+   if(Number.isFinite(buy?x.stock:x.sold))weeks[week].push(x.price)
    const parts=Object.fromEntries(formatter.formatToParts(h*3600000).map(p=>[p.type,p.value]))
    // A repeated local hour at the fall clock change counts only once.
-   groups[days.indexOf(parts.weekday)*24+Number(parts.hour)].set(parts.day,x)
+   groups[days.indexOf(parts.weekday)*24+Number(parts.hour)].set(parts.day,{...x,week})
   }
+  const levels=weeks.map(median),recent=levels[0],prior=median(weeks.slice(1).flat())
+  const covered=weeks[0].length>=84&&weeks.slice(1).every(a=>!a.length||a.length>=24)
+  const normalize=materials&&covered
+  const shifted=!materials&&covered&&prior>0&&Math.abs(Math.log(recent/prior))>Math.log(1.25)
   const all=[]
   const cells=groups.map((group,i)=>{
    const rows=[...group.values()].filter(x=>Number.isFinite(buy?x.stock:x.sold))
    all.push(...rows)
    const mid=k=>median(rows.map(x=>x[k]))
-   return {i,n:rows.length,price:mid('price'),stock:mid('stock'),sold:mid('sold'),ok:rows.length>=3}
+   const historical=mid('price')
+   const price=normalize?median(rows.map(x=>x.price*recent/levels[x.week])):historical
+   return {i,n:rows.length,price,historical,stock:mid('stock'),sold:mid('sold'),ok:rows.length>=3}
   })
   const eligible=cells.filter(c=>c.ok)
   function percentile(c,k){
    return eligible.reduce((s,r)=>s+(r[k]<c[k]?1:r[k]===c[k] ? 0.5 : 0),0)/eligible.length
   }
   for(const c of eligible){
+   // Keep the independent live materials badge on its frozen timing inputs.
+   if(normalize)c.originalScore=.8*(1-percentile(c,'historical'))+.2*percentile(c,'stock')
    const rank=percentile(c,'price')
    c.score=buy ? 0.8*(1-rank)+.2*percentile(c,'stock'):.6*rank+.4*percentile(c,'sold')
   }
   eligible.sort((a,b)=>b.score-a.score||(buy?a.price-b.price:b.price-a.price)||b.n-a.n)
   const best=eligible.filter(c=>buy?c.stock>=1:c.sold>0).filter(c=>c.score>.5).slice(0,3)
-  return {cells,best,count:eligible.length,base:median(all.map(x=>x.price))}
+  const base=normalize?recent:median(all.map(x=>x.price))
+  if(shifted)for(const c of eligible)c.estimate=c.price*recent/base
+  return {cells,best,count:eligible.length,base,normalize,shifted,recent}
  }
  const expandIcon='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3H8 M12 3H17V8 M17 12V17H12 M8 17H3V12"/></svg>'
  let lastMark
@@ -98,6 +111,8 @@ const marketHeat=(()=>{
     <ul class="hmLegend"><li><i style="background:${colors.at(-1)}"></i>Strong</li><li><i style="background:${colors[3]}"></i>Average</li><li><i style="background:${colors[0]}"></i>Weak</li><li><i style="background:#28342f"></i>Too little data</li><li><i style="border:2px solid #ffca59"></i>Current hour</li></ul>
     <h3>What the percentages mean</h3>
     <p>On Sell, <strong>+15%</strong> means the median asking price for that hour was 15% above the 28-day median. A smaller increase can rank higher if more units typically sell.</p>
+    <p>After a large market shift, Est. ask applies that historical percentage to the latest 7-day median. Hover over the estimate for the original figures. This is a reference price, not a forecast of a sale.</p>
+    <p>Adjusted costs compare each ingredient set with its own week’s median cost, then apply the typical difference to the latest 7-day median.</p>
     <h3>Data reliability</h3>
     <ul><li>Each square needs data from at least three matching weeks.</li>
     <li>One set includes all ingredients for one craft. For each hour we compare buying, vendor prices and eligible subcrafts. Whole crafts include any surplus.</li>
@@ -172,14 +187,15 @@ const marketHeat=(()=>{
     }
     const q=at(r.item)
     return q&&{price:q.ask,stock:q.listed,sold:q.sold}
-   },buy)
+   },buy,materials)
    const offline=entry.offline||!!state.message
    if(offline||!state.time||Date.now()-state.time>=2*hour){
     pass.signal={action:'Insufficient data',tone:'unknown',reason:'Waiting for a fresh market update'}
    }else if(materials){
     const when=new Date()
     const slot=days.indexOf(dateLabel(when,{weekday:'short'}))*24+Number(dateLabel(when,{hour:'numeric',hourCycle:'h23'}))
-    pass.signal=materialSignal(cost(id=>state.prices.get(id)),prior,pass.result.cells[slot])
+    const cell=pass.result.cells[slot]
+    pass.signal=materialSignal(cost(id=>state.prices.get(id)),prior,{...cell,score:cell.originalScore??cell.score})
    }else{
     const series=histories.get(r.item)||new Map()
     const fee=state.fee??houses.find(h=>h.key===state.key).fee
@@ -191,7 +207,8 @@ const marketHeat=(()=>{
     }
    }
   }
-  const {cells,best,count,base}=pass.result
+  const {cells,best,count,base,normalize,shifted,recent}=pass.result
+  if(shifted||normalize)host.querySelector('.hmHead small').append(shifted?' · Market shift':' · Adjusted costs')
   const badge=document.createElement('button'),a=pass.signal
   badge.type='button';badge.className='hmSignal';badge.textContent=a.action
   badge.dataset.tone=a.tone
@@ -206,16 +223,18 @@ const marketHeat=(()=>{
    return (n>0?'+':'')+n+'%'
   }
   const detail=c=>{
-   const entries=[['Selected hour',clock(c.i)],[materials?'Median cost':'Median ask',money(c.price)],
+   const adjusted=c.ok&&(normalize||shifted)
+   const hint=adjusted?' tabindex="0" data-heading="Price comparison" data-hint="Historical median '+money(c.historical,false)+'&#10;7-day median '+money(recent,false)+'&#10;'+(normalize?'Adjusted for weekly cost changes':'Based on the historical percentage')+'"':''
+   const entries=[['Selected hour',clock(c.i)],[adjusted?(normalize?'Est. cost':'Est. ask'):materials?'Median cost':'Median ask',money(c.estimate??c.price)],
     ...(materials?[]:[['Est. sold / hr',num(c.sold)]]),[materials?'Median sets':'Median listed',num(c.stock)],
-    ['vs. 28d median',c.ok?delta(c):'—'],['Weeks',c.n+' / 4']]
-   return entries.map(([label,v])=>'<div><small>'+label+'</small><b>'+v+'</b></div>').join('')
+    [normalize?'vs. 7d median':'vs. 28d median',c.ok?delta(c):'—'],['Weeks',c.n+' / 4']]
+   return entries.map(([label,v],j)=>'<div'+(j===1?hint:'')+'><small>'+label+'</small><b>'+v+'</b></div>').join('')
   }
   const cards=best.map((c,j)=>'<button data-best="'+c.i+'"><em>#'+(j+1)+'</em> '+clock(c.i)+' <span>'+delta(c)+'</span></button>').join('')
   const hours=Array.from({length:24},(_,i)=>'<span>'+(i%12||12)+'</span>').join('')
   const grid=cells.map(c=>{
    const rank=best.indexOf(c)
-   const label=clock(c.i)+(c.ok?', '+money(c.price,false)+', '+delta(c)+', '+c.n+' weeks':', insufficient data')
+   const label=clock(c.i)+(c.ok?', '+(shifted||normalize?'estimated ':'')+money(c.estimate??c.price,false)+', '+delta(c)+', '+c.n+' weeks':', insufficient data')
    return (c.i%24?'':'<b>'+days[c.i/24]+'</b>')+'<button data-slot="'+c.i+'" aria-label="'+label+'" '+'style="background:'+(c.ok?colors[Math.floor(c.score*colors.length)]:'#28342f')+'">'+(rank<0?'':rank+1)+'</button>'
   }).join('')
   host.insertAdjacentHTML('beforeend','<div class="hmPicks">'+(cards||'No strong hours in this period.')+'</div>'+

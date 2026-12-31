@@ -1,5 +1,6 @@
 ;(()=>{
  const releases=[
+  ['1.17.1','Heatmap price adjustments','See estimates based on recent prices after a market shift. Buy Materials now compares costs within each week.'],
   ['1.17.0','Live heatmap recommendations','Check current buying and selling conditions, see score factors on hover and review crafting costs alongside net profit.'],
   ['1.16.1','Market details and auction prices','Clearer tooltips, on-demand auction prices and low-confidence sell signals for extreme price spikes.'],
   ['1.16.0','Item recommendations and clearer charts','See Buy, Sell or Hold on item pages. Hover or tap for confidence and reasons. Sell Speed now recognizes sustained high demand.'],
