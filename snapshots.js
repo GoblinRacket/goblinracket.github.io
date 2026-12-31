@@ -10,32 +10,56 @@ const marketArchive=(()=>{
   if(!valid(data))throw Error('Invalid archive')
   return data
  }
- async function load(path,valid){
+ async function load(path,valid,history){
   const url=root+path+'.gz'
   let cache
   try{cache=await caches.open('gr-snapshots-v1')}catch{}
+  // Reuse small history files across pages for at most five minutes.
+  // The validator also checks the market and hour before accepting a hit.
+  if(history&&cache){
+   try{
+    const saved=await cache.match(url)
+    const age=Date.now()-Number(saved?.headers.get('x-gr-saved'))
+    if(age>=0&&age<300000)return await decode(saved,valid)
+   }catch{}
+  }
   try{
-   const response=await fetch(url,{signal:AbortSignal.timeout(15000)})
+   const response=await fetch(url,{signal:AbortSignal.timeout(history?4500:15000)})
    const copy=response.clone(),d=await decode(response,valid)
-   if(cache)cache.put(url,copy).catch(()=>{})
+   if(cache){
+    const entry=history?new Response(copy.body,{headers:{'x-gr-saved':String(Date.now())}}):copy
+    cache.put(url,entry).catch(()=>{})
+   }
    return d
   }catch(err){
+   // Even offline, a small file must still match the requested market hour.
    const saved=await decode(await cache?.match(url),valid)
    Object.defineProperty(saved,'offline',{value:true})
    return saved
   }
  }
- function get(path,valid){
-  const prior=requests.get(path)
+ function get(path,valid,end){
+  const key=end===undefined?path:path+'@'+end
+  const prior=requests.get(key)
   if(prior?.until>Date.now())return prior.task
-  const task=load(path,valid).catch(err=>{requests.delete(path);throw err})
+  const task=load(path,valid,end!==undefined).catch(err=>{if(requests.get(key)?.task===task)requests.delete(key);throw err})
   if(requests.size>=36)requests.delete(requests.keys().next().value)
-  requests.set(path,{task,until:Date.now()+300000})
+  requests.set(key,{task,until:Date.now()+300000})
   return task
+ }
+ async function historyFile(key,id,end){
+  const part=id%128
+  try{
+   const small=await get(key+'/h128/'+part,d=>
+    d.house===key&&d.part===part&&d.end===end&&!!d.items,end)
+   const row=small.items[id]
+   if(Array.isArray(row)&&row.length===3&&row.every(Array.isArray))return small
+  }catch{} // A CDN edge may still have the previous hour during publication.
+  return get(key+'/'+(id%16),d=>Number.isInteger(d.end)&&!!d.items)
  }
  async function series(key,id,time,p){
   const end=Math.floor(time/hour)
-  const shard=await get(key+'/'+(id%16),d=>Number.isInteger(d.end)&&!!d.items)
+  const shard=await historyFile(key,id,end)
   const [prices=[],units=[],stock=[]]=shard.items[id]||[]
   const len=Math.min(720,Math.max(p?.asks?.length||0,prices.length+end-shard.end,0))
   const t=[],ask=[],sold=[],listed=[]

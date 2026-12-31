@@ -54,6 +54,7 @@ async function update(){
   if(gen===generation)state.message=state.time?'Market unavailable. Showing saved prices.':'No market snapshot available. Search is still available.'
  }finally{
   if(gen===generation){
+   if(state.waitingForSnapshot){lastTime=0;state.waitingForSnapshot=false}
    state.loading=false
    clearTimeout(timer);timer=setTimeout(update,marketArchive.delay(state.time))
    refresh()
@@ -134,6 +135,9 @@ function inspect(r){
  const ids=[...new Set([...(r.bop||catalog.enchants?[]:[r.item]),...materials])]
  inspectedIds=ids
  ids.forEach(prepare)
+ // The bundled preview may be hours behind the archive. Wait for the
+ // first market request to settle before choosing an hour for history.
+ if(!state.fetched&&state.loading){state.waitingForSnapshot=true;return}
  for(const id of ids){
   if(loaded.get(id)>=720||pending.has(id))continue
   const task={size:720}
