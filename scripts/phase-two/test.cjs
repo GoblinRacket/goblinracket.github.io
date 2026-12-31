@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict')
+const {trade,rank}=require('./candidate.cjs')
+const {buyFeatures}=require('./features.cjs')
+const h=1000
+const history=new Map(Array.from({length:168},(_,i)=>[h-i,{ask:i?100:77,listed:20,sold:10}]))
+const p={ask:77,listed:20,sold:240,recent:30}
+const x=buyFeatures(p,history,h,30)
+assert.equal(trade(false,x),true)
+history.set(h+1,{ask:900,sold:5,listed:40})
+assert.deepEqual(buyFeatures(p,history,h,30),x)
+for(const override of [{ask:99},{ask:40},{listed:80},{recent:0}])assert.equal(trade(true,buyFeatures({...p,...override},history,h,30)),false)
+assert.equal(trade(false,[.15,.15,.8,.5,.3,.75,-.15,0,.3]),false)
+assert.equal(trade(true,[.15,.15,.8,.5,.3,.75,-.15,0,.3]),true)
+const rows=Array.from({length:4},(_,i)=>[i,.7,.6,i/4,i/4,1-i/4,10,4])
+assert.deepEqual(rank('buy',[0,1,2],rows),[3,2,1])
+assert.deepEqual(rank('sell',[1,2,3],rows),[0,1,2])
+assert.deepEqual(rank('sell',[1,2,3],[]),[1,2,3])
