@@ -72,9 +72,16 @@ const zones=[['auto','Automatic (local)'],['America/New_York','Eastern'],['Ameri
 const currentZone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'
 let zoneChoice=saved('timeZone','auto')
 if(!zones.some(([id])=>id===zoneChoice))zoneChoice='auto'
-const displayZone=()=>zoneChoice==='auto'?currentZone():zoneChoice
-const dateLabel=(t,opts)=>new Date(t).toLocaleString('en-US',{timeZone:displayZone(),...opts})
-const zoneLabel=t=>new Intl.DateTimeFormat('en-US',{timeZone:displayZone(),timeZoneName:'short'}).formatToParts(t).find(p=>p.type==='timeZoneName').value
+let localZone=currentZone()
+const displayZone=()=>zoneChoice==='auto'?localZone:zoneChoice
+const dateFormats=new Map()
+function dateFormat(opts){
+ const zone=displayZone(),key=zone+JSON.stringify(opts)
+ if(!dateFormats.has(key))dateFormats.set(key,new Intl.DateTimeFormat('en-US',{timeZone:zone,...opts}))
+ return dateFormats.get(key)
+}
+const dateLabel=(t,opts)=>dateFormat(opts).format(t)
+const zoneLabel=t=>dateFormat({year:'numeric',timeZoneName:'short'}).formatToParts(t).find(p=>p.type==='timeZoneName').value
 function zonePicker(){
  return '<label class="zone"><span></span><select aria-label="Display time zone">'+zones.map(([id,title])=>'<option value="'+id+'"'+(zoneChoice===id?' selected':'')+'>'+title+'</option>').join('')+'</select></label>'
 }
@@ -324,6 +331,7 @@ function money(n,colored=true){
 function tint(v){return v==null?'':v>0?'up':v<0?'down':''}
 function num(v){return v==null?missing:fmt(v)}
 function stamp(){
+ if(zoneChoice==='auto')localZone=currentZone()
  const el=$('stamp'),now=Date.now(),age=Math.max(0,now-state.time)
  const mins=Math.floor(age/60000)
  el.dataset.age=!state.time?'none':age>2*hour?'old':age>=hour?'late':'new'

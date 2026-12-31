@@ -113,9 +113,11 @@ const marketHeat=(()=>{
    })
   }
   if(!entry)return
-  for(const host of document.querySelectorAll('.hm'))paint(host)
+  // The dialog and the compact chart share the same selection and data.
+  const pass={}
+  for(const host of document.querySelectorAll('.hm'))paint(host,pass)
  }
- function paint(host){
+ function paint(host,pass){
   const materials=mode==='Buy Materials',buy=mode!=='Sell'
   const craftable=catalog.standalone?entry.crafts?.length:!catalog.gathering
   if(materials&&catalog.standalone&&craftable)entry.prepareCraft(entry)
@@ -150,12 +152,13 @@ const marketHeat=(()=>{
   if(materials&&(entry.blocked||!r.r.length))return message('Material pricing unavailable for this recipe.')
   if(ids.some(id=>pending.has(id)))return message('Loading hourly history…')
   const end=Math.floor(state.time/hour)
-  const {cells,best,count,base}=summarize(end,zone,h=>{
+  pass.result??=summarize(end,zone,h=>{
    const at=id=>histories.get(id)?.get(h)
    if(materials)return basket(r.r,at,catalog.vendor)
    const q=at(r.item)
    return q&&{price:q.ask,stock:q.listed,sold:q.sold}
   },buy)
+  const {cells,best,count,base}=pass.result
   if(!count)return message(ids.some(id=>historyErrors.has(id))?'History unavailable. Reopen this item to retry.':'Not enough history yet. Each hour needs data from at least three matching weeks.')
   if(previousZone!==zone){picked=null;previousZone=zone}
   const delta=c=>{

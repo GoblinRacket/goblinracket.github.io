@@ -60,7 +60,12 @@ const marketInsights=(()=>{
   if(Number.isFinite(value))points.set(end,[time,value])
   function plot(){
    const zone=picker.value==='auto'?Intl.DateTimeFormat().resolvedOptions().timeZone:picker.value
-   const date=(t,opts)=>new Date(t).toLocaleString('en-US',{timeZone:zone,...opts})
+   const formats=new Map()
+   const date=(t,opts)=>{
+    const key=JSON.stringify(opts)
+    if(!formats.has(key))formats.set(key,new Intl.DateTimeFormat('en-US',{timeZone:zone,...opts}))
+    return formats.get(key).format(t)
+   }
    const size=ranges[period],first=end-size+1
    const data=[...points].filter(([h])=>h>=first&&h<=end).sort((a,b)=>a[0]-b[0])
    const values=data.map(([,r])=>r[1])

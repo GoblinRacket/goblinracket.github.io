@@ -1,5 +1,6 @@
 ;(()=>{
  const releases=[
+  ['1.12.0','Faster profession tables','Sorting and filtering reuse existing recipes. Ingredient updates arrive together to reduce interruptions while browsing charts and heatmaps.'],
   ['1.11.2','Item material heatmaps','Open Buy Materials on crafted item pages to compare ingredient costs by hour. Hover over a homepage statistic to see the comparison period.'],
   ['1.11.1','Clearer heatmaps','Hours are grouped under AM and PM. Select the info icon beside a buying or selling title for ranking weights, colors and examples.'],
   ['1.11.0','Market insights','Open market statistics for detailed trends. Compare item prices, material costs and selling hours in expanded heatmaps. Search for another item directly from Item Market.'],

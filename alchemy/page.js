@@ -66,17 +66,74 @@ function tableValue(e,key){
 function yieldText(r,n=1){
  return r.max?(n*r.qty)+'–'+(n*r.max):String(n*r.qty)
 }
+// Only the one-craft table model is reusable. Expanded batch calculations
+// always read the current quantity and history.
+let tableInputs=[],tableModels=new Map()
+function tableModel(){
+ const inputs=[state.key,state.time,state.prices,state.historyRevision,state.check,state.fee,period,goldBudget()]
+ if(inputs.some((value,i)=>value!==tableInputs[i])){
+  tableInputs=inputs
+  tableModels.clear()
+ }
+ return r=>{
+  if(!tableModels.has(r))tableModels.set(r,computeRow(r))
+  return tableModels.get(r)
+ }
+}
 function row(e){
  const im=catalog.icons[e.r.item]
  const yieldBadge=!catalog.enchants&&(e.r.max||e.r.qty>1)?`<span class="yieldBadge" title="Makes ${yieldText(e.r)} per craft · Table prices per unit${e.r.max?' at minimum yield':''}">×${yieldText(e.r)}</span>`:''
  const icon=im?'https://render.worldofwarcraft.com/forever-us/icons/56/'+im:fallbackIcon
- const first='<div class="cell">'+star(e.id)+'<button class="item" aria-expanded="'+(expanded===e.id)+'"><img alt="" loading="lazy" src="'+icon+'">'+e.name+yieldBadge+'</button></div>'
+ const first='<div class="cell">'+star(e.id)+'<button class="item" aria-expanded="false"><img alt="" loading="lazy" src="'+icon+'">'+e.name+yieldBadge+'</button></div>'
  const values=catalog.enchants?enchantCells(e,first):catalog.gathering?[first,money(e.sale),herbTrend(e),speedLabel(e),num(e.sold),scoreBadge(e),riskLabel(e)]:[first,
  e.blocked?'Review':(e.estimate&&e.cost!=null?'≈ ':'')+money(tableValue(e,"cost")), 
  e.r.bop?`<span class="bound">${e.r.reload?'Reload':'Soulbound'}</span>`:money(e.sale),signed(tableValue(e,"profit")),trendLabel(e),e.r.bop?missing:speedLabel(e),num(e.sold),
  scoreBadge(e),riskLabel(e)]
- return '<tr class="recipe '+(expanded===e.id?'selected':'')+'" data-id="'+e.id+'">'+values.map((v,i)=>'<td data-label="'+columns[i][1]+'">'+v+'</td>').join('')+'</tr>'+
- (expanded===e.id?'<tr><td colspan="'+columns.length+'"  class="detail" id="detail">'+details(e)+'</td></tr>':'')
+ return '<tr class="recipe" data-id="'+e.id+'">'+values.map((v,i)=>'<td data-label="'+columns[i][1]+'">'+v+'</td>').join('')+'</tr>'
+}
+// Reuse the actual rows (including their loaded icons) when filtering,
+// sorting or updating history. Only the selected detail is always dynamic.
+const tableRows=new Map()
+function paintRows(list){
+ const body=$('body')
+ $('detail')?.parentNode.remove()
+ const visible=new Set(list.map(e=>e.id))
+ for(const [id,record] of tableRows){
+  if(!visible.has(id))record.node.remove()
+ }
+ const updates=[]
+ for(const e of list){
+  const prior=tableRows.get(e.id)
+  if(prior?.model===e&&prior.favorite===stars.has(e.id))continue
+  const html=row(e)
+  if(prior?.html===html)prior.model=e
+  else updates.push({id:e.id,model:e,html,favorite:stars.has(e.id)})
+ }
+ if(updates.length){
+  const fragment=document.createElement('tbody')
+  fragment.innerHTML=updates.map(x=>x.html).join('')
+  const nodes=Array.from(fragment.children)
+  updates.forEach((record,i)=>{
+   tableRows.get(record.id)?.node.remove()
+   record.node=nodes[i]
+   tableRows.set(record.id,record)
+  })
+ }
+ let next=body.firstElementChild
+ for(const e of list){
+  const tr=tableRows.get(e.id).node
+  if(tr!==next)body.insertBefore(tr,next)
+  else next=next.nextElementSibling
+  const selected=e.id===expanded
+  if(tr.classList.contains('selected')!==selected){
+   tr.classList.toggle('selected',selected)
+   tr.querySelector('.item').setAttribute('aria-expanded',String(selected))
+  }
+  if(selected)showDetail(tr,e)
+ }
+}
+function showDetail(tr,e){
+ tr.insertAdjacentHTML('afterend','<tr><td colspan="'+columns.length+'" class="detail" id="detail">'+details(e)+'</td></tr>')
 }
 function recommendation(e){
  if(e.r.bop)return ''
@@ -135,7 +192,7 @@ function refresh(){
  const list=catalog.recipes.filter(r=>(!$('tradeable')?.checked||!r.bop)&&(!spec||(r.spec||'General')===spec)&&(!$('cooldowns').checked||!cooldowns.has(r.id))&&(!category||category===r.cat)&&(!toggle('stars')||stars.has(r.id))&&
  (!$('skill').value||(r.skill&&r.skill<=+$('skill').value))&&
  (!text||(catalog.gathering&&[r.source,...r.zones].some(z=>z.toLowerCase().includes(text)))||r.alias?.toLowerCase().includes(text)||r.name.toLowerCase().includes(text)||r.r.some(([i])=>catalog.names[i].toLowerCase().includes(text))))
- .map(r=>computeRow(r)).filter(e=>(maxRisk===''||e.risk!=null&&e.risk<=+maxRisk)&&(!toggle('profit')||e.profit>0)&&(!$('budget').value||(e.cost!=null&&e.cost<=Math.round(+$('budget').value*10000))))
+ .map(tableModel()).filter(e=>(maxRisk===''||e.risk!=null&&e.risk<=+maxRisk)&&(!toggle('profit')||e.profit>0)&&(!$('budget').value||(e.cost!=null&&e.cost<=Math.round(+$('budget').value*10000))))
  list.sort((a,b)=>{
   for(const [key,dir] of order){
    const x=tableValue(a,key),y=tableValue(b,key)
@@ -160,7 +217,7 @@ function refresh(){
  const old=document.querySelector('.selected')?.getBoundingClientRect().top
  const value=focused?$('batch').value:null
  const openParts=[...document.querySelectorAll('.route[open]')].map(el=>el.dataset.part)
- $('body').innerHTML=list.map(row).join('')
+ paintRows(list)
  for(const el of document.querySelectorAll('.route'))if(openParts.includes(el.dataset.part))el.open=true
  if(focused&&$('batch'))$('batch').value=value
  const pos=document.querySelector('.selected')?.getBoundingClientRect().top
@@ -201,7 +258,7 @@ $('body').onclick=e=>{
  if(r){
   tr.classList.add('selected')
   tr.querySelector('.item').setAttribute('aria-expanded','true')
-  tr.insertAdjacentHTML('afterend','<tr><td colspan="'+columns.length+'"  class="detail" id="detail">'+details(computeRow(r))+'</td></tr>')
+  showDetail(tr,computeRow(r))
   $('detail').scrollIntoView({block:'nearest'})
  }
  syncCharts()

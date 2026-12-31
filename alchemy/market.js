@@ -73,7 +73,24 @@ function switchMarket(house){
 // Use only the selected market and snapshot. Keep a bounded disk cache of
 // compact series and books. In-flight requests are shared between recipes.
 const histories=new Map(),pending=new Map(),loaded=new Map(),historyErrors=new Set()
+// Combine ingredient completions. A slow ingredient must not block the
+// current selection, and a market switch cancels the previous redraw.
+let historyTimer, inspectedIds=[]
+function historyChanged(){
+ if(!expanded)return
+ if(historyTimer!=null){
+  if(inspectedIds.some(id=>pending.has(id)))return
+  clearTimeout(historyTimer)
+ }
+ historyTimer=setTimeout(()=>{
+  historyTimer=null
+  if(expanded)refresh()
+ },inspectedIds.some(id=>pending.has(id))?300:0)
+}
 function clearHistory(){
+ clearTimeout(historyTimer)
+ historyTimer=null
+ inspectedIds=[]
  histories.clear();loaded.clear();pending.clear();historyErrors.clear()
 }
 function install(entry){
@@ -88,6 +105,7 @@ function install(entry){
   if(price?.asks?.at(offset)>0)history.set(h,{t:h*hour,ask:price.asks.at(offset),sold:price.volumes?.at(offset)??null,preview:true})
  }
  histories.set(id,history);loaded.set(id,size)
+ state.historyRevision=(state.historyRevision||0)+1
  const previous=history.get(Math.floor(state.time/hour)-24)?.ask
  const p=state.prices.get(id)
  if(p&&previous>0){p.previous[24]=previous;p.windowStart=false}
@@ -114,6 +132,7 @@ function inspect(r){
  if(!r||!state.time)return
  const materials=catalog.dependencies?.(r)||r.r.map(a=>a[0])
  const ids=[...new Set([...(r.bop||catalog.enchants?[]:[r.item]),...materials])]
+ inspectedIds=ids
  ids.forEach(prepare)
  for(const id of ids){
   if(loaded.get(id)>=720||pending.has(id))continue
@@ -156,7 +175,7 @@ async function fetchSeries(id,task,key,time){
  }finally{
   if(active()){
    pending.delete(id)
-   if(expanded)refresh()
+   historyChanged()
   }
  }
 }

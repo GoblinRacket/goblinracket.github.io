@@ -217,7 +217,10 @@ function movers(){
  if(panel.open)fullView()
 }
 $('#spans').onclick=e=>{if(e.target.tagName==='BUTTON'){span=parseInt(e.target.textContent);movers()}}
-function rank(data,house,feed){
+// Give the browser a chance to paint and accept input while ranking.
+async function rank(data,house,feed,gen){
+ let slice=performance.now()
+ const counts=new Map()
  const ranked=[],books=new Map()
  for(const {book,model} of models){
   const market=model.parseMarket(data),key=(book.prof==='Alchemy'?'':book.prof+':')+'check'
@@ -226,13 +229,20 @@ function rank(data,house,feed){
   let n=0
   for(const r of book.recipes){
    if(r.bop||pending.has(r.id))continue
+   if(performance.now()-slice>14){
+    if(globalThis.scheduler?.yield)await globalThis.scheduler.yield()
+    else await new Promise(resolve=>setTimeout(resolve,0))
+    if(gen!==generation)return
+    slice=performance.now()
+   }
    const x=model.compute(r,market,books,house.fee)
    if(x.profit>0)n++
    if(x.score>0)ranked.push({x,book})
   }
   const gathered=gatherBooks[book.prof.toLowerCase()]
-  summaries.set(book.prof,book.prof==='Enchanting'?enchantBook.recipes.length+' enchants · '+book.recipes.length+' craftable items':gathered?gathered.items.length+' '+(book.prof==='Fishing'?'catches & more':'materials')+' · '+book.recipes.length+' recipes':'<span class="up">'+n+' profitable</span> · '+book.recipes.length+' recipes')
+  counts.set(book.prof,book.prof==='Enchanting'?enchantBook.recipes.length+' enchants · '+book.recipes.length+' craftable items':gathered?gathered.items.length+' '+(book.prof==='Fishing'?'catches & more':'materials')+' · '+book.recipes.length+' recipes':'<span class="up">'+n+' profitable</span> · '+book.recipes.length+' recipes')
  }
+ for(const [prof,count] of counts)summaries.set(prof,count)
  render()
  ranked.sort((a,b)=>b.x.score-a.x.score||b.x.profit-a.x.profit)
  rankings=ranked
@@ -275,7 +285,7 @@ function switchHouse(){
    marketArchive.catalog(house.key).then(items=>{if(gen===generation&&time===d.t)indexItems(items)}).catch(()=>{})
    totals.then(rows=>{if(rows&&gen===generation&&time===d.t)stats(d.house)})
    const feed=await recipes
-   if(gen===generation)rank(d,house,feed)
+   if(gen===generation)await rank(d,house,feed,gen)
   }catch(err){
    if(gen!==generation)return
    offline=true
