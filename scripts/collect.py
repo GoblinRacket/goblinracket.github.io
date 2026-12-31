@@ -242,4 +242,7 @@ def main():
                     if modified:save(path,d)
                     return
         if modified:save(path,d)
-if __name__=='__main__':main()
+if __name__=='__main__':
+    main()
+    from partitions import sync
+    sync(ROOT)

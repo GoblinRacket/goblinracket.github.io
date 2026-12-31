@@ -189,3 +189,6 @@ def merge():
 
 if __name__ == '__main__':
     {'plan': plan, 'merge': merge}[sys.argv[1]]()
+    if sys.argv[1] == 'merge':
+        from partitions import sync
+        sync(ROOT)
