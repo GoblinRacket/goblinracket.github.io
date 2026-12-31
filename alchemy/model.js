@@ -1,9 +1,20 @@
 function createMarketModel(catalog){
+const cooldowns=new Set(catalog.cooldowns||[12216,6020,6021,9943,9944,9945,9946,9947,9948,9949,9950,13146,9840,59405])
 if(catalog.useComponents){
-const intermediates=new Map(catalog.recipes.filter(r=>!r.cd&&!r.bop&&!r.extra&&(catalog.prof==='Leatherworking'||!r.spec)).map(r=>[r.item,r]))
+const excluded=cooldowns
+const intermediates=new Map(catalog.recipes.filter(r=>!excluded.has(r.id)&&!r.cd&&!r.review&&!r.bop&&!r.extra&&r.r.length&&(catalog.prof==='Leatherworking'||!r.spec)).map(r=>[r.item,r]))
 
+// Never recursively price a conversion through itself.
+function reaches(id,target,seen){
+ if(id===target)return true
+ if(seen.has(id))return false
+ seen.add(id)
+ return intermediates.get(id)?.r.some(([sub])=>reaches(sub,target,seen))
+}
+const cyclic=[...intermediates].filter(([id,r])=>r.r.some(([sub])=>reaches(sub,id,new Set())))
+for(const [id] of cyclic)intermediates.delete(id)
 catalog.pending??=new Set()
-catalog.icon??='trade_'+catalog.prof.toLowerCase()+'.jpg'
+catalog.icon??='trade_'+(catalog.prof||'Alchemy').toLowerCase()+'.jpg'
 function component(id){
  const recipe=intermediates.get(id)
  return recipe&&!catalog.pending.has(recipe.id)?recipe:null
@@ -19,6 +30,34 @@ function chooseMaterial(id,n,buy){
  const use=make!=null&&(purchase.total==null||make<purchase.total)
  const selected=use?{id,n,total:make,method:'Craft',estimate:parts.some(p=>p.estimate)}:purchase
  return {...selected,plan:{parts,use,runs,make,purchase,extra:runs*r.qty-n,station:r.station}}
+}
+// Reuse the same whole-craft decisions with historical asks and stock.
+catalog.materialBasket=(parts,at)=>{
+ const used=new Map()
+ const buy=(id,n)=>{
+  const q=at(id),vendor=catalog.vendor[id]??Infinity
+  const ask=q?.ask>0&&(q.listed==null||q.listed>=n)?q.ask:Infinity
+  const unit=Math.min(ask,vendor)
+  return {id,n,total:Number.isFinite(unit)?n*unit:null,vendor:vendor<=ask}
+ }
+ const collect=a=>{
+  if(a.plan?.use)return a.plan.parts.forEach(collect)
+  if(!a.vendor)used.set(a.id,(used.get(a.id)||0)+a.n)
+ }
+ let price=0,stock=Infinity
+ for(const [id,n] of parts){
+  const a=chooseMaterial(id,n,buy)
+  if(a.total==null)return null
+  price+=a.total
+  collect(a)
+ }
+ for(const [id,n] of used){
+  const q=at(id)
+  if(q?.listed==null)stock=NaN
+  else if(q.listed<n)return null
+  else stock=Math.min(stock,Math.floor(q.listed/n))
+ }
+ return price>0?{price,stock:Number.isFinite(stock)?stock:null}:null
 }
 catalog.price=(id,n,market,books)=>chooseMaterial(id,n,(i,q)=>quote(i,q,market,books))
 // Historical prices have no order books, so compare historic unit asks and
@@ -112,13 +151,13 @@ function quote(id,n,market,books){
   if(!left||vendor)return {...result,total:sum+left*(vendor||0),method:left===n?'Vendor':left?'AH + vendor':'AH depth'}
   return {...result,method:'Insufficient depth'}
  }
- if(vendor&&(!p?.ask||vendor<=p.ask))return {...result,total:n*vendor,method:'Vendor'}
+ if(vendor&&(!p?.ask||vendor<=p.ask||p.listed<n))return {...result,total:n*vendor,method:'Vendor'}
  if(!p?.ask)return result
  if(p.listed<n&&!vendor)return {...result,method:'Low supply'}
  return {...result,total:p.ask*n,method:n===1?'AH':'Lowest ask',estimate:n>1}
 }
 // Recipe IDs checked against wow-forever.gg/professions/alchemy/ (Dec 20).
-const cooldowns=new Set(catalog.cooldowns||[12216,6020,6021,9943,9944,9945,9946,9947,9948,9949,9950,13146,9840,59405])
+
 const speedBands=[
  ['Fast','under 2h',15],['Medium','2 to under 8h',9],
  ['Slow','8 to under 24h',4],['Very Slow','24h or longer',0]

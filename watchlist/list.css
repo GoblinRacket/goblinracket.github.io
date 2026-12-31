@@ -1,0 +1,24 @@
+main.wrap,header .wrap{max-width:1480px;width:95%}
+body{background:#08110f;color:#e1e8e2;font-variant-numeric:tabular-nums}
+.wlTools,.actions,#period{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.wlTools{margin:22px 0 14px}#period{margin-left:auto;gap:2px}
+#summary,#stamp,.wlInfo,dialog p{color:#adc2b9;font-size:13px;line-height:1.55}
+#search{max-width:100%;width:300px}
+.wlPane{overflow:auto;border-radius:11px;border:1px solid #495342;background:#0d1d19}
+.wlPane table{width:100%;border-collapse:collapse;white-space:nowrap;table-layout:auto}
+.wlPane td,.wlPane th{padding:12px 10px;text-align:right;border-bottom:1px solid #243d33;font-size:14px;width:auto}
+.wlPane th{font:600 12px Arial;background:#183027;color:#b9d5c9}
+.wlPane :is(th,td):first-child{text-align:left}
+.wlPane td a{color:#efd393;font:bold 15px Georgia;text-decoration:none}
+.wlPane td img{width:29px;height:29px;vertical-align:middle;margin:0 9px 0 4px;border-radius:5px}
+.wlPane td a:hover{text-decoration:underline}
+.wlPane button,.actions button,#period button{border:1px solid #38584a;border-radius:6px;padding:7px 10px;background:#10241f;color:#d7e6de;cursor:pointer;white-space:nowrap}
+.wlPane button.hitTarget{color:#82f3c5;background:#164737;border-color:#54c897}
+#period button[aria-pressed=true],.actions .primary{background:#f3cd79;color:#131b15}
+.wlInfo{margin-top:16px}.positive{color:#75dfbc}.negative{color:#f29886}
+#targets{width:min(415px,95%);padding:24px;color:#eee;background:#10221e;border:1px solid #796445;border-radius:12px}
+#targets label{display:block;margin:18px 0}
+#targets input{display:block;margin-top:6px;width:100%}.actions{justify-content:flex-end;margin-top:18px}
+.wlPane #empty{padding:40px;text-align:center}.wlPane #empty[hidden]{display:none}
+.wlPane #empty a{color:var(--gold)}
+@media(max-width:730px){#period{margin:0}.wlPane thead{display:none}.wlPane :is(table,tbody,tr){display:block;min-width:0}.wlPane tr{padding:14px;border-bottom:1px solid #486254}.wlPane td{display:flex;align-items:center;justify-content:space-between;padding:6px 0;white-space:normal;border:0}.wlPane td:first-child{justify-content:start}.wlPane td:not(:first-child):before{content:attr(data-label);font:13px Arial;color:#acc4b9}}

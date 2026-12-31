@@ -1,6 +1,22 @@
 const columns=catalog.enchants?[['name','Enchantment'],['slot','Slot'],['cost','Material cost'],['trend','Cost Trend']]:catalog.gathering?[['name','Item'],['sale','AH price'],['trend','Price Trend'],['sell','Sell Speed'],['sold','Est. sold 24h'],['score','Racket Score'],['risk','Risk']]:[['name','Item'],['cost','Craft cost'],['sale','AH price'],['profit','Profit'],['trend','Profit Trend'],['sell','Sell Speed'],['sold','Est. sold 24h'],['score','Racket Score'],['risk','Risk']]
 const fallbackIcon='../assets/'+(catalog.icon||'trade_alchemy.jpg')
 const stars=new Set(saved(storagePrefix+'stars',[]))
+const outputs=new Map(catalog.recipes.filter(r=>r.item&&!r.bop&&!catalog.enchants).map(r=>[r.id,r]))
+// Preserve recipe-only stars for non-tradeable outputs and casts.
+const oldStars=watchItems.read()
+let migrated=false
+for(const id of stars){
+ const r=outputs.get(id)
+ if(!r)continue
+ if(!oldStars.some(i=>i.id===r.item))oldStars.push(watchItems.entry(r.item,r.name))
+ migrated=true
+}
+if(migrated&&watchItems.put(oldStars))save(storagePrefix+'stars',[...stars].filter(id=>!outputs.has(id)))
+function syncStars(){
+ for(const [id,r] of outputs)watchItems.has(r.item)?stars.add(id):stars.delete(id)
+}
+syncStars()
+window.addEventListener('watchchange',()=>{syncStars();refresh()})
 let order=catalog.enchants?[['name',1]]:[['score',-1]],expanded=null,batch=1
 function toggle(id){return $(id).getAttribute('aria-pressed')==='true'}
 function star(id){return '<button class="star" data-star="'+id+'" aria-label="Favorite item" aria-pressed="'+stars.has(id)+'">'+(stars.has(id)?'★':'☆')+'</button>'}
@@ -233,6 +249,14 @@ function refresh(){
   const id=linked
   linked=null
   document.querySelector('.recipe[data-id="'+id+'"] .item')?.click()
+  if(resume){
+   const view=resume;resume=null
+   if(view.batch>1&&$('batch'))setBatch(view.batch)
+   requestAnimationFrame(()=>{
+    document.querySelector('.tableBox').scrollTo(view.left,view.top)
+    window.scrollTo(0,view.y)
+   })
+  }
  }
 }
 $('body').addEventListener('error',e=>{if(e.target.tagName==='IMG'&&!e.target.src.endsWith(catalog.icon||'trade_alchemy.jpg'))e.target.src=fallbackIcon},true)
@@ -247,8 +271,10 @@ $('body').onclick=e=>{
  if(!tr)return
  const id=Number(tr.dataset.id)
  if(e.target.closest('.star')){
+  const output=outputs.get(id)
+  if(output)return watchItems.toggle(output.item,output.name,state.key,state.prices.get(output.item)?.ask)
   if(!stars.delete(id))stars.add(id)
-  save(storagePrefix+'stars',[...stars])
+  save(storagePrefix+'stars',[...stars].filter(id=>!outputs.has(id)))
   refresh()
   return
  }
@@ -401,7 +427,27 @@ $('sources').onclick=()=>{
 }
 document.onkeydown=e=>{if(!modal.open&&!$('large').open&&e.key==='/'&&!e.target.matches('input')){e.preventDefault();$('find').focus()}}
 $('stamp').insertAdjacentHTML('afterend',zonePicker())
-let linked=Number(new URLSearchParams(location.search).get('recipe'))
+// Restore a drill-down even when the browser evicts its back/forward cache.
+let resume=performance.getEntriesByType('navigation')[0]?.type==='back_forward'?history.state?.recipeView:null
+document.addEventListener('click',ev=>{
+ if(!ev.target.closest('#detail a[href*="item/?id="]'))return
+ const box=document.querySelector('.tableBox')
+ const fields={}
+ for(const id of ['find','category','skill','budget','riskFilter','spec','tradeable','cooldowns']){
+  const el=$(id)
+  if(el)fields[id]=el.type==='checkbox'?el.checked:el.value
+ }
+ history.replaceState({...history.state,recipeView:{expanded,batch,order,fields,period,stars:toggle('stars'),profit:toggle('profit'),top:box.scrollTop,left:box.scrollLeft,y:scrollY}},'')
+},true)
+if(resume){
+ for(const [id,v] of Object.entries(resume.fields)){
+  const el=$(id)
+  if(el)el[el.type==='checkbox'?'checked':'value']=v
+ }
+ for(const id of ['stars','profit'])$(id).setAttribute('aria-pressed',resume[id])
+ order=resume.order;period=resume.period
+}
+let linked=resume?.expanded||Number(new URLSearchParams(location.search).get('recipe'))
 changeMarket()
 if(!catalog.gathering)checkRecipes()
 setInterval(()=>{if(state.time&&Date.now()-state.time>2*hour&&$('stamp').dataset.age!=='old')refresh();else stamp()},60000)

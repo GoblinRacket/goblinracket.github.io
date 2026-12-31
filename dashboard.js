@@ -13,8 +13,8 @@ const change=(v,b)=>v!=null&&b>0?(v/b-1)*100:null
 const iconFor=(id,name='')=>'<img alt="" src="'+(/^\d+\.jpg$/.test(id)?'https://render.worldofwarcraft.com/forever-us/icons/56/'+id:'assets/logo.webp')+'">'
 const ids=basket.flatMap(g=>g.slice(1)),weights=basket.flatMap(([w,...items])=>items.map(()=>w/items.length))
 const models=[catalog,leatherCatalog,...Object.values(tradeBooks)].map(source=>{
- const prof=source.prof||'Alchemy',book={...source,prof,useComponents:prof!=='Alchemy'}
- if(book.useComponents)book.cooldowns=source.recipes.filter(r=>r.cd).map(r=>r.id)
+ const prof=source.prof||'Alchemy',book={...source,prof,useComponents:true}
+ if(prof!=='Alchemy')book.cooldowns=source.recipes.filter(r=>r.cd).map(r=>r.id)
  return {book,model:createMarketModel(book)}
 })
 let archive={}
@@ -142,13 +142,13 @@ function showWatchList(){
  const box=$('#watchList'),items=read('watchList')||[]
  box.hidden=!items.length
  const byId=new Map(prices.map(i=>[i.id,i]))
- box.innerHTML='<h2>Watchlist</h2><div>'+items.map(i=>{
+ box.innerHTML='<h2><a href="watchlist/">Watchlist · '+items.length+' →</a></h2><div>'+items.slice(0,8).map(i=>{
   const x=byId.get(i.id)
   return '<a href="item/?id='+Number(i.id)+'">'+safe(i.name)+' <b>'+(x?.ask>0?coin(x.ask):prices.length?'Unlisted':'—')+'</b></a>'
  }).join('')+'</div>'
 }
 window.addEventListener('pageshow',showWatchList)
-window.addEventListener('storage',showWatchList)
+window.addEventListener('watchchange',showWatchList)
 function indexItems(savedItems={}){
  showWatchList()
  const items=new Map(Object.values(savedItems).map(i=>[i.id,i]))
@@ -162,10 +162,10 @@ const speedLabels=['Fast','Medium','Slow','Very Slow']
 function racket({x,book}){
  const url=book.prof.toLowerCase().replace(' ','-')+'/'+(book.prof==='Enchanting'||gatherBooks[book.prof.toLowerCase()]?'recipes.html':'')+'?recipe='+x.id
  const band=x.speed?.band
- return '<a class="hit" href="'+url+'" title="'+safe(x.name)+'">'+iconFor(book.icons[x.r.item])+'<span>'+safe(x.name)+'<small>'+book.prof+'</small></span><span>'+coin(Math.round(x.profit/x.r.qty))+'</span><em class="tone'+band+'">'+(speedLabels[band]||'—')+'</em><b>'+x.score+'</b><em class="tone'+x.risk+'">'+(riskLabels[x.risk]||'—')+'</em></a>'
+ return '<div class="watchRow">'+watchItems.button(x.r.item,x.name,select.value,x.sale)+'<a class="hit" href="'+url+'" title="'+safe(x.name)+'">'+iconFor(book.icons[x.r.item])+'<span>'+safe(x.name)+'<small>'+book.prof+'</small></span><span>'+coin(Math.round(x.profit/x.r.qty))+'</span><em class="tone'+band+'">'+(speedLabels[band]||'—')+'</em><b>'+x.score+'</b><em class="tone'+x.risk+'">'+(riskLabels[x.risk]||'—')+'</em></a></div>'
 }
 function move(x){
- return '<a class="move" href="'+moverURL(x.id)+'" title="'+safe(x.name)+'"><img alt="" src="'+imageURL(x.icon)+'"><span>'+safe(x.name)+'</span>'+delta(x.pct)+'</a>'
+ return '<div class="watchRow">'+watchItems.button(x.id,x.name,select.value,x.ask)+'<a class="move" href="'+moverURL(x.id)+'" title="'+safe(x.name)+'"><img alt="" src="'+imageURL(x.icon)+'"><span>'+safe(x.name)+'</span>'+delta(x.pct)+'</a></div>'
 }
 const filtered=()=>rankings.filter(r=>!trade.value||r.book.prof===trade.value)
 function rankView(){

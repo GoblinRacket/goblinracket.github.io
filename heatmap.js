@@ -92,7 +92,7 @@ const marketHeat=(()=>{
     <p>On Sell, <strong>+15%</strong> means the median asking price for that hour was 15% above the 28-day median. A smaller increase can rank higher if more units typically sell.</p>
     <h3>Data reliability</h3>
     <ul><li>Each square needs data from at least three matching weeks.</li>
-    <li>One set includes all ingredients for one craft. We use vendor prices when cheaper.</li>
+    <li>One set includes all ingredients for one craft. For each hour we compare buying, vendor prices and eligible subcrafts. Whole crafts include any surplus.</li>
     <li>Cancelled auctions can inflate estimated sales.</li></ul>`
    document.body.append(box)
   }
@@ -134,7 +134,7 @@ const marketHeat=(()=>{
    mode=modes[i];picked=null;render()
    host.querySelectorAll('.hmModes button')[i].focus({preventScroll:true})
   })
-  const ids=materials?r.r.map(x=>x[0]):[r.item]
+  const ids=materials?(catalog.dependencies?.(r)||r.r.map(x=>x[0])):[r.item]
   const message=s=>host.insertAdjacentHTML('beforeend','<div class="hmEmpty">'+s+'</div>')
   if(materials&&entry.crafts?.length>1){
    const label=document.createElement('label'),select=document.createElement('select')
@@ -154,7 +154,7 @@ const marketHeat=(()=>{
   const end=Math.floor(state.time/hour)
   pass.result??=summarize(end,zone,h=>{
    const at=id=>histories.get(id)?.get(h)
-   if(materials)return basket(r.r,at,catalog.vendor)
+   if(materials)return catalog.materialBasket?catalog.materialBasket(r.r,at):basket(r.r,at,catalog.vendor)
    const q=at(r.item)
    return q&&{price:q.ask,stock:q.listed,sold:q.sold}
   },buy)

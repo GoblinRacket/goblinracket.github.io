@@ -73,15 +73,20 @@ function prepareCraft(entry,choice=selectedCraft){
  const book=itemCrafts.books[choice.prof]
  catalog.vendor=book.vendor
  const recipe={...choice,item:expanded}
- const model=createMarketModel({...book,prof:choice.prof,recipes:[recipe]})
+ const routes={...book,prof:choice.prof,useComponents:true,recipes:[...book.components.filter(r=>r.id!==choice.id),recipe]}
+ const model=createMarketModel(routes)
+ catalog.dependencies=routes.dependencies
+ catalog.materialBasket=routes.materialBasket
  entry.checking=true
  marketArchive.recipes().then(feed=>{
   if(entry!==current||entry.craft!==choice)return
-  entry.blocked=model.audit(feed).pending.has(choice.id)
+  routes.pending=model.audit(feed).pending
+  entry.blocked=routes.pending.has(choice.id)
  }).catch(()=>{
   if(entry!==current||entry.craft!==choice)return
   const check=saved((choice.prof==='Alchemy'?'':choice.prof+':')+'check',null)
-  entry.blocked=!!check?.pending?.includes(choice.id)
+  routes.pending=new Set(check?.pending||[])
+  entry.blocked=routes.pending.has(choice.id)
  }).finally(()=>{
   if(entry!==current||entry.craft!==choice)return
   entry.checking=false
@@ -97,17 +102,14 @@ function showPeriod(){
  }).join('')
 }
 function showWatch(){
- const on=saved('watchList',[]).some(i=>i.id===expanded)
+ const on=watchItems.has(expanded)
  $('watch').setAttribute('aria-pressed',on)
  $('watch').textContent=on?'★ Watching':'☆ Watch'
 }
 $('watch').onclick=()=>{
- if(!current)return
- const list=saved('watchList',[])
- const others=list.filter(i=>i.id!==expanded)
- if(list.length===others.length)others.push({id:expanded,name:$('name').textContent})
- save('watchList',others);showWatch()
+ if(current)watchItems.toggle(expanded,current.name,state.key,current.sale)
 }
+window.addEventListener('watchchange',showWatch)
 async function loadItem(){
  const token=++request,key=$('market').value
  clearTimeout(refreshTimer)
@@ -132,7 +134,9 @@ async function loadItem(){
   if(token!==request)return
   if(!item||d.t<state.time)throw Error()
   catalog.names[expanded]=item.name
-  for(const c of crafts)for(const [id] of c.r)catalog.names[id]=String(id)
+  for(const c of crafts)for(const sub of [c,...itemCrafts.books[c.prof].components]){
+   for(const [id] of sub.r)catalog.names[id]=String(id)
+  }
   const prices=parseMarket(d)
   const p=live?prices.get(expanded):{listed:0,asks:[],volumes:[],ask:null}
   const ask=p.ask
@@ -152,7 +156,7 @@ async function loadItem(){
   $('name').textContent=item.name
   document.title=item.name+' · Goblin Racket'
   $('price').innerHTML=money(ask)
-  $('watch').hidden=false;showWatch()
+  $('watch').hidden=false;showWatch();watchItems.professions(expanded,crafts,itemCrafts.gather[expanded]||[])
   $('speed').innerHTML=speedLabel(current)
   $('reference').href='https://www.wowhead.com/forever/item='+expanded
   $('panel').hidden=false

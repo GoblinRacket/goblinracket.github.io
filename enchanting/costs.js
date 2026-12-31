@@ -30,7 +30,7 @@ function enchantDetails(e){
  const rows=r.r.map(([id,n])=>{
   const unit=enchantCost({r:[[id,1]]},i=>state.prices.get(i)?.ask)
   const src=catalog.icons[id]?'https://render.worldofwarcraft.com/forever-us/icons/56/'+catalog.icons[id]:fallbackIcon
-  return `<span><img alt="" src="${src}">${n} × ${catalog.names[id]}</span><span>${money(unit)}</span><span>${money(unit==null?null:n*unit)}</span>`
+  return `<span>${watchItems.material(id,n,catalog,state)}</span><span>${money(unit)}</span><span>${money(unit==null?null:n*unit)}</span>`
  }).join('')
  return `<div class="details"><section class="craft"><h3>${r.alias}</h3>
  <p>Skill ${r.skill} · ${r.source}${r.tools?' · '+r.tools:''}</p>
