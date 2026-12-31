@@ -6,8 +6,11 @@
 .watchRow>a{flex:1;min-width:0}
 .board .hitHeading{margin-left:26px}
 .materialLink{color:inherit;display:inline-flex;align-items:center;gap:6px;text-decoration:none;overflow-wrap:anywhere}
+.craft a.materialLink,.ingredients a.materialLink{display:inline-flex;min-width:0;margin:0}
 .material>span:first-child{min-width:0;gap:3px}
 .materialLink img{flex-shrink:0}
+.material:not(.headingLW)>span:first-child::before{content:"";flex:0 0 9px;text-align:center;line-height:1}
+.material .watchStar,.ingredients .watchStar{display:inline-grid;place-items:center;flex-shrink:0}
 #profNav{margin-left:auto;position:relative;z-index:5}
 #profNav:empty{display:none}
 #profNav:not(:empty)+#watch{margin-left:0}
@@ -17,4 +20,4 @@
 #profNav details div{position:absolute;right:0;background:#10251f;border:1px solid #53634f;border-radius:8px;padding:6px;box-shadow:0 8px 30px #0009}
 #profNav a:hover,#profNav summary:hover{background:#1b3a31}
 @media(max-width:980px){header .bar{flex-wrap:wrap;height:auto;gap:10px;padding-block:9px}.intro:has(#profNav){flex-wrap:wrap;gap:9px}#profNav{margin-left:0}#profNav details div{left:0;right:auto}#profNav a{white-space:normal;min-width:122px;max-width:240px}}
-@media(max-width:600px){.watchNav{font-size:12px}.material .watchStar{font-size:16px;min-width:16px;width:16px}.materialLink{flex-wrap:wrap}.material>span:last-child{min-width:0}header .bar .watchNav{display:inline-block}.watchRow{gap:2px}}
+@media(max-width:600px){.watchNav{font-size:12px}.material .watchStar{font-size:16px;min-width:16px;width:16px}.material>span:last-child{min-width:0}header .bar .watchNav{display:inline-block}.watchRow{gap:2px}}
