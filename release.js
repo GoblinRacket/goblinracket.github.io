@@ -1,5 +1,6 @@
 ;(()=>{
  const releases=[
+  ['1.14.0','Faster profession pages','Profession tables load smaller market snapshots and skip the duplicate preview on fast connections. Saved prices remain available on slow connections.'],
   ['1.13.0','Faster item history','Charts and heatmaps load smaller history files and reuse recent downloads across pages.'],
   ['1.12.0','Faster profession tables','Sorting and filtering reuse existing recipes. Ingredient updates arrive together to reduce interruptions while browsing charts and heatmaps.'],
   ['1.11.2','Item material heatmaps','Open Buy Materials on crafted item pages to compare ingredient costs by hour. Hover over a homepage statistic to see the comparison period.'],

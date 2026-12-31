@@ -179,6 +179,7 @@ function details(e){
 }
 let lastTime=0
 function refresh(){
+ if(state.initializing)return
  if(!document.querySelector('dialog[open]'))hideHint()
  stamp()
  if(expanded&&lastTime!==state.time)inspect(catalog.recipes.find(r=>r.id===expanded))
@@ -228,6 +229,11 @@ function refresh(){
  syncCharts()
  if(focused)$('batch')?.focus({preventScroll:true})
  $('empty').hidden=!!list.length
+ if(linked){
+  const id=linked
+  linked=null
+  document.querySelector('.recipe[data-id="'+id+'"] .item')?.click()
+ }
 }
 $('body').addEventListener('error',e=>{if(e.target.tagName==='IMG'&&!e.target.src.endsWith(catalog.icon||'trade_alchemy.jpg'))e.target.src=fallbackIcon},true)
 $('body').onclick=e=>{
@@ -395,8 +401,7 @@ $('sources').onclick=()=>{
 }
 document.onkeydown=e=>{if(!modal.open&&!$('large').open&&e.key==='/'&&!e.target.matches('input')){e.preventDefault();$('find').focus()}}
 $('stamp').insertAdjacentHTML('afterend',zonePicker())
+let linked=Number(new URLSearchParams(location.search).get('recipe'))
 changeMarket()
 if(!catalog.gathering)checkRecipes()
-const linked=Number(new URLSearchParams(location.search).get('recipe'))
-if(linked)document.querySelector('.recipe[data-id="'+linked+'"] .item')?.click()
 setInterval(()=>{if(state.time&&Date.now()-state.time>2*hour&&$('stamp').dataset.age!=='old')refresh();else stamp()},60000)

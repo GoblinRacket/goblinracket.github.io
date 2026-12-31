@@ -17,7 +17,7 @@ async function checkRecipes(){
  }catch{state.auditError=true}
  refresh()
 }
-let generation=0,timer
+let generation=0,timer,previewTimer
 function use(data){
  if(data.house.key!==state.key||state.time>data.t)return
  const prices=parseMarket(data)
@@ -41,7 +41,7 @@ async function update(){
  if(state.loading)return
  state.loading=true
  try{
-  const data=await marketArchive.market(key)
+  const data=await marketArchive.profession(key,document.body.classList[0],Object.keys(catalog.names).filter(id=>/^\d+$/.test(id)),state.time)
   if(gen!==generation)return
   if(data.t<state.time)throw Error('Older snapshot')
   if(data.t!==state.time||!state.fetched)use(data)
@@ -55,6 +55,8 @@ async function update(){
  }finally{
   if(gen===generation){
    if(state.waitingForSnapshot){lastTime=0;state.waitingForSnapshot=false}
+   clearTimeout(previewTimer)
+   state.initializing=false
    state.loading=false
    clearTimeout(timer);timer=setTimeout(update,marketArchive.delay(state.time))
    refresh()
@@ -69,7 +71,20 @@ function switchMarket(house){
  const cache=saved(snapshotKey,null)
  if(key===baseline.house.key)use(baseline)
  if(cache?.data?.house?.key===key)use(cache.data)
- update();refresh()
+ // Give the current market the first paint. Keep the saved preview for slow connections.
+ clearTimeout(previewTimer)
+ state.initializing=true
+ state.waitingForSnapshot=false
+ $('body').replaceChildren()
+ $('heads').replaceChildren()
+ $('count').textContent='Loading market…'
+ $('stamp').textContent='Loading market…'
+ $('warn').hidden=$('empty').hidden=true
+ previewTimer=setTimeout(()=>{
+  state.initializing=false
+  if(state.time)refresh()
+ },1500)
+ update()
 }
 // Use only the selected market and snapshot. Keep a bounded disk cache of
 // compact series and books. In-flight requests are shared between recipes.

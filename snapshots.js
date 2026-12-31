@@ -10,7 +10,7 @@ const marketArchive=(()=>{
   if(!valid(data))throw Error('Invalid archive')
   return data
  }
- async function load(path,valid,history){
+ async function load(path,valid,history,timeout){
   const url=root+path+'.gz'
   let cache
   try{cache=await caches.open('gr-snapshots-v1')}catch{}
@@ -24,7 +24,7 @@ const marketArchive=(()=>{
    }catch{}
   }
   try{
-   const response=await fetch(url,{signal:AbortSignal.timeout(history?4500:15000)})
+   const response=await fetch(url,{signal:AbortSignal.timeout(timeout??(history?4500:15000))})
    const copy=response.clone(),d=await decode(response,valid)
    if(cache){
     const entry=history?new Response(copy.body,{headers:{'x-gr-saved':String(Date.now())}}):copy
@@ -88,7 +88,44 @@ const marketArchive=(()=>{
   latest.set(key,d)
   return d
  }
- return {series,delay:()=>600000,market,
+ // A gathering view also needs prices for crafts listed under Used in.
+ // Unlisted IDs are explicit so a catalog update cannot silently omit an input.
+ function complete(d,key,name,ids){
+  if(d?.house?.key!==key||d.profession!==name||!(d.t>0)||d.house.snapshot!==d.t||
+     !Array.isArray(d.f)||!['ask','listed','vol24','open24','flowHours'].every(k=>d.f.includes(k))||
+     !Array.isArray(d.items)||!d.items.length||d.items.length!==d.count||!Array.isArray(d.missing))return false
+  const covered=new Set(d.missing)
+  for(const i of d.items){
+   if(!Number.isInteger(i.id)||covered.has(i.id)||!Array.isArray(i.o)||i.o.length!==d.f.length||
+      !Array.isArray(i.s)||!Array.isArray(i.v))return false
+   covered.add(i.id)
+  }
+  return ids.every(id=>covered.has(Number(id)))
+ }
+ async function profession(key,name,ids,minimum=0){
+  const path=key+'/professions/'+name,prior=latest.get(path)
+  const valid=d=>complete(d,key,name,ids)&&d.t>=minimum&&(!prior||d.t>=prior.t)
+  const version=fetch(root+'versions.json?check='+Math.floor(Date.now()/600000),
+   {signal:AbortSignal.timeout(1800)}).then(r=>r.json()).then(v=>v[key]).catch(()=>null)
+  if(prior&&!prior.offline&&prior.t===await version&&valid(prior))return prior
+  let small
+  try{
+   small=await load(path,valid,false,3500)
+   if(!small.offline&&small.t>=(await version||0)){
+    if(latest.size>=6)latest.delete(latest.keys().next().value)
+    latest.set(path,small)
+    return small
+   }
+  }catch{} // The full market stays available during deployments and outages.
+  try{
+   const full=await market(key)
+   return small&&small.t>full.t?small:full
+  }catch(err){
+   if(small)return small
+   throw err
+  }
+ }
+ return {series,delay:()=>600000,market,profession,
   catalog:key=>get(key+'/catalog',d=>Object.values(d).some(i=>i.id&&i.name)),
   activity:key=>get(key+'/activity',Array.isArray),
   totals:()=>get('totals',d=>Object.values(d).some(Array.isArray)),
