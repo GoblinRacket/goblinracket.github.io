@@ -31,7 +31,7 @@ function computeRow(r,n=1){
 function scoreBadge(e){
  const score=e.score
  const tone=score==null?'':score>=75?'good':score<40?'bad':''
- return `<button class="score ${tone}" data-info="${e.id}" aria-haspopup="dialog" aria-label="Racket Score ${num(score)}. View score breakdown" data-heading="Racket Score · ${num(score)}" data-hint="Open the score breakdown">${num(score)}</button>`
+ return `<button class="score ${tone}" data-info="${e.id}" aria-haspopup="dialog" aria-label="Racket Score ${num(score)}. View score breakdown" data-heading="Racket Score · ${num(score)}" data-points="${grHints.score(e)}" data-hint="${score==null?'Missing price, demand or trend history.':e.profit<=0?'No positive net profit.':'Score breakdown unavailable.'}">${num(score)}</button>`
 }
 const requestedHours=Number(new URLSearchParams(location.search).get("hours"))
 let period=[3,12,24].includes(requestedHours)?requestedHours:[3,12,24].includes(saved('trendHours',3))?saved('trendHours',3):3
@@ -49,7 +49,7 @@ function trendLabel(e,expandedView=false){
  const points=d?Number(d.rank.toFixed(1)):null
  const change=d?(points>0?'+':'')+points.toFixed(1)+'%':missing
  const interval=a.approximate?'≈24h (23h available)':period+'h'
- if(expandedView)return `<div class="changes"><small>Per unit · ${interval}</small><span>Craft cost <b class="${cost===missing?'':tint(a.cost-e.cost)}">${cost}</b></span><span>AH price <b class="${sale===missing?'':tint(e.sale-a.sale)}">${sale}</b></span><span>Profit Trend <b class="${tint(points)}">${change}</b></span></div>`
+ if(expandedView)return `<div class="changes"><small>Trends per unit · ${interval}</small><span>Craft cost <b class="${cost===missing?'':tint(a.cost-e.cost)}">${cost}</b></span><span>AH price <b class="${sale===missing?'':tint(e.sale-a.sale)}">${sale}</b></span><span>Profit Trend <b class="${tint(points)}">${change}</b></span></div>`
  if(!d)return missing
  const hint=['Previous profit '+money(a.profit/e.r.qty,false),'Current profit '+money(e.profit/e.r.qty,false),(d.delta>0?'+ ':d.delta<0?'− ':'')+(d.delta>0?'Up ':d.delta<0?'Down ':'Change ')+money(Math.abs(d.delta)/e.r.qty,false)].join('\n')
  return `<span class="profitTrend ${tint(points)}" tabindex="0" data-heading="Profit per unit · ${interval}" data-hint="${hint}">${a.approximate&&d.rank!=null?'≈ ':''}${change}</span>`
@@ -180,14 +180,18 @@ function details(e){
  if(catalog.gathering)return herbDetails(e)
  const r=e.r,x=computeRow(r,batch),p=e.p
  return `<div class="details"><section class="craft"><h3>${r.bop?r.name:`<a href="../item/?id=${r.item}&amp;recipe=${r.id}">${r.name}</a>`}</h3>
- <p>${r.cat} · Skill ${r.skill||'unknown'} · ${r.review?'Yield under review':r.reload?'Reloads an empty mortar':'Makes '+yieldText(r)}${r.max?' · Priced at minimum yield':''}${r.spec?' · '+r.spec:''}${r.station?' · '+r.station:''}${r.tools?' · '+r.tools:''}${cooldowns.has(r.id)?' · Cooldown':''}</p>
+ <p>${r.cat} · Skill ${r.skill||'unknown'} · ${r.review?'Yield under review':r.reload?'Reloads an empty mortar':'Makes '+yieldText(r)}${r.max?' · Priced at minimum yield':''}${r.spec?' · '+r.spec:''}${r.station?' · '+r.station:''}${r.tools?' · '+r.tools:''}</p>
  ${e.blocked?'<p class="bad">Recipe under review · pricing paused</p>':''}
- <div class="batch">Crafts <div class="step"><button data-step="-1" aria-label="Decrease crafts">−</button><input aria-label="Crafts" type="number" id="batch" value="${batch}" min="1" max="9999"><button data-step="1" aria-label="Increase crafts">+</button></div>${r.max?'→ '+yieldText(r,batch)+' units':r.qty>1?'→ '+fmt(batch*r.qty)+' units':''}</div>
- ${recommendation(e)}
+ <div class="batch">Crafts <div class="step"><button data-step="-1" aria-label="Decrease crafts">−</button><input aria-label="Crafts" type="number" id="batch" value="${batch}" min="1" max="9999"><button data-step="1" aria-label="Increase crafts">+</button></div>${r.max?'→ '+yieldText(r,batch)+' units':r.qty>1?'→ '+fmt(batch*r.qty)+' units':''}${cooldowns.has(r.id)?'<span class="coolNote" tabindex="0" data-heading="Cooldown limited" data-hint="Check your cooldown before crafting">Cooldown limited</span>':''}</div>
+ ${cooldowns.has(r.id)?'':recommendation(e)}
  ${catalog.materials?catalog.materials(x):`<div class="ingredients"><span>Material</span><span>Each</span><span>Total</span>
  ${x.parts.map(a=>`<span tabindex="0" data-heading="Material source" data-hint="${a.method}"><img alt="" src="${catalog.icons[a.id]?'https://render.worldofwarcraft.com/forever-us/icons/56/'+catalog.icons[a.id]:fallbackIcon}">${fmt(a.n)} × ${catalog.names[a.id]}</span><span tabindex="0" data-heading="Material source" data-hint="${a.method}">${money(a.total==null?null:a.total/a.n)}</span><span tabindex="0" data-heading="Material source" data-hint="${a.method}">${a.estimate?'≈ ':''}${money(a.total)}</span>`).join('')}</div>`}
- <div class="summary"><span>Materials ${money(x.cost)}</span>${r.bop||e.blocked?'':`<span>Revenue ${money(x.gross)}</span><span>AH fee (${state.fee}%) ${money(x.fee)}</span>`}</div>
- ${r.bop||e.blocked?'':`<h3>${r.qty>1?'Batch net profit':'Net profit'} &nbsp;${signed(x.profit)}</h3>`}
+ <div class="ledger">
+ ${r.bop||e.blocked?'':`<div>Revenue <b>${money(x.gross)}</b></div>`}
+ <div>Materials <b>${!r.bop&&!e.blocked&&x.cost>0?'−':''}${money(x.cost)}</b></div>
+ ${r.bop||e.blocked?'':`<div>AH fee (${state.fee}%) <b>${x.fee>0?'−':''}${money(x.fee)}</b></div>
+ <div class="balance ${x.profit==null?'':x.profit<0?'loss':'positive'}">${batch>1?'Batch net profit':'Net profit'} ${signed(x.profit)}</div>`}
+ </div>
  ${r.bop||e.blocked?'':trendLabel(e,true)}
  <a class="wowhead"  target="_blank" rel="noopener" data-heading="Wowhead" data-hint="Open this item in a new tab" href="https://www.wowhead.com/forever/item=${r.item}">View Item <img src="../assets/wowhead.png" alt="on Wowhead" width="18" height="18"></a></section>
  <section class="activity">${r.bop?marketHeat.wrap(e,catalog.personal(x)):activity(e,false)}</section></div>`

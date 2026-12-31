@@ -10,6 +10,30 @@ const grHints=(()=>{
   }
   owner=null;box.hidden=true
  }
+ const crafting=[[5,'Estimated batch profit',30],[4,'Profit momentum',20],[2,'Supply clearance',15],[0,'Profit per craft',10],[1,'Return on investment',10],[3,'Sales volume',10],[6,'Demand acceleration',5]]
+ const gathering=[[1,'Sales volume',25],[0,'Price per unit',20],[2,'Supply clearance',20],[3,'Price momentum',20],[4,'Demand acceleration',15]]
+ function score(e){
+  const w=e.why
+  if(!w?.parts)return ''
+  return [w.parts.join(','),w.raw,w.penalty||0,e.p.confidence??1,e.p.sold?1:0].join('|')
+ }
+ function breakdown(list,data){
+  const [values,raw,penalty,confidence,sold]=data.split('|'),parts=values.split(',').map(Number)
+  for(const [i,label,max] of parts.length===5?gathering:crafting){
+   const row=document.createElement('li'),value=document.createElement('strong')
+   row.className=parts[i]>=max*.75?'positiveDot':parts[i]>=max*.4?'amberDot':'negativeDot'
+   value.textContent=parts[i]+' / '+max
+   row.append(label,value);list.append(row)
+  }
+  const notes=[]
+  if(+penalty)notes.push('Price spike −'+Math.round(penalty*100)+'%')
+  if(!+sold&&+raw>10)notes.push('No estimated sales · capped at 10')
+  if(+confidence<1)notes.push('Limited data −'+Math.round((1-confidence)*100)+'%')
+  for(const note of notes){
+   const li=document.createElement('li')
+   li.className='deduction negativeDot';li.textContent=note;list.append(li)
+  }
+ }
  function show(el){
   hide()
   if(!el?.dataset.hint||!el.isConnected)return
@@ -18,7 +42,9 @@ const grHints=(()=>{
   const heading=el.dataset.heading||el.querySelector('small')?.textContent||el.getAttribute('aria-label')||el.textContent.trim()
   header.textContent=heading&&heading.length<70?heading:'Market details'
   const list=document.createElement('ul')
-  for(const text of el.dataset.hint.split('\n').filter(Boolean).slice(0,3)){
+  box.classList.toggle('scoreHint',!!el.dataset.points)
+  if(el.dataset.points)breakdown(list,el.dataset.points)
+  else for(const text of el.dataset.hint.split('\n').filter(Boolean).slice(0,3)){
    const li=document.createElement('li')
    li.className=text.startsWith('+ ')?'positiveDot':text.startsWith('− ')?'negativeDot':''
    li.textContent=text.replace(/^[+−•] /,'')
@@ -50,7 +76,7 @@ const grHints=(()=>{
   if(e.pointerType==='mouse')return
   // Tapping a value shows its explanation. Holding an action shows help
   // without sorting, navigating, starring or applying a craft count.
-  if(el.closest('button,a,select,label,input')&&el.id!=='signal'){
+  if(el.closest('button,a,select,label,input')&&el.id!=='signal'&&!el.matches('.hmSignal')){
    hide();press=el
    timer=setTimeout(()=>{if(press){show(press);suppressUntil=Date.now()+1500}},420)
   }else show(el)
@@ -60,7 +86,7 @@ const grHints=(()=>{
  document.addEventListener('click',e=>{
   if(Date.now()<suppressUntil&&e.detail){e.preventDefault();e.stopImmediatePropagation();suppressUntil=0;return}
   const el=target(e)
-  if(el&&(el.id==='signal'||!el.closest('a,button,label,input,select')))show(el)
+  if(el&&(el.id==='signal'||el.matches('.hmSignal')||!el.closest('a,button,label,input,select')))show(el)
   else if(e.target.closest('a,button'))hide()
  },true)
  document.addEventListener('scroll',()=>{cancel();hide()},true)
@@ -78,5 +104,5 @@ const grHints=(()=>{
   const reasons=e.riskInfo?.reasons||[]
   return reasons.length?reasons.slice(0,3).map(t=>'− '+t).join('\n'):'No current warning signs'
  }
- return {show,hide,speed,risk,refresh:el=>{if(owner===el)show(el)}}
+ return {show,hide,speed,risk,score,refresh:el=>{if(owner===el)show(el)}}
 })()

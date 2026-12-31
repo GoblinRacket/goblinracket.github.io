@@ -99,3 +99,18 @@
 #heatGuide :is(td,th){display:table-cell;width:auto;position:static}
 #heatGuide td strong{display:block;font:bold 16px/1.4 Arial,sans-serif}
 .hm .hmRecipe{display:flex;align-items:center;gap:8px;margin:12px 0;color:#c3d2ca;font-size:13px}.hm .hmRecipe select{min-width:0;max-width:100%;flex:0 1 auto}
+
+.hm .hmSignal{display:inline-block;vertical-align:middle;white-space:nowrap;margin:-2px 0 0 5px;padding:4px 9px;border:0;border-radius:5px;font:600 13px/1.3 Arial,sans-serif;background:#342e1b;color:#ffda81;cursor:help}
+.hm .hmSignal[data-tone=buy]{background:#133d31;color:#82ebbc}
+.hm .hmSignal[data-tone=sell]{background:#15354c;color:#a5d5ff}
+.hm .hmSignal[data-tone=unknown]{background:#24332f;color:#c3cdc8;font-size:12px}
+@container(max-width:740px){
+ .hm .hmHead h3{font-size:17px}
+ .hm .hmSignal{font-size:12px;padding:4px 7px;margin-left:2px}
+ .hm .hmModes button{padding:7px 9px;font-size:13px}
+}
+@container(max-width:380px){
+ .hm .hmHead h3{font-size:16px}
+ .hm .hmSignal{font-size:11px;padding:3px 5px}
+ .hm .hmHead .hmHelp{width:21px}
+}

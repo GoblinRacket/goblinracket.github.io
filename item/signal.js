@@ -60,3 +60,36 @@ function marketSignal(p,series,time,fee,now=Date.now(),offline=false){
   Math.abs(delta)<.08?'There’s little room after the '+fee+'% fee.':'Recent prices and demand give mixed signals.'
  return {action,tone:action.toLowerCase(),confidence,reason:(sell||buy?'+ ':'• ')+price+'\n'+(sell||buy?'+ ':!liquid||supply>.35||trend<-.15?'− ':'• ')+why,forecast}
 }
+
+// Price one complete craft. No output price, fee or profit enters this decision.
+function materialSignal(current,prior,slot){
+ const unknown=reason=>({action:'Insufficient data',tone:'unknown',reason})
+ if(!(current?.price>0&&Number.isFinite(current.stock)&&current.stock>=1))
+  return unknown('A complete set of ingredients could not be verified')
+ const valid=q=>q?.price>0&&q.stock>=1
+ const week=prior.slice(-168).filter(valid),day=prior.slice(-24).filter(valid)
+ if(week.length<84||day.length<12||!slot?.ok||!Number.isFinite(slot.score))
+  return unknown('Needs recent costs and three matching weeks')
+ const mid=values=>{
+  values.sort((a,b)=>a-b)
+  return (values[values.length>>1]+values[(values.length-1)>>1])/2
+ }
+ const price=current.price
+ const weekly=mid(week.map(q=>q.price)),daily=mid(day.map(q=>q.price))
+ const w=1-price/weekly,d=1-price/daily
+ const clamp=n=>Math.min(1,Math.max(0,n))
+ // Neutral at the median, full price credit at 20% and 10% discounts.
+ const supply=clamp(current.stock/(2*mid(week.map(q=>q.stock))))
+ const score=40*clamp(.5+w/.4)+25*clamp(.5+d/.2)+20*slot.score+15*supply
+ const abnormal=price<daily*.5||price>daily*2
+ const thin=current.stock<Math.min(3,mid(week.map(q=>q.stock)))
+ const buy=score>=65&&w>=.05-1e-9&&d>=.02-1e-9&&!thin&&!abnormal
+ const line=(n,span)=>{
+  const pct=Math.round(Math.abs(n)*100)
+  return pct?(n>0?'+ ':'− ')+pct+'% '+(n>0?'below ':'above ')+span+' median cost':'Near '+span+' median cost'
+ }
+ const reason=[line(w,'7-day'),line(d,'24-hour'),abnormal?'− Unusual price shift. Check listings':thin?'− Very few sets available':
+  (buy?'+ ':'• ')+current.stock.toLocaleString('en-US')+' complete '+(current.stock===1?'set':'sets')+' listed'].join('\n')
+ const confidence=abnormal||thin?'Low':week.length>=150&&day.length>=22&&slot.n>=4&&Math.abs(score-65)>=8?'High':'Medium'
+ return {action:buy?'Buy Materials':'Hold',tone:buy?'buy':'hold',score,confidence,reason}
+}

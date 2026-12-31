@@ -102,3 +102,18 @@ header .back:hover{background:#322b1b}
 .metrics>span{gap:3px}
 .historyGrid{margin-top:13px;padding-top:14px}
 @media(max-width:600px){.metrics{font-size:12px}}
+
+@media(min-width:900px){
+ #chart .activityBar{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;align-items:center;gap:14px}
+ #chart .chartHead{display:contents}
+ #chart .chartHead h3{grid-area:1/1}
+ #chart .metrics{grid-area:1/2;margin:0}
+ #chart .chartHead .zone{grid-area:1/3}
+ #chart .periods{grid-area:1/4}
+ #chart #expand{grid-area:1/5}
+}
+.historyGrid .extremes{padding:12px 0}
+.historyGrid .extremes:empty{display:none}
+#chart .hm.standalone,#wide .hm.standalone{margin-top:0}
+.historyGrid{padding-bottom:0}
+.historyGrid .chartBody{align-self:end}

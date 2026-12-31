@@ -271,3 +271,19 @@ body.enchanting{--treasure:url('../assets/enchanting-treasure.webp')}
 @media(max-width:600px){
  tbody tr.recipe:not(.selected){content-visibility:auto;contain-intrinsic-block-size:auto 168px}
 }
+
+.craft .batch{flex-wrap:wrap;gap:9px}
+.coolNote{color:#9dcaff;font-size:13px;font-weight:600;cursor:help;margin-left:auto}
+.ledger{display:grid;gap:6px;margin:13px 0;font-size:14px;color:#c1d0c7;font-variant-numeric:tabular-nums}
+.ledger>div{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ledger b{font-weight:500;text-align:right}
+.ledger .balance{border-top:1px solid #456454;padding:10px 0;color:var(--gold);font:bold 19px Georgia,serif}
+.ledger .balance.positive{background:linear-gradient(90deg,transparent,#18382b 50%,#153427 95%,transparent)}
+.ledger .balance.loss{background:linear-gradient(90deg,transparent,#3d2422,transparent);border-color:#673d36}
+.ledger .gain{text-align:right}
+.craft .changes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 0;text-align:center}
+.craft .changes small{grid-column:1/-1;text-align:left}
+.craft .changes>span{display:grid;gap:4px;white-space:normal;align-content:space-between}
+.craft .changes>span+span{border-left:1px solid #34473e}
+.craft .changes b{font-size:15px}
+@media(max-width:480px){.craft .changes>span{font-size:12px}.ledger .balance{font-size:17px}.coolNote{font-size:12px}}

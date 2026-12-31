@@ -49,9 +49,14 @@ const marketHeat=(()=>{
   return {cells,best,count:eligible.length,base:median(all.map(x=>x.price))}
  }
  const expandIcon='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3H8 M12 3H17V8 M17 12V17H12 M8 17H3V12"/></svg>'
+ let lastMark
  function markHour(){
   const now=new Date()
   const current=days.indexOf(dateLabel(now,{weekday:'short'}))*24+Number(dateLabel(now,{hour:'numeric',hourCycle:'h23'}))
+  const mark=current+'|'+(Date.now()-state.time>=2*hour)+'|'+!!entry?.offline
+  const changed=lastMark!==undefined&&lastMark!==mark
+  lastMark=mark
+  if(changed&&document.querySelector('.hmSignal'))return render()
   for(const grid of document.querySelectorAll('.hmGrid')){
    grid.querySelector('[aria-current]')?.removeAttribute('aria-current')
    grid.querySelector('[data-slot="'+current+'"]')?.setAttribute('aria-current','time')
@@ -86,6 +91,9 @@ const marketHeat=(()=>{
     <tr><th scope="row">Buy Materials</th><td><strong>80%</strong> Lower cost per craft</td><td><strong>20%</strong> More complete sets</td></tr>
     <tr><th scope="row">Sell</th><td><strong>60%</strong> Higher asking prices</td><td><strong>40%</strong> More estimated sales</td></tr>
     </tbody></table>
+    <h3>Recommendation now</h3>
+    <p>The badge uses current prices. Selecting a square only changes the historical detail. Hold means wait on the selected action.</p>
+    <p>Buy Materials weighs cost against the 7-day median (40%) and 24-hour median (25%), this hour’s historical rank (20%) and available sets (15%). It ignores finished-item profit.</p>
     <h3>Reading the heatmap</h3>
     <ul class="hmLegend"><li><i style="background:${colors.at(-1)}"></i>Strong</li><li><i style="background:${colors[3]}"></i>Average</li><li><i style="background:${colors[0]}"></i>Weak</li><li><i style="background:#28342f"></i>Too little data</li><li><i style="border:2px solid #ffca59"></i>Current hour</li></ul>
     <h3>What the percentages mean</h3>
@@ -152,13 +160,45 @@ const marketHeat=(()=>{
   if(materials&&(entry.blocked||!r.r.length))return message('Material pricing unavailable for this recipe.')
   if(ids.some(id=>pending.has(id)))return message('Loading hourly history…')
   const end=Math.floor(state.time/hour)
-  pass.result??=summarize(end,zone,h=>{
-   const at=id=>histories.get(id)?.get(h)
-   if(materials)return catalog.materialBasket?catalog.materialBasket(r.r,at):basket(r.r,at,catalog.vendor)
-   const q=at(r.item)
-   return q&&{price:q.ask,stock:q.listed,sold:q.sold}
-  },buy)
+  if(!pass.result){
+   const prior=[]
+   const cost=at=>catalog.materialBasket?catalog.materialBasket(r.r,at):basket(r.r,at,catalog.vendor)
+   pass.result=summarize(end,zone,h=>{
+    const at=id=>histories.get(id)?.get(h)
+    if(materials){
+     const q=cost(at)
+     if(h<end&&h>=end-168)prior.push(q)
+     return q
+    }
+    const q=at(r.item)
+    return q&&{price:q.ask,stock:q.listed,sold:q.sold}
+   },buy)
+   const offline=entry.offline||!!state.message
+   if(offline||!state.time||Date.now()-state.time>=2*hour){
+    pass.signal={action:'Insufficient data',tone:'unknown',reason:'Waiting for a fresh market update'}
+   }else if(materials){
+    const when=new Date()
+    const slot=days.indexOf(dateLabel(when,{weekday:'short'}))*24+Number(dateLabel(when,{hour:'numeric',hourCycle:'h23'}))
+    pass.signal=materialSignal(cost(id=>state.prices.get(id)),prior,pass.result.cells[slot])
+   }else{
+    const series=histories.get(r.item)||new Map()
+    const fee=state.fee??houses.find(h=>h.key===state.key).fee
+    const signal=marketSignal(entry.p,series,state.time,fee)
+    pass.signal=signal
+    if((signal.action==='Sell'&&buy)||(signal.action==='Buy'&&!buy)){
+     pass.signal={action:'Hold',tone:'hold',confidence:signal.confidence,
+      reason:(buy?'− Current price favors sellers':'− Current price favors buyers')+'\n'+signal.reason.split('\n')[0].replace(/^[+−] /,'')}
+    }
+   }
+  }
   const {cells,best,count,base}=pass.result
+  const badge=document.createElement('button'),a=pass.signal
+  badge.type='button';badge.className='hmSignal';badge.textContent=a.action
+  badge.dataset.tone=a.tone
+  badge.dataset.heading=a.action+(a.confidence?' · '+a.confidence+' confidence':'')
+  badge.dataset.hint=a.reason
+  badge.setAttribute('aria-label',mode+' recommendation now: '+a.action)
+  host.querySelector('.hmHead h3').append(badge)
   if(!count)return message(ids.some(id=>historyErrors.has(id))?'History unavailable. Reopen this item to retry.':'Not enough history yet. Each hour needs data from at least three matching weeks.')
   if(previousZone!==zone){picked=null;previousZone=zone}
   const delta=c=>{

@@ -92,4 +92,26 @@ if(offset<=48)for(const mode of ['buy','sell','materials'])for(const r of recipe
   for(const [k,v] of Object.entries({old,test}))track(mode+' '+k,buy?median(v)<base:median(v)>base)
  }
 }
+// Stagger decisions across recipes and hours. Include cooldown recipes.
+// Measure the cost of waiting for one set, independent of output sales.
+if(offset===0){
+ const advise=new Function(file('item/signal')+';return materialSignal')()
+ const zone='America/Chicago'
+ const clock=new Intl.DateTimeFormat('en-US',{timeZone:zone,weekday:'short',hour:'numeric',hourCycle:'h23'})
+ for(const r of c.recipes.filter(r=>!c.pending.has(r.id)&&!r.review&&r.r.length)){
+  const points=Array.from({length:720},(_,i)=>c.materialBasket(r.r,id=>at(id,end-719+i)))
+  for(let i=552+r.id%21;i<=716;i+=21){
+   const now=points[i],later=points[i+3]
+   if(!(now?.stock>=1&&later?.stock>=1&&later.price>0))continue
+   const h=end-719+i
+   const parts=Object.fromEntries(clock.formatToParts(h*hr).map(p=>[p.type,p.value]))
+   const slot=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].indexOf(parts.weekday)*24+Number(parts.hour)
+   const grid=heat.summarize(h,zone,t=>points[t-end+719],true)
+   const a=advise(now,points.slice(i-168,i),grid.cells[slot])
+   if(a.action==='Insufficient data')continue
+   track('All sets: cheaper now vs +3h',now.price<later.price)
+   if(a.action==='Buy Materials')track('Buy Materials: cheaper now vs +3h',now.price<later.price)
+  }
+ }
+}
 console.table(out)
