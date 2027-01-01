@@ -13,8 +13,9 @@ if __name__=='__main__':
     prior=Path(sys.argv[1])
     versions=json.loads(prior.read_text()) if prior.exists() else {}
     updates=changed(feed['houses'],versions)
-    prior.with_name("observed.json").write_text(json.dumps(feed))
+    encoded=json.dumps(feed,separators=(",",":"))
+    prior.with_name("observed.json").write_text(encoded)
     if updates or os.getenv('GITHUB_EVENT_NAME')=='push':
         print('New data:',', '.join(updates))
-        Path(sys.argv[2]).write_text(json.dumps(feed))
+        Path(sys.argv[2]).write_text(encoded)
     else:print('All markets current. Skipping cache checkout and snapshot downloads.')
