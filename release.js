@@ -1,5 +1,6 @@
 ;(()=>{
  const releases=[
+  ['1.20.3','Recipe spacing','Net profit now sits flush against the divider, with less empty space around short material lists.'],
   ['1.20.2','Recipe and heatmap details','Open Wowhead beside the recipe name. Find profit at the bottom of the recipe and hover the heatmap info icon or selected hour for coverage.'],
   ['1.20.1','Expanded recipes','See Hold alongside Buy Mats, compare seven stats under each recipe and use the wider chart and heatmap.'],
   ['1.20.0','Profession recommendations','Sort and filter opportunities in profession tables. Compare finished items and ingredients, see batch output beside Crafts and review all six chart statistics together.'],

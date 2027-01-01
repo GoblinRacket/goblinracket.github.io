@@ -399,3 +399,18 @@ body:has(.actionPicker) main.wrap{width:min(1480px,95%)}
  .recipeDetail .activity{padding:18px}
  .recipeDetail .hmTabs{margin-bottom:12px}
 }
+/* The profit band meets the divider, including on stacked layouts. */
+.recipeDetail .craft:has(.balance){--inset:18px;padding-bottom:0}
+.recipeDetail .ledger .balance{margin:4px calc(-1 * var(--inset)) 0;padding:16px var(--inset);min-height:64px}
+@media(max-width:1080px){.recipeDetail .craft:has(.balance){--inset:16px}}
+@media(max-width:600px){.recipeDetail .craft:has(.balance){--inset:12px}}
+@media(min-width:1081px){
+ .recipeDetail .craft:has(.balance) .batch{margin-block:16px 22px}
+ .recipeDetail .craft:has(.balance) .rec{padding-bottom:6px}
+ .recipeDetail .craft:has(.balance) .ledger{padding-top:10px;gap:13px}
+ .recipeDetail .hmGrid{grid-template-rows:auto auto repeat(7,minmax(26px,1fr));row-gap:3px}
+ .recipeDetail .hmGrid button{min-height:26px}
+ .recipeDetail .hm .hmGrid>b{line-height:26px}
+ .recipeDetail .hmDetail{padding-block:10px}
+ .recipeDetail .hmPicks button{padding-block:8px}
+}
