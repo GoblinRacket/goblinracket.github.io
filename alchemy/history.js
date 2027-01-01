@@ -60,7 +60,7 @@ function snapshotLabel(){
 }
 
 function chartStats(e,trends=''){
- return `<div class="chartStats">${trends}${catalog.enchants?'':`<div class="metrics"><span><span class="statName"><span>Currently listed</span><span>Listed</span></span> <b>${num(e.p.listed)}</b></span><span><span class="statName"><span>Est. sold (3h)</span><span>Est. sold 3h</span></span> <b>${num(e.p.partialRecent?null:e.p.recent)}</b></span><span><span class="statName"><span>Est. sold (24h)</span><span>Est. sold 24h</span></span> <b>${num(e.sold)}</b></span></div>`}<div class="extremes"></div></div>`
+ return `<div class="chartStats">${trends}${catalog.enchants?'':`<div class="metrics"><span><span class="statName"><span>Currently listed</span><span>Listed</span></span> <b>${num(e.p.listed)}</b></span><span><span class="statName"><span>Est. sold (3h)</span><span>Est. sold 3h</span></span> <b>${num(e.p.partialRecent?null:e.p.recent)}</b></span>${trends?'':`<span><span class="statName"><span>Est. sold (24h)</span><span>Est. sold 24h</span></span> <b>${num(e.sold)}</b></span>`}</div>`}<div class="extremes"></div></div>`
 }
 function activity(e,wide,separateStats=false){
  const table=wide||catalog.standalone

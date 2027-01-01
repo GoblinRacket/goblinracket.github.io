@@ -28,11 +28,11 @@ function tableSignal(r,blocked){
  if(actionSlot<0)return []
  const a=!catalog.enchants&&!r.bop&&state.signals.items[r.item]
  const mats=!catalog.gathering&&!blocked&&state.signals.materials[(catalog.enchants?'e':'r')+r.id]?.[actionSlot]
- return [a&&(!mats||a[0]!=='Hold')&&a,mats].filter(Boolean)
+ return [a,mats].filter(Boolean)
 }
 function actionRank(signals){
  const key=signals[0]?.[0]
- return key==='Sell'?(signals.length>1?6:5):key==='Buy'?(signals.length>1?4:3):key==='Buy Materials'?2:key==='Hold'?1:null
+ return key==='Sell'?(signals.length>1?6:5):key==='Buy'?(signals.length>1?4:3):key==='Buy Materials'?2:key==='Hold'?(signals.length>1?2:1):null
 }
 const attrText=v=>String(v).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')
 function badges(e){
@@ -90,7 +90,7 @@ function trendLabel(e,expandedView=false){
  const change=d?(points>0?'+':'')+points.toFixed(1)+'%':missing
  const interval=a.approximate?'≈24h (23h available)':period+'h'
  const windowLabel=a.approximate?'≈24H':period+'H'
- if(expandedView)return `<div class="changes" role="group" aria-label="Trends per unit · ${interval}" ${a.approximate?'tabindex="0" data-heading="24H estimate" data-hint="23 hours of history available"':''}><span>Craft Cost (${windowLabel}) <b class="${cost===missing?'':tint(a.cost-e.cost)}">${cost}</b></span><span>AH Price (${windowLabel}) <b class="${sale===missing?'':tint(e.sale-a.sale)}">${sale}</b></span><span>Profit (${windowLabel}) <b class="${tint(points)}">${change}</b></span></div>`
+ if(expandedView)return `<div class="changes" role="group" aria-label="Trends per unit · ${interval}" ${a.approximate?'tabindex="0" data-heading="24H estimate" data-hint="23 hours of history available"':''}><span>Craft Cost (${windowLabel}) <b class="${cost===missing?'':tint(a.cost-e.cost)}">${cost}</b></span><span>AH Price (${windowLabel}) <b class="${sale===missing?'':tint(e.sale-a.sale)}">${sale}</b></span></div>`
  if(!d)return missing
  const hint=['Previous profit '+money(a.profit/e.r.qty,false),'Current profit '+money(e.profit/e.r.qty,false),(d.delta>0?'+ ':d.delta<0?'− ':'')+(d.delta>0?'Up ':d.delta<0?'Down ':'Change ')+money(Math.abs(d.delta)/e.r.qty,false)].join('\n')
  return `<span class="profitTrend ${tint(points)}" tabindex="0" data-heading="Profit per unit · ${interval}" data-hint="${hint}">${a.approximate&&d.rank!=null?'≈ ':''}${change}</span>`
@@ -228,7 +228,7 @@ function details(e){
  if(catalog.enchants)return enchantDetails(e)
  if(catalog.gathering)return herbDetails(e)
  const r=e.r,x=computeRow(r,batch),p=e.p
- return `<div class="details"><section class="craft"><h3>${r.bop?r.name:`<a href="../item/?id=${r.item}&amp;recipe=${r.id}">${r.name}</a>`}</h3>
+ return `<div class="details recipeDetail"><section class="craft"><div class="recipeTitle"><h3>${r.bop?r.name:`<a href="../item/?id=${r.item}&amp;recipe=${r.id}">${r.name}</a>`}</h3><a class="wowhead"  target="_blank" rel="noopener" data-heading="Wowhead" data-hint="Open this item in a new tab" href="https://www.wowhead.com/forever/item=${r.item}">View Item <img src="../assets/wowhead.png" alt="on Wowhead" width="18" height="18"></a></div>
  ${[r.spec,r.station,r.tools,r.max?'Priced at minimum yield':''].filter(Boolean).join(' · ').replace(/.+/,'<p>$&</p>')}
  ${e.blocked?'<p class="bad">Recipe under review · pricing paused</p>':''}
  <div class="batch">Crafts <div class="step"><button data-step="-1" aria-label="Decrease crafts">−</button><input aria-label="Crafts" type="number" id="batch" value="${batch}" min="1" max="9999"><button data-step="1" aria-label="Increase crafts">+</button></div><span class="craftMeta">Skill <b>${r.skill||'—'}</b> · ${r.review?'Yield under review':r.reload?'Reloads mortar':'Makes <b>'+yieldText(r,batch)+'</b>'}</span>${cooldowns.has(r.id)?'<span class="coolNote" tabindex="0" data-heading="Cooldown limited" data-hint="Check your cooldown before crafting">Cooldown limited</span>':''}</div>
@@ -241,7 +241,7 @@ function details(e){
  ${r.bop||e.blocked?'':`<div>AH fee (${state.fee}%) <b>${x.fee>0?'−':''}${money(x.fee)}</b></div>
  <div class="balance ${x.profit==null?'':x.profit<0?'loss':'positive'}">${batch>1?'Batch net profit':'Net profit'} ${signed(x.profit)}</div>`}
  </div>
- <a class="wowhead"  target="_blank" rel="noopener" data-heading="Wowhead" data-hint="Open this item in a new tab" href="https://www.wowhead.com/forever/item=${r.item}">View Item <img src="../assets/wowhead.png" alt="on Wowhead" width="18" height="18"></a></section>
+ </section>
  <section class="activity">${r.bop?marketHeat.wrap(e,catalog.personal(x)):activity(e,false,!e.blocked)}</section>
  ${r.bop||e.blocked?'':chartStats(e,trendLabel(e,true))}</div>`
 }
