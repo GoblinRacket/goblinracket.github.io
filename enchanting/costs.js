@@ -33,7 +33,7 @@ function enchantDetails(e){
   return `<span>${watchItems.material(id,n,catalog,state)}</span><span>${money(unit)}</span><span>${money(unit==null?null:n*unit)}</span>`
  }).join('')
  return `<div class="details"><section class="craft"><h3>${r.alias}</h3>
- <p>Skill ${r.skill} · ${r.source}${r.tools?' · '+r.tools:''}</p>
+ <p>Skill ${r.skill} · ${r.source}</p>
  <p>${r.effect}</p>
  ${e.blocked?'<p>Recipe under review · pricing paused</p>':'<div class="ingredients"><span>Material</span><span>Each</span><span>Total</span>'+rows+'</div><h3 class="totalCost">Material cost &nbsp;'+money(e.cost)+'</h3>'+(e.cost==null?'<p>Missing material prices. Unpriced items are listed above.</p>':'')}
  <a class="wowhead" href="https://www.wowhead.com/forever/spell=${r.spell}" target="_blank" rel="noopener">View Enchant ↗ <img alt="on Wowhead" width="18" height="18" src="../assets/wowhead.png"></a></section>

@@ -1,4 +1,4 @@
-.hm,.hmTabs{text-align:left;white-space:normal;min-width:0;line-height:1.35;font:14px/1.35 Arial,sans-serif;color:#f6eedc}
+.hm,.hmTabs{text-align:left;white-space:normal;min-width:0;line-height:1.35;font:14px/1.35 var(--ui-font);color:#f6eedc}
 .hm{container-type:inline-size}
 .hm.standalone{border-top:1px solid #35483c;margin-top:22px;padding:22px 0 10px}
 .hmChart[hidden],.hm[hidden]{display:none!important}
@@ -7,21 +7,21 @@
 .hmTabs button{font-weight:bold;color:#b5c8be;border-bottom:2px solid transparent;padding:0 0 11px}
 .hmTabs button[aria-pressed=true]{color:#ffda89;border-color:#eec169}
 .hmHead{justify-content:space-between;flex-wrap:wrap;gap:10px}
-.hm .hmHead h3{margin:0 0 4px;color:var(--gold);font:bold 22px Georgia,serif}
-.hm small,.hmNote,.hmKey,.hmEmpty{font:13px/1.4 Arial,sans-serif;color:#adc2b7;margin:0}
+.hm .hmHead h3{margin:0 0 4px;color:var(--gold);font:bold 22px var(--heading-font)}
+.hm small,.hmNote,.hmKey,.hmEmpty{font:13px/1.4 var(--ui-font);color:#adc2b7;margin:0}
 .hmModes{border:1px solid #536153;border-radius:6px;overflow:hidden}
 .hmModes button{padding:8px 16px;font-size:14px;font-weight:bold}
 .hmModes button[aria-pressed=true]{background:#f6cd72;color:#191708}
 .hmPicks{gap:9px;margin:18px 0 14px}
 .hmPicks button{flex:1;background:#122720;border:1px solid #2a493d;border-radius:7px;padding:11px 13px;font-weight:bold;display:flex;align-items:center;gap:9px;white-space:nowrap}
 .hmPicks button[aria-pressed=true],.hmPicks button:hover{border-color:#b29252;background:#1a2e23}
-.hmPicks em{font:bold 14px Georgia;color:var(--gold)}
+.hmPicks em{font:bold 14px var(--heading-font);color:var(--gold)}
 .hmPicks span{margin-left:auto;color:#79dfb6}
 .hmScroll{position:relative;overflow:auto;padding:3px;scrollbar-width:thin}
 .hmGrid{display:grid;grid-template-columns:39px repeat(24,minmax(0,1fr));gap:4px;min-width:605px;align-items:center}
 .hmGrid>span{text-align:center;color:#bbcec4;font-size:12px;padding-bottom:3px}
 .hm .hmGrid>b{font-size:13px;color:#ceddd6;position:sticky;left:-3px;background:#0b1613;z-index:2;line-height:30px}
-.hmGrid button{height:30px;min-width:0;border-radius:4px;box-shadow:inset 0 1px #ffffff17;font:bold 13px Arial;color:#06291d}
+.hmGrid button{height:30px;min-width:0;border-radius:4px;box-shadow:inset 0 1px #ffffff17;font:bold 13px var(--ui-font);color:#06291d}
 .hmGrid button[aria-current]{box-shadow:inset 0 0 0 2px #ffca59}
 .hmGrid button:hover,.hmGrid button:focus-visible,.hmGrid button[aria-pressed=true]{outline:2px solid #fffeee;outline-offset:0}
 .hmKey{gap:7px;flex-wrap:wrap;margin:11px 0 15px}
@@ -29,9 +29,12 @@
 .hmKey span{display:flex;align-items:center;gap:6px;margin-left:9px}
 .hmKey span:before{content:'';width:11px;height:11px;border-radius:2px;background:#28342f}
 .hmKey span+span:before{background:none;border:2px solid #ffca59}
-.hmKey small{margin-left:auto}
-.hmDetail{justify-content:space-between;gap:12px;flex-wrap:wrap;background:#10231e;border:1px solid #344d40;border-radius:8px;padding:15px}
-.hmDetail>div{display:grid;gap:6px}
+
+.hmDetail{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);text-align:center;gap:10px;background:#10231e;border:1px solid #344d40;border-radius:8px;padding:15px}
+.hmDetail>div{display:grid;align-content:space-between;gap:6px;overflow-wrap:anywhere}
+.hmDetail [data-hint]{cursor:help}
+.hmDetail .hmLimited small:before{content:'⚠ ';color:#edb958}
+.hmDetail .hmLimited small{color:#edb958}
 .hm .hmDetail b{font-size:16px;color:#f5ede0}
 .hmDetail>div:first-child b{color:var(--gold)}
 .hmNote{margin-top:11px}
@@ -49,7 +52,9 @@
 }
 @container(max-width:565px){
  .hmPicks{gap:5px}.hmPicks button{padding:8px 3px;flex-direction:column;gap:4px;font-size:12px}.hmPicks span{margin:0}
- .hmDetail{display:grid;grid-template-columns:repeat(3,1fr);gap:13px 5px}.hmDetail>div{gap:3px}
+ .hmDetail{grid-auto-flow:row;grid-template-columns:repeat(6,minmax(0,1fr));gap:13px 5px}
+ .hmDetail>div{grid-column:span 2}
+ .hmDetail>div:nth-child(n+4),.hmDetail:not(:has(>div:nth-child(5)))>div{grid-column:span 3}.hmDetail>div{gap:3px}
  .hmKey i{width:60px}.hmKey span{margin:0}.hmGrid{min-width:755px}.hmGrid button{height:31px}
 }
 .hmStack{display:grid;grid-template-columns:minmax(0,1fr)}
@@ -71,11 +76,11 @@
 @media(max-width:480px){.hmTabs{gap:8px;font-size:13px}.hmTabs [data-expand]{flex-shrink:0}}
 .hm .hmHelp{display:inline-grid;vertical-align:middle;place-items:center;width:28px;height:26px;margin:-3px 0 0 3px;padding:0;color:#ceae72;background:transparent;border:0;border-radius:5px}
 .hm .hmHelp:hover,.hm .hmHelp:focus-visible{color:#ffe3a3;background:#facd6415}
-#heatGuide{width:min(620px,95vw);max-height:90dvh;padding:0 24px 22px;font:14px/1.45 Arial,sans-serif;color:#cfdfd7;background:#0c1916}
+#heatGuide{width:min(620px,95vw);max-height:90dvh;padding:0 24px 22px;font:14px/1.45 var(--ui-font);color:#cfdfd7;background:#0c1916}
 #heatGuide form{position:sticky;top:0;background:#0c1916;padding:20px 0 9px;border-bottom:1px solid #3d4d41}
 #heatGuide button{float:right;font-size:22px;width:32px;height:30px;color:#ecdfbd}
 #heatGuide h2{margin:0 34px 0 0;color:var(--gold)}
-#heatGuide h3{margin:18px 0 7px;font:700 16px/1.3 Georgia,serif;color:var(--gold)}
+#heatGuide h3{margin:18px 0 7px;font:700 16px/1.3 var(--heading-font);color:var(--gold)}
 #heatGuide p,#heatGuide ul{margin:7px 0 0;color:inherit}
 #heatGuide ul{padding-left:17px}
 #heatGuide .hmLegend{list-style:none;display:flex;flex-wrap:wrap;gap:8px 15px;padding:0;font-size:13px}
@@ -97,10 +102,10 @@
 #heatGuide tbody{display:table-row-group}
 #heatGuide tr{display:table-row}
 #heatGuide :is(td,th){display:table-cell;width:auto;position:static}
-#heatGuide td strong{display:block;font:bold 16px/1.4 Arial,sans-serif}
+#heatGuide td strong{display:block;font:bold 16px/1.4 var(--ui-font)}
 .hm .hmRecipe{display:flex;align-items:center;gap:8px;margin:12px 0;color:#c3d2ca;font-size:13px}.hm .hmRecipe select{min-width:0;max-width:100%;flex:0 1 auto}
 
-:is(.hm,.activitySignal) .hmSignal{display:inline-block;vertical-align:middle;white-space:nowrap;margin:-2px 0 0 5px;padding:4px 9px;border:0;border-radius:5px;font:600 13px/1.3 Arial,sans-serif;background:#342e1b;color:#ffda81;cursor:help}
+:is(.hm,.activitySignal) .hmSignal{display:inline-block;vertical-align:middle;white-space:nowrap;margin:-2px 0 0 5px;padding:4px 9px;border:0;border-radius:5px;font:600 13px/1.3 var(--ui-font);background:#342e1b;color:#ffda81;cursor:help}
 :is(.hm,.activitySignal) .hmSignal[data-tone=buy]{background:#133d31;color:#82ebbc}
 :is(.hm,.activitySignal) .hmSignal[data-tone=sell]{background:#15354c;color:#a5d5ff}
 :is(.hm,.activitySignal) .hmSignal[data-tone=unknown]{background:#24332f;color:#c3cdc8;font-size:12px}

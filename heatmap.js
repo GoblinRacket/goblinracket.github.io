@@ -226,6 +226,8 @@ const marketHeat=(()=>{
   const {cells,best,count,base,normalize,shifted,recent}=pass.result
   const badge=signalBadge(pass.signal,mode)
   host.querySelector('.hmHead h3').append(badge)
+  const help=host.querySelector('.hmHelp')
+  help.dataset.hint='Last 28 days in your selected time zone\n'+count+' / 168 hours with enough data\nOpen the ranking guide'
   if(!count)return message(ids.some(id=>historyErrors.has(id))?'History unavailable. Reopen this item to retry.':'Not enough history yet. Each hour needs data from at least three matching weeks.')
   if(previousZone!==zone){picked=null;previousZone=zone}
   const delta=c=>{
@@ -237,8 +239,9 @@ const marketHeat=(()=>{
    const hint=adjusted?' tabindex="0" data-heading="Price comparison" data-hint="Historical median '+money(c.historical,false)+'&#10;7-day median '+money(recent,false)+'&#10;'+(normalize?'Adjusted cost uses each week’s median':'Market shift. Estimate uses the recent median')+'"':''
    const entries=[['Selected hour',clock(c.i)],[adjusted?(normalize?'Est. cost':'Est. ask'):materials?'Median cost':'Median ask',money(c.estimate??c.price)],
     ...(materials?[]:[['Est. sold / hr',num(c.sold)]]),[materials?'Median sets':'Median listed',num(c.stock)],
-    [normalize?'vs. 7d median':'vs. 28d median',c.ok?delta(c):'—'],['Weeks',c.n+' / 4']]
-   return entries.map(([label,v],j)=>'<div'+(j===1?hint:'')+'><small>'+label+'</small><b>'+v+'</b></div>').join('')
+    [normalize?'vs. 7d median':'vs. 28d median',c.ok?delta(c):'—']]
+   const coverage=' tabindex="0" data-heading="'+clock(c.i)+'" data-hint="'+c.n+' / 4 matching weeks'+(c.ok?'':'&#10;! At least 3 weeks needed')+'"'+(c.ok?'':' class="hmLimited" aria-label="Insufficient history"')
+   return entries.map(([label,v],j)=>'<div'+(j===0?coverage:j===1?hint:'')+'><small>'+label+'</small><b>'+v+'</b></div>').join('')
   }
   const cards=best.map((c,j)=>'<button data-best="'+c.i+'"><em>#'+(j+1)+'</em> '+clock(c.i)+' <span>'+delta(c)+'</span></button>').join('')
   const hours=Array.from({length:24},(_,i)=>'<span>'+(i%12||12)+'</span>').join('')
@@ -249,7 +252,7 @@ const marketHeat=(()=>{
   }).join('')
   host.insertAdjacentHTML('beforeend','<div class="hmPicks">'+(cards||'No strong hours in this period.')+'</div>'+
    '<div class="hmScroll"><div class="hmGrid"><div class="halfDay">AM</div><div class="halfDay">PM</div><span></span>'+hours+grid+'</div></div>'+
-   '<div class="hmKey">Weaker <i></i> Stronger <span>Too little data</span><span class="hmNow">Now</span><small>'+count+' / 168 hours</small></div>'+
+   '<div class="hmKey">Weaker <i></i> Stronger <span>Too little data</span><span class="hmNow">Now</span></div>'+
    '<div class="hmDetail" aria-live="polite"></div>')
   const out=host.querySelector('.hmDetail'),slots=host.querySelectorAll('[data-slot]')
   const picks=host.querySelectorAll('[data-best]')

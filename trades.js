@@ -11,10 +11,10 @@ function materialLine(a){
 }
 function materialTree(a){
  if(!a.plan)return materialLine(a)
- const {runs,purchase,make,parts,extra,station,use}=a.plan
+ const {purchase,make,parts,extra,use}=a.plan
  return `<details class="route" data-part="${a.id}"><summary>${materialLine(a)}</summary>
  <div class="subparts"><div class="compare"><span>Buy ${displayCost(purchase)}</span><span>Craft ${parts.some(p=>p.estimate)&&make!=null?'≈ ':''}${money(make)}</span></div>
- <small>${fmt(runs)} craft${runs===1?'':'s'}${extra?' · '+extra+' left over':''}${station?' · '+station:''}</small>
+ ${extra?'<small>'+fmt(extra)+' left over</small>':''}
  ${parts.map(materialTree).join('')}
  ${use&&purchase.total!=null?'<p class="saving">Save '+money(purchase.total-make)+' by crafting</p>':make!=null&&purchase.total<make?'<p class="saving">Save '+money(make-purchase.total)+' by buying</p>':''}</div></details>`
 }
@@ -31,7 +31,7 @@ catalog.personal=x=>{
 const trade=catalog.prof.toLowerCase().replace(' ','-')
 catalog.sources=`<h2>Recipe checks</h2>
 <p>${catalog.recipes.length} ${catalog.prof} recipes. We compare <a href="https://auctionhouse.tk.gg/data/">Auction House</a> with <a href="https://sktools.gg/forever/professions/${trade}">SKTools</a> and <a href="https://wowhandbook.com/professions/${trade}/recipes/">WoW Handbook</a>. Changed ingredients and yields are held for review. Season of Discovery recipes are excluded.</p>
-<p>Expand a material to compare buying and crafting. Costs assume access to listed recipes and stations. Variable outputs use the minimum yield. Unknown skill levels are excluded by the skill filter.</p>
+<p>Expand a material to compare buying and crafting. Costs assume access to required recipes and stations. Variable outputs use the minimum yield. Unknown skill levels are excluded by the skill filter.</p>
 <p>≈ uses current asks while stack prices load. Profit assumes all units sell after the AH fee. Deposits, tools and station setup are excluded. Estimated sales can include cancellations.</p>`
 
 if(['mining','skinning','fishing','cooking','enchanting','first-aid'].includes(trade)){

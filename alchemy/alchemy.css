@@ -19,13 +19,13 @@ tbody tr.recipe{cursor:pointer}tbody tr.selected{background:#183227}
 @media (hover:hover){
  tbody tr.recipe:not(.selected):hover{background:linear-gradient(var(--gold),var(--gold)) left center/2px 100% no-repeat rgba(255,255,255,.10)}
 }
-.item{display:flex;align-items:center;gap:9px;color:#f4d699;font-size:15px;font-family:Georgia,serif;font-weight:bold;text-align:left;white-space:normal}
+.item{display:flex;align-items:center;gap:9px;color:#f4d699;font-size:15px;font-family:var(--heading-font);font-weight:bold;text-align:left;white-space:normal}
 .item img{border-radius:5px;border:1px solid #706043;width:32px;height:32px}.cell{display:flex;align-items:center;gap:9px}
 .star{font-size:21px;color:#83998d;min-width:21px}.star[aria-pressed=true]{color:#f5c865}
 .g{color:#f7c768}.s{color:#bdcdda}.c{color:#db9464}.up,.good{color:#72dfad}.down,.bad{color:#fc9986}
 td .trend{display:block;font-size:11px;margin-top:2px}.score{padding:5px 10px;border-radius:6px;display:inline-block;min-width:42px;text-align:center;font-weight:bold;background:#ffffff0a;color:var(--gold)}.score.good{background:#123f2d;color:#89ecc0}.score.bad{background:#3c2320;color:#f59682}
 td.detail{text-align:left;background:#0a1412;padding:20px 24px;white-space:normal}
-.details{display:grid;grid-template-columns:1.3fr 1fr;gap:25px;max-width:1090px}.details h3{font:bold 18px Georgia;color:var(--gold);margin:0 0 12px}
+.details{display:grid;grid-template-columns:1.3fr 1fr;gap:25px;max-width:1090px}.details h3{font:bold 18px var(--heading-font);color:var(--gold);margin:0 0 12px}
 .details p{line-height:1.55;margin:9px 0;color:#b7cac0}.mat{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:18px;border-bottom:1px solid #24332b;padding:8px 0}.mat span:last-child{text-align:right;min-width:94px}.mat small{margin:0}
 .batch{display:flex;align-items:center;gap:10px;margin:13px 0}.details b{color:#f2e7cc}.details a,footer a{color:var(--gold)}
 .chart{width:100%;height:64px;display:block}.chart polyline{stroke:#6bddae;stroke-width:2;vector-effect:non-scaling-stroke}
@@ -45,7 +45,7 @@ td.detail{padding:0}
 .details{max-width:none;grid-template-columns:40% 60%;gap:0}
 .details section{padding:22px;min-width:0}
 .craft{border-right:1px solid #30443b}
-.details h3,#wide h3{font:bold 21px Georgia;color:var(--gold);margin:0 0 10px}
+.details h3,#wide h3{font:bold 21px var(--heading-font);color:var(--gold);margin:0 0 10px}
 .step,.periods{display:flex;border:1px solid #455e50;border-radius:6px;overflow:hidden}
 .step button,.periods button,#expand{height:32px;min-width:34px;font-size:17px}
 .step input#batch{appearance:textfield;text-align:center;width:60px;height:32px;border-radius:0;border:none;background:#15271f}
@@ -64,7 +64,7 @@ td.detail{padding:0}
 #expand{border:1px solid #455e50;border-radius:5px;font-size:22px}
 .metrics{margin:16px 0;color:#c1d0c7}.metrics b{margin-left:3px}.metrics button b{color:var(--gold)}
 .plot{height:255px;position:relative;display:grid;place-items:center;touch-action:pan-y;color:#b3c8ba;font-size:13px;cursor:crosshair;min-width:0;grid-template-columns:minmax(0,1fr)}
-.plot svg{width:100%;height:100%;stroke:none;stroke-width:1;display:block;position:absolute;inset:0;fill:#bdd0c6;font:11px Arial,sans-serif}
+.plot svg{width:100%;height:100%;stroke:none;stroke-width:1;display:block;position:absolute;inset:0;fill:#bdd0c6;font:11px var(--ui-font)}
 .tip{position:absolute;z-index:1;pointer-events:none;top:7px;background:#07110f;border:1px solid #627265;padding:10px 13px;border-radius:7px;line-height:1.8;font-size:12px;color:#eee;box-shadow:0 5px 22px #0006}
 .legend{margin:12px 0;color:#abbab3;font-size:12px}
 .legend span:first-child{color:#ffce58}.legend span:nth-child(2){color:#68e5b0}
@@ -134,7 +134,7 @@ strong.gain,.tip strong{font:inherit;font-weight:700;letter-spacing:normal;displ
 .freshness{display:flex;align-items:center;gap:8px;white-space:nowrap}
 #stamp{cursor:help}
 #stamp[data-age=none]{color:#a4b7af}
-.zone{position:relative;display:inline-flex;align-items:center;color:var(--gold);font:12px Arial,sans-serif;cursor:pointer}
+.zone{position:relative;display:inline-flex;align-items:center;color:var(--gold);font:12px var(--ui-font);cursor:pointer}
 .zone:focus-within,.zone:hover{text-decoration:underline;text-underline-offset:3px}
 .zone select,.market .zone select,dialog .zone select{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;padding:0;margin:0}
 .guide .riskLevels li{justify-content:flex-start;font-size:13px}
@@ -146,7 +146,7 @@ strong.gain,.tip strong{font:inherit;font-weight:700;letter-spacing:normal;displ
 @media(max-width:740px){.freshness{gap:5px}#stamp,.market .zone{font-size:11px}.intro #explain{line-height:1.3}}
 @media(max-width:430px){.bar{gap:4px}.bar .brand{font-size:13px;line-height:1.05}.freshness{white-space:normal}#stamp{max-width:155px}.market .zone{white-space:nowrap}.intro #explain{max-width:95px}}
 .tip.sales>b{white-space:normal;max-width:220px}
-.item .yieldBadge{flex:none;color:#c3dfd4;background:#1b342d;border:1px solid #375549;padding:2px 5px;border-radius:5px;font:600 12px/1.1 Arial,sans-serif;white-space:nowrap}
+.item .yieldBadge{flex:none;color:#c3dfd4;background:#1b342d;border:1px solid #375549;padding:2px 5px;border-radius:5px;font:600 12px/1.1 var(--ui-font);white-space:nowrap}
 /* Fixed illustrations occupy only the space outside the 1180px content. */
 @media(min-width:1400px) and (min-height:460px){
  body{--gutter:calc(50vw - 590px);--scene:var(--gutter);isolation:isolate}
@@ -174,20 +174,20 @@ strong.gain,.tip strong{font:inherit;font-weight:700;letter-spacing:normal;displ
 /* Shared guide and recipe-specific breakdown */
 dialog:has(.rGuide){width:min(520px,95vw);padding:0;background:linear-gradient(125deg,#09271b,#031811 62%,#051e16);border:1px solid #edbf65;max-height:94dvh;color:#f6f6e9}
 dialog:has(.rGuide) #close{color:#ffebae;z-index:2;top:6px;right:6px;height:32px}
-.rGuide{--ink:#ffdf96;--mint:#64efb1;font:16px/1.35 Arial,sans-serif}
+.rGuide{--ink:#ffdf96;--mint:#64efb1;font:16px/1.35 var(--ui-font)}
 .guideHead,.guideTabs,.guideTabs button,.rGuide h3,.guideRule,.riskCard{display:flex;align-items:center}
 .guideHead{isolation:isolate;position:relative;gap:12px;padding:12px 18px}
 .guideHead:before{content:'';position:absolute;inset:0 22px 0 auto;width:35%;background:url(../assets/guide-merchant.webp) center/cover;mask-image:linear-gradient(90deg,transparent,#000 30%,#000 85%,transparent);z-index:-1}
 .guideHead img{width:84px;height:84px}
 .guideHead h2{font-size:29px;color:var(--ink);margin:0;text-shadow:1px 2px 4px #000}
 .guideTabs{border-block:1px solid #435748}
-.guideTabs button{flex:1;justify-content:center;gap:9px;position:relative;height:48px;font:800 17px Cinzel,Georgia,serif;color:#b7c7b9}
+.guideTabs button{flex:1;justify-content:center;gap:9px;position:relative;height:48px;font:800 17px var(--display-font);color:#b7c7b9}
 .guideTabs button+button:before{position:absolute;content:'';left:0;height:55%;border-left:1px solid #586f5e}
 .guideTabs button[aria-selected=true],.guideTabs button:hover{color:#ffdf82}
 .guideTabs button[aria-selected=true]:after{content:'';position:absolute;bottom:0;left:9%;right:9%;height:3px;background:#ffda70;border-radius:4px}
 .rGuide section{padding:18px 22px 22px}
-.rGuide h3{justify-content:space-between;font:800 21px Cinzel,Georgia,serif;color:var(--ink);margin:0 0 12px}
-.rGuide h3 span{font:italic bold 19px Georgia,serif;text-transform:uppercase}
+.rGuide h3{justify-content:space-between;font:800 21px var(--display-font);color:var(--ink);margin:0 0 12px}
+.rGuide h3 span{font:italic bold 19px var(--heading-font);text-transform:uppercase}
 #gp0 h3{padding-bottom:10px;border-bottom:1px solid #b29253}
 .guideItem{color:var(--mint);font-size:14px;margin-bottom:6px}
 .factor{display:grid;grid-template-columns:43% 1fr 60px;align-items:center;min-height:38px;cursor:help;font-variant-numeric:tabular-nums}
@@ -202,7 +202,7 @@ dialog:has(.rGuide) #close{color:#ffebae;z-index:2;top:6px;right:6px;height:32px
 .guideNote{text-align:center;font-size:14px;color:#d4e8db;line-height:1.55}
 .riskCard{gap:14px;min-height:76px;padding:6px 13px;border:1px solid var(--tone);border-radius:10px;margin-top:10px;background:linear-gradient(100deg,var(--shade),color-mix(in srgb,var(--shade),#000 27%));font-size:15px}
 .riskCard.isCurrent{box-shadow:0 0 0 2px var(--tone)}
-.riskCard b{display:block;color:var(--tone);font:800 18px Cinzel,Georgia,serif;margin-bottom:1px}
+.riskCard b{display:block;color:var(--tone);font:800 18px var(--display-font);margin-bottom:1px}
 .rc0{--tone:#71efac;--shade:#123623;--y:0%}
 .rc1{--tone:#ffe26b;--shade:#343313;--y:33.33%}
 .rc2{--tone:#ffa477;--shade:#452218;--y:66.67%}
@@ -238,9 +238,9 @@ body.enchanting{--treasure:url('../assets/enchanting-treasure.webp')}
 .historyGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(535px,43%);gap:24px;border-top:1px solid #31443b;padding-top:18px;margin-top:18px}
 .chartBody,.daily{min-width:0}
 #large .historyGrid .plot{height:clamp(300px,48dvh,540px)}
-.daily{border:1px solid #31483e;background:#0e1c19;border-radius:9px;align-self:start;overflow:hidden;font:13px Arial;font-variant-numeric:tabular-nums}
-#wide .daily h3,.daily h3{padding:17px 14px 15px;margin:0;display:flex;justify-content:space-between;align-items:center;color:var(--gold);font:bold 20px Georgia}
-.daily h3 small{font:12px Arial;color:#aabeb4}
+.daily{border:1px solid #31483e;background:#0e1c19;border-radius:9px;align-self:start;overflow:hidden;font:13px var(--ui-font);font-variant-numeric:tabular-nums}
+#wide .daily h3,.daily h3{padding:17px 14px 15px;margin:0;display:flex;justify-content:space-between;align-items:center;color:var(--gold);font:bold 20px var(--heading-font)}
+.daily h3 small{font:12px var(--ui-font);color:#aabeb4}
 .periodRows{max-height:344px;overflow:auto;scrollbar-color:#46675b #0b1914;scrollbar-width:thin}
 .periodLine{display:grid;grid-template-columns:1.2fr repeat(3,1fr) 1.65fr;align-items:center;text-align:right;padding:0 12px;min-height:44px;border-bottom:1px solid #243b32;gap:6px;color:#e0eae4;white-space:nowrap;min-width:516px}
 .costOnly .periodLine{grid-template-columns:1.3fr repeat(3,1fr);min-width:390px}
@@ -255,16 +255,16 @@ body.enchanting{--treasure:url('../assets/enchanting-treasure.webp')}
 @media(max-width:600px){.periodLine{font-size:12px;min-width:485px}.periodLabel{font-size:11px}#wide .daily h3,.daily h3{font-size:17px}.periodRows{max-height:300px}}
 .auctionDepth{border-top:1px solid #435044;margin:18px 0;padding-top:19px}
 .bookTitle{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:15px}
-.auctionDepth h3,#wide .auctionDepth h3{font:bold 22px Georgia;color:var(--gold);margin:0}
-.auctionDepth small{font:14px Arial;color:#b4c8be;margin:0}
+.auctionDepth h3,#wide .auctionDepth h3{font:bold 22px var(--heading-font);color:var(--gold);margin:0}
+.auctionDepth small{font:14px var(--ui-font);color:#b4c8be;margin:0}
 .auctionDepth .bookTime{margin-left:auto}
 .bookGrid{overflow:auto;max-height:464px;border:1px solid #32463b;border-radius:9px;scrollbar-color:#46675b #0b1914}
-.level{display:grid;grid-template-columns:29% 29% 22% 20%;align-items:center;height:42px;padding:0 18px;border-top:1px solid #243932;font:14px Arial;font-variant-numeric:tabular-nums;text-align:right;min-width:590px}
+.level{display:grid;grid-template-columns:29% 29% 22% 20%;align-items:center;height:42px;padding:0 18px;border-top:1px solid #243932;font:14px var(--ui-font);font-variant-numeric:tabular-nums;text-align:right;min-width:590px}
 .level>:first-child,.level>:nth-child(2){text-align:left}
-.level:first-child{background:#162e26;border:none;color:#c8d9d0;font:bold 13px Arial;position:sticky;top:0}
+.level:first-child{background:#162e26;border:none;color:#c8d9d0;font:bold 13px var(--ui-font);position:sticky;top:0}
 .level:nth-child(2){background:#153529;box-shadow:inset 3px 0 #74dfa9;color:#84e9ba}
 .level i{display:inline-block;height:8px;border-radius:2px;background:#53b693;vertical-align:middle;margin-left:12px}
-.level em{color:#83e9ba;font:12px Arial;background:#1d4839;border-radius:4px;margin-left:8px;padding:4px 6px}
+.level em{color:#83e9ba;font:12px var(--ui-font);background:#1d4839;border-radius:4px;margin-left:8px;padding:4px 6px}
 .level .jump{color:#f0c375}
 @media(max-width:640px){.auctionDepth .bookTime{margin-left:0}.level{min-width:435px;padding:0 8px;font-size:12px}.level:first-child{font-size:11px}.level em{display:none}.level i{max-width:50%}}
 /* Mobile rows are independent cards. Keep native desktop table sizing. */
@@ -277,7 +277,7 @@ body.enchanting{--treasure:url('../assets/enchanting-treasure.webp')}
 .ledger{display:grid;gap:6px;margin:13px 0;font-size:14px;color:#c1d0c7;font-variant-numeric:tabular-nums}
 .ledger>div{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .ledger b{font-weight:500;text-align:right}
-.ledger .balance{border-top:1px solid #456454;padding:10px 0;color:var(--gold);font:bold 19px Georgia,serif}
+.ledger .balance{border-top:1px solid #456454;padding:10px 0;color:var(--gold);font:bold 19px var(--heading-font)}
 .ledger .balance.positive{background:linear-gradient(90deg,transparent,#18382b 50%,#153427 95%,transparent)}
 .ledger .balance.loss{background:linear-gradient(90deg,transparent,#3d2422,transparent);border-color:#673d36}
 .ledger .gain{text-align:right}
@@ -310,7 +310,7 @@ body:has(.actionPicker) main.wrap{width:min(1480px,95%)}
 .actionPicker input{accent-color:#ffd777;width:16px;height:16px;margin:0}
 .tools .actionPicker button{display:block;width:100%;height:32px;color:var(--gold)}
 .tableSignals{display:inline-flex;align-items:center;justify-content:flex-end;gap:5px}
-.tradeBadge{display:inline-block;white-space:nowrap;cursor:help;border-radius:5px;padding:4px 8px;font:600 12px/1.25 Arial;color:#ffda81;background:#342e1b}
+.tradeBadge{display:inline-block;white-space:nowrap;cursor:help;border-radius:5px;padding:4px 8px;font:600 12px/1.25 var(--ui-font);color:#ffda81;background:#342e1b}
 .tradeBadge[data-kind=Buy]{background:#133d31;color:#82ebbc}
 .tradeBadge[data-kind=Sell]{background:#15354c;color:#a5d5ff}
 .tradeBadge[data-kind="Buy Materials"]{background:#342448;color:#e0bcff}
@@ -351,7 +351,7 @@ body:has(.actionPicker) main.wrap{width:min(1480px,95%)}
 }
 .details>.chartStats{grid-column:1/-1;margin:0 18px;padding:14px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .details>.chartStats .metrics,.details>.chartStats .changes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0;gap:0;align-items:stretch;align-content:start}
-.details>.chartStats>div>span{font:13px/1.3 Arial;color:#bbcbc4;text-align:center;gap:4px}
+.details>.chartStats>div>span{font:13px/1.3 var(--ui-font);color:#bbcbc4;text-align:center;gap:4px}
 .details>.chartStats>div>span>b{font-size:15px}
 .details>.chartStats>div+div{border-left:1px solid #31443b}
 .details>.chartStats .changes+.metrics{border-color:#547063}
@@ -362,10 +362,16 @@ body:has(.actionPicker) main.wrap{width:min(1480px,95%)}
  .details>.chartStats>div>span>b{font-size:14px}
 }
 
-.recipeTitle{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
-.recipeTitle h3{overflow-wrap:anywhere;min-width:0}
-.recipeTitle .wowhead{flex:none;white-space:nowrap;font:13px Arial;margin:3px 0 0}
-.recipeTitle .wowhead img{align-self:center}
+.recipeTitle h3{overflow-wrap:anywhere;text-wrap:balance}
+.recipeTitle .wowhead{display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;width:26px;height:26px;margin:-3px 0 0 4px;border-radius:5px}
+.recipeTitle .wowhead img{margin:0}
+.recipeTitle .wowhead:is(:hover,:focus-visible){background:#facd6415}
+.recipeDetail .craft{display:flex;flex-direction:column}
+.recipeDetail .ledger{margin:auto 0 0;padding-top:16px;gap:8px}
+.recipeDetail .ledger .balance{margin-top:3px;padding:12px 0}
+.recipeDetail .batch{margin:12px 0 18px}
+.recipeDetail .rec{margin-bottom:18px}
+.recipeDetail .ingredients>span:nth-child(n+4){padding-block:12px}
 @media(min-width:1081px){
  .recipeDetail{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
  .recipeDetail>.chartStats{margin:0}
@@ -377,6 +383,12 @@ body:has(.actionPicker) main.wrap{width:min(1480px,95%)}
  .recipeDetail .hmGrid button{height:100%;min-height:29px}
  .recipeDetail .craft{padding:18px}
  .recipeDetail .ingredients{column-gap:6px}
+ .recipeDetail .recipeMaterials{margin-top:auto;padding-block:4px}
+ .recipeDetail .batch{margin-bottom:20px}
+ .recipeDetail .rec{margin-bottom:0;padding-bottom:14px}
+ .recipeDetail .ledger{gap:10px}
+ .recipeMaterials:not(:has(>:nth-child(5))) :is(.ingredients>span:nth-child(n+4),.material:not(.headingLW,.subparts *)){padding-block:16px}
+
 }
 @media(min-width:601px) and (max-width:1250px){
  .recipeDetail{position:sticky;left:0;max-width:calc(95vw - 22px)}

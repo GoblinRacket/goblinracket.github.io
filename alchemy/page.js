@@ -228,14 +228,14 @@ function details(e){
  if(catalog.enchants)return enchantDetails(e)
  if(catalog.gathering)return herbDetails(e)
  const r=e.r,x=computeRow(r,batch),p=e.p
- return `<div class="details recipeDetail"><section class="craft"><div class="recipeTitle"><h3>${r.bop?r.name:`<a href="../item/?id=${r.item}&amp;recipe=${r.id}">${r.name}</a>`}</h3><a class="wowhead"  target="_blank" rel="noopener" data-heading="Wowhead" data-hint="Open this item in a new tab" href="https://www.wowhead.com/forever/item=${r.item}">View Item <img src="../assets/wowhead.png" alt="on Wowhead" width="18" height="18"></a></div>
- ${[r.spec,r.station,r.tools,r.max?'Priced at minimum yield':''].filter(Boolean).join(' · ').replace(/.+/,'<p>$&</p>')}
+ return `<div class="details recipeDetail"><section class="craft"><div class="recipeTitle"><h3>${r.bop?r.name:`<a href="../item/?id=${r.item}&amp;recipe=${r.id}">${r.name}</a>`}<a class="wowhead" target="_blank" rel="noopener" aria-label="View on Wowhead" data-heading="View on Wowhead" data-hint="Opens in a new tab" href="https://www.wowhead.com/forever/item=${r.item}"><img src="../assets/wowhead.png" alt="" width="19" height="19"></a></h3></div>
+ ${[r.spec,r.max?'Priced at minimum yield':''].filter(Boolean).join(' · ').replace(/.+/,'<p>$&</p>')}
  ${e.blocked?'<p class="bad">Recipe under review · pricing paused</p>':''}
  <div class="batch">Crafts <div class="step"><button data-step="-1" aria-label="Decrease crafts">−</button><input aria-label="Crafts" type="number" id="batch" value="${batch}" min="1" max="9999"><button data-step="1" aria-label="Increase crafts">+</button></div><span class="craftMeta">Skill <b>${r.skill||'—'}</b> · ${r.review?'Yield under review':r.reload?'Reloads mortar':'Makes <b>'+yieldText(r,batch)+'</b>'}</span>${cooldowns.has(r.id)?'<span class="coolNote" tabindex="0" data-heading="Cooldown limited" data-hint="Check your cooldown before crafting">Cooldown limited</span>':''}</div>
  ${cooldowns.has(r.id)?'':recommendation(e)}
- ${catalog.materials?catalog.materials(x):`<div class="ingredients"><span>Material</span><span>Each</span><span>Total</span>
+ <div class="recipeMaterials">${catalog.materials?catalog.materials(x):`<div class="ingredients"><span>Material</span><span>Each</span><span>Total</span>
  ${x.parts.map(a=>`<span tabindex="0" data-heading="Material source" data-hint="${a.method}"><img alt="" src="${catalog.icons[a.id]?'https://render.worldofwarcraft.com/forever-us/icons/56/'+catalog.icons[a.id]:fallbackIcon}">${fmt(a.n)} × ${catalog.names[a.id]}</span><span tabindex="0" data-heading="Material source" data-hint="${a.method}">${money(a.total==null?null:a.total/a.n)}</span><span tabindex="0" data-heading="Material source" data-hint="${a.method}">${a.estimate?'≈ ':''}${money(a.total)}</span>`).join('')}</div>`}
- <div class="ledger">
+ </div><div class="ledger">
  ${r.bop||e.blocked?'':`<div>Revenue <b>${money(x.gross)}</b></div>`}
  <div>Materials <b>${!r.bop&&!e.blocked&&x.cost>0?'−':''}${money(x.cost)}</b></div>
  ${r.bop||e.blocked?'':`<div>AH fee (${state.fee}%) <b>${x.fee>0?'−':''}${money(x.fee)}</b></div>

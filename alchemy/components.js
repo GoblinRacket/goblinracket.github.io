@@ -8,10 +8,10 @@ function materialLine(a){
 }
 function materialTree(a){
  if(!a.plan)return materialLine(a)
- const {runs,purchase,make,parts,extra,station,use}=a.plan
+ const {purchase,make,parts,extra,use}=a.plan
  return `<details class="route" data-part="${a.id}"><summary>${materialLine(a)}</summary>
  <div class="subparts"><div class="compare"><span>Buy ${displayCost(purchase)}</span><span>Craft ${parts.some(p=>p.estimate)&&make!=null?'≈ ':''}${money(make)}</span></div>
- <small>${fmt(runs)} craft${runs===1?'':'s'}${extra?' · '+extra+' left over':''}${station?' · '+station:''}</small>
+ ${extra?'<small>'+fmt(extra)+' left over</small>':''}
  ${parts.map(materialTree).join('')}
  ${use&&purchase.total!=null?'<p class="saving">Save '+money(purchase.total-make)+' by crafting</p>':make!=null&&purchase.total<make?'<p class="saving">Save '+money(make-purchase.total)+' by buying</p>':''}</div></details>`
 }
