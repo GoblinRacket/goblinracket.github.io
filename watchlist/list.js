@@ -3,9 +3,10 @@ const el=id=>document.getElementById(id),market=el('market'),safe=watchItems.esc
 for(const h of houses)market.add(new Option(h.label,h.key))
 market.value=selectedHouse().key
 let data=null,period=24,generation=0,timer,editing
-const money=v=>v>0?[[10000,'g'],[100,'s'],[1,'c']].map(([n,u])=>{
+const money=(v,colored=false)=>v>0?[[10000,'g'],[100,'s'],[1,'c']].map(([n,u])=>{
  const x=Math.floor(v/n)%(n===10000?Infinity:100)
- return x?x+u:''
+ if(!x)return ''
+ return colored?`<span class="${u}">${x}${u}</span>`:x+u
 }).filter(Boolean).join(' '):'—'
 const hour=3600000
 function saved(key){try{return JSON.parse(localStorage.getItem('gr:'+key))}catch{return null}}
@@ -115,7 +116,7 @@ function render(){
   const badge=action?'<span class="tradeBadge" data-kind="'+action+'"'+hint(action+' · '+s.confidence+' confidence',s.reason)+'>'+action+'</span>':missing(s?.reason||status)
   const rank=action?(action==='Hold'?0:10)+({High:3,Medium:2,Low:1}[s.confidence]||0):null
   const cells=['<div class="watchRow">'+watchItems.button(i.id,i.name,market.value,ask)+'<a href="../item/?id='+i.id+'"><img alt="" src="'+icon+'">'+safe(i.name)+'</a>'+target(i,ask)+'</div>',
-   ask?money(ask):data?'Unlisted':'—',change(trend),
+   ask?money(ask,true):data?'Unlisted':'—',change(trend),
    base?'<span'+hint('7-day median',money(Math.round(base))+' per item\nCurrent ask compared with hourly prices')+'>'+change(delta,true)+'</span>':missing(result&&!result.failed?'Too few hourly prices this week':status),
    '<span class="speed band'+(band??4)+'"'+hint('Sell speed',grHints.speed(speed))+'>'+(speed?speedBands[band][0]:'Unknown')+'</span>',
    p?.observedSold?.toLocaleString()??'—',badge,buy,sell]
@@ -206,7 +207,7 @@ function suggest(){
  active=-1;search.removeAttribute('aria-activedescendant')
  menu.innerHTML=found.slice(0,30).map((i,n)=>{
   const on=watchItems.has(i.id),icon=i.icon?.startsWith('https://render.worldofwarcraft.com/')?safe(i.icon):'../assets/logo.webp'
-  return '<button type="button" role="option" aria-selected="'+on+'" id="pick'+n+'" tabindex="-1" data-pick="'+i.id+'" aria-label="'+(on?'Remove ':'Favorite ')+safe(i.name)+'"><img alt="" src="'+icon+'"><span>'+safe(i.name)+'<small>'+safe(i.sub||'')+'</small></span><b>'+(i.ask?money(i.ask):'Unlisted')+'</b><i>'+(on?'★':'☆')+'</i></button>'
+  return '<button type="button" role="option" aria-selected="'+on+'" id="pick'+n+'" tabindex="-1" data-pick="'+i.id+'" aria-label="'+(on?'Remove ':'Favorite ')+safe(i.name)+'"><img alt="" src="'+icon+'"><span>'+safe(i.name)+'<small>'+safe(i.sub||'')+'</small></span><b>'+(i.ask?money(i.ask,true):'Unlisted')+'</b><i>'+(on?'★':'☆')+'</i></button>'
  }).join('')||'<small>'+(data?'No matching items.':'Loading items…')+'</small>'
  menu.hidden=false;search.setAttribute('aria-expanded','true')
 }

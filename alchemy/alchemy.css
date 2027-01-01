@@ -320,6 +320,7 @@ body:has(.actionPicker) main.wrap{width:min(1480px,95%)}
 .craftMeta b{font-size:14px}
 .craft .batch .coolNote{margin-left:0}
 @media(min-width:601px){
+ .recipe td[data-label="Risk"],#heads th:has(button[data-key="risk"]){text-align:center}
  .recipe td:last-child,#heads th:last-child{min-width:144px;padding-inline:8px;text-align:center}
  .recipe td,#heads th{padding-left:9px;padding-right:9px}
 }
