@@ -1,18 +1,20 @@
 <!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Watchlist · Goblin Racket</title><link rel="icon" href="../assets/logo.webp">
-<link rel="stylesheet" href="../style.css?v=f2411372bd"><link rel="stylesheet" href="../alchemy/alchemy.css?v=903a48c2da"><link rel="stylesheet" href="list.css?v=87817bc96b">
+<link rel="stylesheet" href="../style.css?v=f2411372bd"><link rel="stylesheet" href="../alchemy/alchemy.css?v=7af9c97e07"><link rel="stylesheet" href="list.css?v=e8053ff417">
 <script defer src="../hints.js?v=148bf8548b"></script><script defer src="../watch.js?v=312158e0ce"></script><script defer src="../houses.js?v=74f65b4152"></script><script defer src="../snapshots.js?v=8ce066e65a"></script>
-<script defer src="../item/catalog.js?v=91d037e19a"></script><script defer src="../alchemy/model.js?v=73d3589486"></script><script defer src="list.js?v=9dcf7ce4c0"></script><script defer src="../release.js?v=378b23a10b"></script><link rel="stylesheet" href="../watch.css?v=e2d3edc1e8"></head>
+<script defer src="../item/catalog.js?v=91d037e19a"></script><script defer src="../alchemy/model.js?v=73d3589486"></script><script defer src="../item/signal.js?v=91de3e095d"></script><script defer src="../heatmap.js?v=400ece8a3a"></script><script defer src="list.js?v=09f28a7e26"></script><script defer src="../release.js?v=3b6580748b"></script><link rel="stylesheet" href="../watch.css?v=e2d3edc1e8"></head>
 <body><header><div class="wrap bar"><a class="brand" href="../"><img src="../assets/logo.webp" alt="">Goblin Racket</a>
 <a href="../" class="back">← Marketplace</a>
 <div class="market"><select id="market" aria-label="Auction house"></select><span id="stamp" role="status">Loading market…</span></div></div></header>
 <main class="wrap"><div class="intro"><div><div class="eyebrow">Auction House</div><h1>Watchlist</h1></div></div>
-<div class="wlTools"><input type="search" id="search" placeholder="Search watched items…" aria-label="Search watched items">
-<span id="summary"></span><div id="period" aria-label="Trend period"><button data-h="3">3H</button><button data-h="12">12H</button><button data-h="24" aria-pressed="true">24H</button></div></div>
-<div class="wlPane"><table><thead><tr><th>Item</th><th>AH price</th><th id="trend">24H trend</th><th>Since watching</th><th>Est. sold 24h</th><th>Listed</th><th>Sell speed</th><th>Buy at or below</th><th>Sell at or above</th></tr></thead><tbody id="rows"></tbody></table>
+<div class="wlTools"><div class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+<input id="search" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="matches" inputmode="search" enterkeyhint="search" spellcheck="false" aria-label="Search items to favorite" placeholder="Search items to favorite…" autocomplete="off"><button type="button" class="clearSearch" aria-label="Clear search" data-heading="Search" data-hint="Clear the current search"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5L15 15M15 5L5 15"/></svg></button><div id="matches" role="listbox" aria-label="Search results" hidden></div></div>
+<label class="wlSort">Sort <select id="sort"></select></label>
+<div id="note">Trend Period <div class="periods" role="group" aria-label="Trend period"><button data-hours="3">3H</button><button data-hours="12">12H</button><button data-hours="24">24H</button></div></div></div>
+<div class="wlPane"><table><thead><tr id="columns"></tr></thead><tbody id="rows"></tbody></table>
 <div id="empty" hidden></div></div>
-<p class="wlInfo">Stars follow you across markets on this browser. Targets and starting prices are specific to the selected market. A highlighted target uses the latest listed price. No emails are sent.</p>
+
 </main><footer class="wrap"><span>Market data · Auction House via Battle.net</span></footer>
 <dialog id="about"><button id="close" aria-label="Close">×</button><div id="help"></div></dialog>
 <dialog id="targets"><form id="editor"><div class="eyebrow">Price targets</div><h2 id="title"></h2><p id="realmName"></p>

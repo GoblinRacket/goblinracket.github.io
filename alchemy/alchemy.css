@@ -130,7 +130,7 @@ strong.gain,.tip strong{font:inherit;font-weight:700;letter-spacing:normal;displ
 @media(max-width:600px){table:has(.detail) thead{position:static}.meta{flex-wrap:wrap;gap:8px}.recipe td:last-child{grid-column:3}.recipe td:nth-child(8){grid-column:2}.profitTrend,.risk{font-size:12px}}
 .details .changes .up{color:#72dfad}.details .changes .down{color:#fc9986}
 .pendingPlan{font-size:13px;color:#a7bcb3}
-@media(min-width:601px){#heads th:last-child,tr.recipe td:last-child{padding-right:25px}}
+@media(min-width:601px){#heads th:last-child,tr.recipe td:last-child{padding-inline:8px}}
 .freshness{display:flex;align-items:center;gap:8px;white-space:nowrap}
 #stamp{cursor:help}
 #stamp[data-age=none]{color:#a4b7af}
@@ -310,7 +310,7 @@ body:has(.actionPicker) main.wrap{width:min(1480px,95%)}
 .actionPicker input{accent-color:#ffd777;width:16px;height:16px;margin:0}
 .tools .actionPicker button{display:block;width:100%;height:32px;color:var(--gold)}
 .tableSignals{display:inline-flex;align-items:center;justify-content:flex-end;gap:5px}
-.tradeBadge{display:inline-block;white-space:nowrap;cursor:help;border-radius:5px;padding:4px 8px;font:600 12px/1.25 var(--ui-font);color:#ffda81;background:#342e1b}
+.tradeBadge{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;white-space:nowrap;cursor:help;border-radius:5px;padding:4px 8px;font:600 12px/16px var(--ui-font);color:#ffda81;background:#342e1b}
 .tradeBadge[data-kind=Buy]{background:#133d31;color:#82ebbc}
 .tradeBadge[data-kind=Sell]{background:#15354c;color:#a5d5ff}
 .tradeBadge[data-kind="Buy Materials"]{background:#342448;color:#e0bcff}
@@ -320,7 +320,7 @@ body:has(.actionPicker) main.wrap{width:min(1480px,95%)}
 .craftMeta b{font-size:14px}
 .craft .batch .coolNote{margin-left:0}
 @media(min-width:601px){
- .recipe td:last-child,#heads th:last-child{min-width:144px;padding-left:6px;padding-right:14px;text-align:center}
+ .recipe td:last-child,#heads th:last-child{min-width:144px;padding-inline:8px;text-align:center}
  .recipe td,#heads th{padding-left:9px;padding-right:9px}
 }
 @media(max-width:600px){
@@ -414,3 +414,6 @@ body:has(.actionPicker) main.wrap{width:min(1480px,95%)}
  .recipeDetail .hmDetail{padding-block:10px}
  .recipeDetail .hmPicks button{padding-block:8px}
 }
+
+.speed,.tradeBadge{display:inline-flex;align-items:center;justify-content:center;line-height:16px;padding:4px 8px;border-radius:5px;vertical-align:middle}
+.tableSignals{vertical-align:middle;justify-content:center}
