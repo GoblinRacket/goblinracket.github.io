@@ -1,5 +1,6 @@
 ;(()=>{
  const releases=[
+  ['1.19.0','Market activity and selling opportunities','See recommendations in profession charts and compare sales with price ranges below each chart. Strong price spikes can flag a chance to list existing stock even as supply rises.'],
   ['1.18.0','Buy recommendations','Buy signals now consider recent sales consistency, price recoveries after fees and available supply.'],
   ['1.17.1','Heatmap price adjustments','See estimates based on recent prices after a market shift. Buy Materials now compares costs within each week.'],
   ['1.17.0','Live heatmap recommendations','Check current buying and selling conditions, see score factors on hover and review crafting costs alongside net profit.'],

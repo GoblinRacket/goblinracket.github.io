@@ -121,6 +121,19 @@ const marketHeat=(()=>{
   }
   box.showModal()
  }
+ function signalBadge(a,mode){
+  const badge=document.createElement('button')
+  badge.type='button';badge.className='hmSignal';badge.textContent=a.action
+  badge.dataset.tone=a.tone
+  badge.dataset.heading=a.action+(a.confidence?' · '+a.confidence+' confidence':'')
+  badge.dataset.hint=a.reason
+  badge.setAttribute('aria-label',mode+' recommendation now: '+a.action)
+  return badge
+ }
+ function currentSignal(){
+  const fee=state.fee??houses.find(h=>h.key===state.key).fee
+  return marketSignal(entry.p,histories.get(entry.r.item)||new Map(),state.time,fee,Date.now(),entry.offline||!!state.message)
+ }
  function render(){
   const tabs=document.querySelector('.hmTabs')
   if(tabs){
@@ -138,6 +151,11 @@ const marketHeat=(()=>{
   if(!entry)return
   // The dialog and the compact chart share the same selection and data.
   const pass={}
+  const target=document.querySelector('.activitySignal')
+  if(target){
+   pass.current=currentSignal()
+   target.replaceChildren(signalBadge(pass.current,'Market'))
+  }
   for(const host of document.querySelectorAll('.hm'))paint(host,pass)
  }
  function paint(host,pass){
@@ -148,7 +166,7 @@ const marketHeat=(()=>{
   const modes=catalog.enchants||r.bop?[]:craftable?['Buy','Buy Materials','Sell']:['Buy','Sell']
   const heading=materials?'Best time to buy materials':buy?'Best time to buy':'Best time to sell'
   const zone=displayZone()
-  host.innerHTML='<div class="hmHead"><div><h3>'+heading+'<button type="button" class="hmHelp" aria-label="How Heatmaps Work" data-heading="Market heatmap" data-hint="See how the hours are ranked" aria-haspopup="dialog"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="8.5"/><path d="M10 9v5" stroke-linecap="round"/><circle cx="10" cy="6" r="1" fill="currentColor" stroke="none"/></svg></button></h3><small>Last 28 days · '+zoneLabel(state.time)+'</small></div>'+
+  host.innerHTML='<div class="hmHead"><div><h3>'+heading+'<button type="button" class="hmHelp" aria-label="How Heatmaps Work" data-heading="Market heatmap" data-hint="Last 28 days in your selected time zone&#10;Open the ranking guide" aria-haspopup="dialog"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="8.5"/><path d="M10 9v5" stroke-linecap="round"/><circle cx="10" cy="6" r="1" fill="currentColor" stroke="none"/></svg></button></h3></div>'+
    (modes.length?'<div class="hmModes">'+modes.map(m=>'<button aria-pressed="'+(m===mode)+'">'+m+'</button>').join('')+'</div>':'')+
    (catalog.standalone&&!host.closest('#wide')?'<button data-expand aria-label="Expand market heatmap">'+expandIcon+'</button>':'')+'</div>'
   host.querySelector('.hmHelp').onclick=guide
@@ -197,9 +215,7 @@ const marketHeat=(()=>{
     const cell=pass.result.cells[slot]
     pass.signal=materialSignal(cost(id=>state.prices.get(id)),prior,{...cell,score:cell.originalScore??cell.score})
    }else{
-    const series=histories.get(r.item)||new Map()
-    const fee=state.fee??houses.find(h=>h.key===state.key).fee
-    const signal=marketSignal(entry.p,series,state.time,fee)
+    const signal=pass.current||currentSignal()
     pass.signal=signal
     if((signal.action==='Sell'&&buy)||(signal.action==='Buy'&&!buy)){
      pass.signal={action:'Hold',tone:'hold',confidence:signal.confidence,
@@ -208,13 +224,7 @@ const marketHeat=(()=>{
    }
   }
   const {cells,best,count,base,normalize,shifted,recent}=pass.result
-  if(shifted||normalize)host.querySelector('.hmHead small').append(shifted?' · Market shift':' · Adjusted costs')
-  const badge=document.createElement('button'),a=pass.signal
-  badge.type='button';badge.className='hmSignal';badge.textContent=a.action
-  badge.dataset.tone=a.tone
-  badge.dataset.heading=a.action+(a.confidence?' · '+a.confidence+' confidence':'')
-  badge.dataset.hint=a.reason
-  badge.setAttribute('aria-label',mode+' recommendation now: '+a.action)
+  const badge=signalBadge(pass.signal,mode)
   host.querySelector('.hmHead h3').append(badge)
   if(!count)return message(ids.some(id=>historyErrors.has(id))?'History unavailable. Reopen this item to retry.':'Not enough history yet. Each hour needs data from at least three matching weeks.')
   if(previousZone!==zone){picked=null;previousZone=zone}
@@ -224,7 +234,7 @@ const marketHeat=(()=>{
   }
   const detail=c=>{
    const adjusted=c.ok&&(normalize||shifted)
-   const hint=adjusted?' tabindex="0" data-heading="Price comparison" data-hint="Historical median '+money(c.historical,false)+'&#10;7-day median '+money(recent,false)+'&#10;'+(normalize?'Adjusted for weekly cost changes':'Based on the historical percentage')+'"':''
+   const hint=adjusted?' tabindex="0" data-heading="Price comparison" data-hint="Historical median '+money(c.historical,false)+'&#10;7-day median '+money(recent,false)+'&#10;'+(normalize?'Adjusted cost uses each week’s median':'Market shift. Estimate uses the recent median')+'"':''
    const entries=[['Selected hour',clock(c.i)],[adjusted?(normalize?'Est. cost':'Est. ask'):materials?'Median cost':'Median ask',money(c.estimate??c.price)],
     ...(materials?[]:[['Est. sold / hr',num(c.sold)]]),[materials?'Median sets':'Median listed',num(c.stock)],
     [normalize?'vs. 7d median':'vs. 28d median',c.ok?delta(c):'—'],['Weeks',c.n+' / 4']]

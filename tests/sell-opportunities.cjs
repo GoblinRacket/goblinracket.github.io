@@ -1,0 +1,21 @@
+const assert=require('node:assert/strict')
+const signal=new Function('forecastDemand',require('fs').readFileSync(__dirname+'/../item/signal.js','utf8')+';return marketSignal')(()=>820)
+const hr=3600000,time=168*hr
+const history=new Map(Array.from({length:168},(_,i)=>[i+1,{ask:i<144?2000:2292,sold:10,listed:890}]))
+history.get(165).ask=1799
+history.set(168,{ask:4339,sold:382,listed:1658})
+const p={ask:4339,recent:932,listed:1658,listings:70,coverage:24,sold:3261,previous:{3:1799},lastSoldP:2738,lastSoldT:time}
+const run=extra=>signal({...p,...extra},history,time,5,time)
+const a=run({})
+assert.equal(a.action,'Sell')
+assert.equal(a.confidence,'Low')
+assert.equal(a.sellPoints.score,100)
+assert.match(a.reason,/existing stock/)
+assert.match(a.reason,/Supply rising/)
+assert.equal(run({lastSoldP:4300}).confidence,'Medium')
+assert.equal(run({recent:0}).action,'Hold')
+assert.equal(run({listings:1}).action,'Hold')
+assert.equal(run({ask:2310}).action,'Hold')
+assert.equal(run({previous:{3:5600}}).action,'Hold')
+history.set(169,{ask:50000,sold:8000,listed:1})
+assert.deepEqual(run({}),a)

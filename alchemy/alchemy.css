@@ -287,3 +287,19 @@ body.enchanting{--treasure:url('../assets/enchanting-treasure.webp')}
 .craft .changes>span+span{border-left:1px solid #34473e}
 .craft .changes b{font-size:15px}
 @media(max-width:480px){.craft .changes>span{font-size:12px}.ledger .balance{font-size:17px}.coolNote{font-size:12px}}
+
+.coolFilter:not([hidden]){display:flex;width:fit-content;align-items:center;gap:7px;margin:12px 0 0;color:#c2d0c9;font-size:14px;cursor:pointer}
+.coolFilter input{margin:0;accent-color:var(--gold);width:16px;height:16px}
+.chartStats{container-type:inline-size}
+.chartStats .metrics,.chartStats .extremes:not(:empty){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;align-items:stretch;border-top:1px solid #31443b;margin:0;padding:12px 0;color:#bccdc5;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}
+.chartStats .extremes:empty{display:none}
+.chartStats>div>span{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-direction:column}
+.chartStats>div>span+span{border-left:1px solid #31443b}
+.chartStats>div>span>b{margin:0;display:block;font-size:16px;color:#f3e9d2}
+.chartStats>div>span>b.up{color:#76e2b8}
+.chartStats>div>span>b.down{color:#ff9e8b}
+.chartStats .extremes small{grid-column:1/-1;margin:9px auto 0}
+@container(max-width:490px){
+ .chartStats .metrics,.chartStats .extremes:not(:empty){font-size:12px}
+ .chartStats>div>span>b{font-size:14px}
+}

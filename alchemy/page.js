@@ -169,10 +169,11 @@ function recommendation(e){
  if(!plan||plan.waiting)return incomplete()
  if(!plan.count)return no((demandCheck(e.p).weak?'Unconfirmed price jump · ':'')+plan.reason)
  if(!plan.worthwhile)return no(fmt(plan.count)+' crafts would earn '+money(plan.profit,false)+' at buyout, below the 1g minimum.\n'+plan.reason)
+ const stockOnly=marketSignal(e.p,histories.get(e.r.item)||new Map(),state.time,state.fee,Date.now(),!!state.message).sellPoints
  const hint=['Estimated sales in 3h: '+fmt(plan.forecast)+' units',
   (plan.stress>0?'+ ':plan.stress<0?'− ':'')+'Net after a '+(plan.drop*100).toFixed(1)+'% price drop: '+money(plan.stress,false),
-  demandCheck(e.p).weak?'− Price jump lacks sales support':plan.estimated?'Check stack prices before buying':'Assumes all units sell after fees'].join('\n')
- return `<div class="rec">Recommended crafts ${plan.estimated?'≈ ' : ''}<button data-count="${plan.count}" data-heading="${fmt(plan.count)} recommended crafts" aria-label="Use ${plan.count} crafts" data-hint="${hint}">${fmt(plan.count)}</button>
+  stockOnly?'− Sell applies to existing stock. Check demand before crafting':demandCheck(e.p).weak?'− Price jump lacks sales support':plan.estimated?'Check stack prices before buying':'Assumes all units sell after fees'].join('\n')
+ return `<div class="rec">${stockOnly?'Batch estimate':'Recommended crafts'} ${plan.estimated?'≈ ' : ''}<button data-count="${plan.count}" data-heading="${fmt(plan.count)} ${stockOnly?'potential':'recommended'} crafts" aria-label="Use ${plan.count} crafts" data-hint="${hint}">${fmt(plan.count)}</button>
  <div class="recTotals"><span>Investment ${money(plan.cost)}</span><span>Potential profit ${signed(plan.profit)}</span></div></div>`
 }
 function details(e){
@@ -326,7 +327,12 @@ function changeMarket(){
  switchMarket(h)
 }
 $('market').onchange=changeMarket
-$('riskFilter').onchange=$('cooldowns').onchange=filter
+$('riskFilter').onchange=filter
+const hideKey=storagePrefix+'hideCooldowns'
+const hasCooldowns=catalog.recipes.some(r=>cooldowns.has(r.id))
+$('cooldowns').parentElement.hidden=!hasCooldowns
+$('cooldowns').checked=hasCooldowns&&saved(hideKey,false)===true
+$('cooldowns').onchange=()=>{save(hideKey,$('cooldowns').checked);filter()}
 if($('spec'))$('spec').onchange=$('tradeable').onchange=filter
 $('note').onclick=ev=>{
  const h=+ev.target.dataset.hours
@@ -350,6 +356,7 @@ $('advanced').onclick=()=>{
 $('reset').onclick=$('clear').onclick=()=>{
  $('riskFilter').value=''
  $('cooldowns').checked=false
+ save(hideKey,false)
  if($('spec')){$('spec').value='';$('tradeable').checked=false}
  for(const key of ['find','category','skill','budget'])$(key).value=''
  for(const id of ['stars','profit'])$(id).setAttribute('aria-pressed',false)

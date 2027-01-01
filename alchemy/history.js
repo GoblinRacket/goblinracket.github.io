@@ -61,10 +61,10 @@ function snapshotLabel(){
 
 function activity(e,wide){
  const table=wide||catalog.standalone
- const chart=`<div class="activityBar"><div class="chartHead"><h3>${wide?(e.r.alias||e.name):catalog.enchants?'Material Cost History':'Market Activity'}</h3>${catalog.standalone?zonePicker():''}<div class="periods">${Object.keys(windows).map(k=>`<button data-range="${k}" aria-pressed="${k===range}">${k}</button>`).join('')}</div>${wide||!catalog.standalone?'':'<button id="expand" aria-label="Expand chart" data-heading="Chart" data-hint="Open expanded view"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3H8 M12 3H17V8 M17 12V17H12 M8 17H3V12"/></svg></button>'}</div>
- ${catalog.enchants?'<div class="metrics">Current &nbsp;'+money(e.cost)+'</div>':`<div class="metrics"><span>Currently listed <b>${num(e.p.listed)}</b></span><span>${catalog.standalone?'Est. sold (3h)':'Est. sold 3h'} <b>${num(e.p.partialRecent?null:e.p.recent)}</b></span><span>Est. sold (24h) <b>${num(e.sold)}</b></span>${catalog.standalone?'':'<span>Racket Score '+scoreBadge(e)+'</span>'}</div>`}
+ const chart=`<div class="activityBar"><div class="chartHead"><h3>${wide?(e.r.alias||e.name):catalog.enchants?'Material Cost History':catalog.standalone?'Market Activity':'Recommendation <span class="activitySignal"></span>'}</h3>${catalog.standalone?zonePicker():''}<div class="periods">${Object.keys(windows).map(k=>`<button data-range="${k}" aria-pressed="${k===range}">${k}</button>`).join('')}</div>${wide||!catalog.standalone?'':'<button id="expand" aria-label="Expand chart" data-heading="Chart" data-hint="Open expanded view"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3H8 M12 3H17V8 M17 12V17H12 M8 17H3V12"/></svg></button>'}</div>
+ ${catalog.enchants?'<div class="metrics">Current &nbsp;'+money(e.cost)+'</div>':''}
  </div>${table?'<div class="historyGrid"><div class="chartBody">':''}${catalog.standalone?'<div class="priceTitle">Lowest Buyout</div>':''}<div class="plot" tabindex="0" aria-label="Price history. Left and right select a snapshot.${catalog.enchants?'':' Down shows sales. Up shows prices.'}"></div>
- ${catalog.standalone?'':`<div class="legend"><span>● ${catalog.enchants?'Material cost':'Lowest buyout'}</span>${catalog.gathering||catalog.enchants?'':'<span tabindex="0" data-heading="Craft cost" data-hint="Estimated per unit from historical lowest asks and vendor prices">◆ Est. craft cost</span>'}${catalog.enchants?'':'<span>▥ Est. sales</span>'}<small>${zonePicker()} · <span>${windows[range][1]}h</span></small></div>`}<div class="extremes"></div>${table?'</div><aside class="daily"></aside></div>':''}`
+ ${catalog.standalone?'':`<div class="legend"><span>● ${catalog.enchants?'Material cost':'Lowest buyout'}</span>${catalog.gathering||catalog.enchants?'':'<span tabindex="0" data-heading="Craft cost" data-hint="Estimated per unit from historical lowest asks and vendor prices">◆ Est. craft cost</span>'}${catalog.enchants?'':'<span>▥ Est. sales</span>'}<small>${zonePicker()} · <span>${windows[range][1]}h</span></small></div>`}<div class="chartStats">${catalog.enchants?'':`<div class="metrics"><span>Currently listed <b>${num(e.p.listed)}</b></span><span>Est. sold (3h) <b>${num(e.p.partialRecent?null:e.p.recent)}</b></span><span>Est. sold (24h) <b>${num(e.sold)}</b></span></div>`}<div class="extremes"></div></div>${table?'</div><aside class="daily"></aside></div>':''}`
  return wide?chart+'<div class="hm standalone"></div>'+auctionDepth(e):marketHeat.wrap(e,chart)+(table?auctionDepth(e):'')
 }
 const gold='#ffce58',mint='#68e5b0'
@@ -206,12 +206,13 @@ function draw(el){
  const note=failed?'Showing available history · retry by reselecting range':asks.length<data.length?'Partial history · '+asks.length+'/'+data.length+' price points':preview||(!waiting&&incomplete?'Partial cost history':waiting?'Loading costs…':null)
  const costs=data.map(d=>d.cost).filter(Number.isFinite)
  stats.innerHTML=`<span>Low ${money(Math.min(...asks))}</span><span>High ${money(Math.max(...asks))}</span><span tabindex="0" data-heading="Price change" data-hint="${changeHint}">${changeLabel} <b class="${tint(catalog.enchants?-diff:diff)}">${asks.length<2?'—':(diff>0?'+':'')+diff.toFixed(1)+'%'}</b></span>`+(note?'<small>'+note+'</small>':!catalog.enchants&&!catalog.gathering&&!costs.length?'<small>Cost unavailable</small>':'')
- if(catalog.standalone){
+ if(!catalog.enchants){
   const period=view==='1M'?'30D':view
   const field=(title,value)=>'<span>'+title+'<b>'+value+'</b></span>'
   stats.innerHTML=field(period+' Low',money(Math.min(...asks)))+field(period+' High',money(Math.max(...asks)))+
    '<span tabindex="0" data-heading="Price change" data-hint="'+changeHint+'">'+(asks.length===data.length?period+' Change':'Observed change')+'<b class="'+tint(diff)+'">'+(asks.length<2?'—':(diff>0?'+':'')+diff.toFixed(1)+'%')+'</b></span>'+(note?'<small>'+note+'</small>':'')
- }else el.parentNode.querySelector('.legend small>span').textContent=span+'h'
+ }
+ if(!catalog.standalone)el.parentNode.querySelector('.legend small>span').textContent=span+'h'
  const W=el.clientWidth,H=el.clientHeight,L=W<420?48:65,R=W-9,T=12,B=H-(catalog.enchants?28:141),V=H-28
  const top=Math.max(...asks,...costs),bottom=Math.min(...asks,...costs)
  const raw=Math.max((top-bottom)/4,top*.01,1),unit=10**Math.floor(Math.log10(raw))

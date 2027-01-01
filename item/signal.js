@@ -34,19 +34,33 @@ function marketSignal(p,series,time,fee,now=Date.now(),offline=false){
   trend!=null&&trend>=-.45&&supply!=null&&supply<=.35&&forecast>=p.listed*.04
  const sell=liquid&&p.ask*keep>=base*1.03&&p.ask>=recent*1.02&&
   p.recent>=expected*.5&&supply!=null&&supply<=.25&&trend!=null&&trend<.35
- // An extreme reset can be a listing opportunity for stock already held.
- // Activity before the jump does not establish demand at the new price.
+ // Separate the opportunity to list existing stock from confidence in a fill.
  const pct=Math.round(Math.abs(delta)*100)
- if(!sell&&trend>=.35&&p.ask*keep>=2*base&&p.ask>=2*recent&&p.recent>0&&p.listings>=2){
+ const clipSell=x=>Math.min(1,Math.max(0,x))
+ const weekly=35*clipSell(p.ask*keep/base-1)
+ const daily=25*clipSell((p.ask/recent-1)/.75)
+ const volume=20*clipSell(p.recent/(expected*1.5))
+ const consistency=15*active/reported
+ const outlook=5*clipSell(forecast/expected)
+ const score=weekly+daily+volume+consistency+outlook
+ const spike=trend>=.35
+ const crowded=supply>.25
+ const extreme=spike&&p.ask*keep>=2*base&&p.ask>=2*recent
+ const premium=p.ask*keep>=base*1.10&&p.ask>=recent*1.05
+ const opportunity=premium&&score>=65&&trend!=null&&trend>=-.1
+ if(!sell&&p.recent>0&&p.listings>=2&&(opportunity||extreme)){
   const raised=[end-2,end-1,end].map(h=>series.get(h))
-  const emptied=raised.some(x=>x?.listed===0)
   const confirmed=p.lastSoldT>=(end-2)*3600000&&p.lastSoldT<=time&&p.lastSoldP>=p.ask*.9&&p.lastSoldP<=p.ask*1.1
   const first=raised.findIndex(x=>x?.ask>=p.ask*.9)
   const quiet=first>=0&&raised.slice(first).every(x=>x?.sold===0)
+  const strong=liquid&&p.recent>=expected&&active>=84&&p.coverage===24
+  const medium=strong&&(!spike||confirmed)&&!quiet&&(!crowded||confirmed)
   const lines=['+ Price '+pct.toLocaleString('en-US')+'% above 7-day median',
-   emptied?'+ Supply recently fell to zero':'• Consider listing existing stock',
-   confirmed?'• Recent estimated sale near this price':quiet?'− No estimated sales since the spike':'− Demand at this price is unconfirmed']
-  return {action:'Sell',tone:'sell',confidence:'Low',reason:lines.join('\n'),forecast,spike:true}
+   (strong?'+ ':'• ')+p.recent.toLocaleString('en-US')+' est. sales in 3h · List existing stock',
+   quiet?'− No estimated sales since the spike':spike&&!confirmed?(crowded?'− Supply rising. Demand here unconfirmed':'− Demand at this price is unconfirmed'):
+   crowded?'− More listings are competing':!strong?'− Recent demand is uneven':'• Recent demand supports listing']
+  return {action:'Sell',tone:'sell',confidence:medium?'Medium':'Low',reason:lines.join('\n'),forecast,spike,
+   sellPoints:{weekly,daily,volume,consistency,outlook,score}}
  }
  // Phase 2. Score the current snapshot only. The baseline tier is not
  // persistent state and no outcome after the snapshot enters this score.
