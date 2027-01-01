@@ -16,7 +16,7 @@ function samples(e,view=range){
   let selected=h
   while(selected>h-step+1 && !out?.get(selected)?.ask)selected--
   const p=out?.get(selected)?.ask?out.get(selected):null
-  let cost=catalog.gathering||e.blocked||!p?null:0
+  let cost=catalog.gathering||e.blocked||e.checking||!p?null:0
   if(catalog.pastCost){
    if(cost!=null)cost=catalog.pastCost(e.r,id=>{
     const q=histories.get(id)?.get(selected)
@@ -62,12 +62,13 @@ function snapshotLabel(){
 function chartStats(e,trends=''){
  return `<div class="chartStats">${trends}${catalog.enchants?'':`<div class="metrics"><span><span class="statName"><span>Currently listed</span><span>Listed</span></span> <b>${num(e.p.listed)}</b></span><span><span class="statName"><span>Est. sold (3h)</span><span>Est. sold 3h</span></span> <b>${num(e.p.partialRecent?null:e.p.recent)}</b></span>${trends?'':`<span><span class="statName"><span>Est. sold (24h)</span><span>Est. sold 24h</span></span> <b>${num(e.sold)}</b></span>`}</div>`}<div class="extremes"></div></div>`
 }
+const costLegend='<span tabindex="0" data-heading="Craft cost" data-hint="Estimated per unit from historical lowest asks and vendor prices">◆ Est. craft cost</span>'
 function activity(e,wide,separateStats=false){
  const table=wide||catalog.standalone
  const chart=`<div class="activityBar"><div class="chartHead"><h3>${wide?(e.r.alias||e.name):catalog.enchants?'Material Cost History':catalog.standalone?'Market Activity':'Recommendation <span class="activitySignal"></span>'}</h3>${catalog.standalone?zonePicker():''}<div class="periods">${Object.keys(windows).map(k=>`<button data-range="${k}" aria-pressed="${k===range}">${k}</button>`).join('')}</div></div>
  ${catalog.enchants?'<div class="metrics">Current &nbsp;'+money(e.cost)+'</div>':''}
- </div>${table?'<div class="historyGrid"><div class="chartBody">':''}${catalog.standalone?'<div class="priceTitle">Lowest Buyout</div>':''}<div class="plot" tabindex="0" aria-label="Price history. Left and right select a snapshot.${catalog.enchants?'':' Down shows sales. Up shows prices.'}"></div>
- ${catalog.standalone?'':`<div class="legend"><span>● ${catalog.enchants?'Material cost':'Lowest buyout'}</span>${catalog.gathering||catalog.enchants?'':'<span tabindex="0" data-heading="Craft cost" data-hint="Estimated per unit from historical lowest asks and vendor prices">◆ Est. craft cost</span>'}${catalog.enchants?'':'<span>▥ Est. sales</span>'}<small>${zonePicker()} · <span>${windows[range][1]}h</span></small></div>`}${table?'</div><aside class="daily"></aside></div>':''}${separateStats?'':chartStats(e)}`
+ </div>${table?'<div class="historyGrid"><div class="chartBody">':''}${catalog.standalone?'<div class="priceTitle">'+(catalog.gathering?'Lowest Buyout':'<span>● Lowest Buyout</span>'+costLegend)+'</div>':''}<div class="plot" tabindex="0" aria-label="Price history. Left and right select a snapshot.${catalog.enchants?'':' Down shows sales. Up shows prices.'}"></div>
+ ${catalog.standalone?'':`<div class="legend"><span>● ${catalog.enchants?'Material cost':'Lowest buyout'}</span>${catalog.gathering||catalog.enchants?'':costLegend}${catalog.enchants?'':'<span>▥ Est. sales</span>'}<small>${zonePicker()} · <span>${windows[range][1]}h</span></small></div>`}${table?'</div><aside class="daily"></aside></div>':''}${separateStats?'':chartStats(e)}`
  return wide?chart+'<div class="hm standalone"></div>'+auctionDepth(e):marketHeat.wrap(e,chart)+(table?auctionDepth(e):'')
 }
 const gold='#ffce58',mint='#68e5b0'
@@ -203,9 +204,9 @@ function draw(el){
   'Change ('+pointDate(observed[0])+' – '+pointDate(observed.at(-1))+')':(view==='1M'?'30D':view)+' change'
  const changeHint='First to last plotted price'+(asks.length>1?' · '+money(asks[0],false)+' → '+money(asks.at(-1),false):'')
  const dependencies=catalog.dependencies?.(r)||r.r.map(a=>a[0])
- const waiting=!e.blocked&&dependencies.some(id=>!loaded.has(id)||pending.has(id))
+ const waiting=e.checking||!e.blocked&&dependencies.some(id=>!loaded.has(id)||pending.has(id))
  const preview=!catalog.enchants&&!(loaded.get(r.item)>0)?'Hourly preview':null
- const incomplete=!catalog.gathering&&data.some(d=>d.ask!=null&&d.cost==null)&&!catalog.enchants
+ const incomplete=!catalog.gathering&&!e.blocked&&data.some(d=>d.ask!=null&&d.cost==null)&&!catalog.enchants
  const note=failed?'Showing available history · retry by reselecting range':asks.length<data.length?'Partial history · '+asks.length+'/'+data.length+' price points':preview||(!waiting&&incomplete?'Partial cost history':waiting?'Loading costs…':null)
  const costs=data.map(d=>d.cost).filter(Number.isFinite)
  stats.innerHTML=`<span>Low ${money(Math.min(...asks))}</span><span>High ${money(Math.max(...asks))}</span><span tabindex="0" data-heading="Price change" data-hint="${changeHint}">${changeLabel} <b class="${tint(catalog.enchants?-diff:diff)}">${asks.length<2?'—':(diff>0?'+':'')+diff.toFixed(1)+'%'}</b></span>`+(note?'<small>'+note+'</small>':!catalog.enchants&&!catalog.gathering&&!costs.length?'<small>Cost unavailable</small>':'')
@@ -322,7 +323,9 @@ document.addEventListener('click',ev=>{
  if(b.hasAttribute('data-info'))explainScore(+b.dataset.info)
  if(b.dataset.range||b.hasAttribute("data-retry-history")){
   range=b.dataset.range||range
-  inspect(catalog.recipes.find(r=>r.id===expanded))
+  const recipe=catalog.recipes.find(r=>r.id===expanded)
+  const item=catalog.standalone&&recipe?computeRow(recipe):null
+  if(recipe&&!item?.checking&&!item?.blocked)inspect(recipe)
   document.querySelectorAll('.chartHead [data-range]').forEach(btn=>btn.setAttribute('aria-pressed',btn.dataset.range===range))
   document.querySelectorAll('.legend small>span').forEach(s=>s.textContent=windows[range][1]+'h')
   document.querySelectorAll('.plot').forEach(draw)
@@ -334,6 +337,10 @@ document.getElementById('large').onclose=()=>{$('wide').innerHTML='';syncCharts(
 const $=id=>document.getElementById(id)
 const fmt=n=>n.toLocaleString('en-US')
 const missing='—'
+function signed(v){
+ if(v==null)return missing
+ return `<strong class="gain"><span class="${tint(v)}">${v>0?'+':v<0?'−':''}</span>${money(Math.abs(v))}</strong>`
+}
 function money(n,colored=true){
  if(n==null)return missing
  if(n!==0&&Math.abs(n)<1)return (n<0?'−':'')+(colored?'<span class="c">&lt;1c</span>':'<1c')

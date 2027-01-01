@@ -122,3 +122,6 @@ header .back:hover{background:#322b1b}
 #summary #materialBadge{border:0;font:600 14px/1.35 var(--ui-font);padding:5px 10px;border-radius:6px;background:#342448;color:#e0bcff;cursor:help}
 #summary .recommendations:has(#materialBadge:not([hidden])) #signal{font-size:14px;padding:5px 10px}
 @media(max-width:550px){#summary>div:has(.recommendations){flex-wrap:wrap;row-gap:5px}}
+
+.priceTitle:has(span){display:flex;align-items:center;flex-wrap:wrap;gap:4px 18px;color:#ffce58}
+.priceTitle span+span{color:#68e5b0;cursor:help}

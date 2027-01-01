@@ -75,10 +75,6 @@ function scoreBadge(e){
 }
 const requestedHours=Number(new URLSearchParams(location.search).get("hours"))
 let period=[3,12,24].includes(requestedHours)?requestedHours:[3,12,24].includes(saved('trendHours',3))?saved('trendHours',3):3
-function signed(v){
- if(v==null)return missing
- return `<strong class="gain"><span class="${tint(v)}">${v>0?'+':v<0?'−':''}</span>${money(Math.abs(v))}</strong>`
-}
 function deltaText(now,old){
  if(now==null||old==null||old<=0)return missing
  return (now>old?'+':'')+((now/old-1)*100).toFixed(1)+'%'

@@ -1,5 +1,7 @@
 ;(()=>{
  const releases=[
+  ['1.21.5','Craft costs on item charts','Compare buyout and estimated craft cost per unit on craftable item pages. Hover over a price point to see net profit after the auction fee.'],
+
   ['1.21.4','Material recommendations','Item pages and Watchlist now show Buy Materials alongside the item recommendation. Purple identifies material opportunities across views. Recipe headers and sources are easier to read.'],
   ['1.21.3','Recipe costs and table readability','Farmed soulbound reagents no longer block craft estimates. Watchlist percentages follow the same color convention. Larger recipe text, aligned columns and shared navigation make comparisons easier.'],
   ['1.21.2','Simpler market views','The Watchlist now ends with Recommendation. Item pages show charts and heatmaps inline. The marketplace keeps profession filters and removes profession favorites.'],

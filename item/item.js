@@ -61,15 +61,24 @@ const params=new URLSearchParams(location.search)
 const expanded=Number(params.get('id'))
 let current,request=0,refreshTimer
 function computeRow(){return current}
-// Keep the auction chart item-only. Load ingredient history on the first
-// Buy Materials selection, using the same audit and loader as professions.
+// Keep the chart and ingredient heatmap on the same audited recipe.
 const crafts=itemCrafts.byItem[expanded]||[]
 let selectedCraft=crafts.find(c=>c.id===Number(params.get('recipe')))||crafts[0]
-function refresh(){marketHeat.render()}
+function redrawItemChart(){
+ if(current)document.querySelectorAll('#chart .plot').forEach(draw)
+}
+function refresh(){
+ redrawItemChart()
+ marketHeat.render()
+}
 function prepareCraft(entry,choice=selectedCraft){
  if(entry.craft===choice)return
  selectedCraft=entry.craft=choice
  entry.blocked=false
+ // Preserve the item ID used for chart lookup, even when switching recipes.
+ entry.r.r=choice.r
+ entry.r.qty=choice.qty
+ catalog.gathering=false
  const book=itemCrafts.books[choice.prof]
  catalog.vendor=book.vendor
  const recipe={...choice,item:expanded}
@@ -77,7 +86,9 @@ function prepareCraft(entry,choice=selectedCraft){
  const model=createMarketModel(routes)
  catalog.dependencies=routes.dependencies
  catalog.materialBasket=routes.materialBasket
+ catalog.pastCost=routes.pastCost
  entry.checking=true
+ if(entry.chartReady)redrawItemChart()
  showSignal()
  marketArchive.recipes().then(feed=>{
   if(entry!==current||entry.craft!==choice)return
@@ -174,6 +185,8 @@ async function loadItem(){
   catalog.recipes=[r]
   histories.set(expanded,series);loaded.set(expanded,720)
   state.time=d.house.snapshot
+  state.fetched=true
+  state.fee=houses.find(h=>h.key===key).fee
   $('pic').src=/^https:\/\/render\.worldofwarcraft\.com\//.test(item.icon)?item.icon:'../assets/logo.webp'
   $('name').textContent=item.name
   document.title=item.name+' · Goblin Racket'
@@ -188,7 +201,9 @@ async function loadItem(){
    $('status').hidden=false
    $('status').textContent='No current buyout on this market. Showing recorded history where available.'
   }
+  if(selectedCraft)prepareCraft(current)
   $('chart').innerHTML=activity(current,false)
+  current.chartReady=true
   showPeriod();syncCharts()
  }catch{
   if(token!==request)return
