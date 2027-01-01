@@ -10,16 +10,6 @@ const money=(v,colored=false)=>v>0?[[10000,'g'],[100,'s'],[1,'c']].map(([n,u])=>
 }).filter(Boolean).join(' '):'—'
 const hour=3600000
 function saved(key){try{return JSON.parse(localStorage.getItem('gr:'+key))}catch{return null}}
-const preferred=saved('timeZone')
-const zone=['America/New_York','America/Chicago','America/Denver','America/Los_Angeles','UTC'].includes(preferred)?preferred:Intl.DateTimeFormat().resolvedOptions().timeZone
-
-const formatter=new Intl.DateTimeFormat('en-US',{timeZone:zone,weekday:'short',day:'numeric',hour:'numeric',hourCycle:'h23'})
-const clock=new Intl.DateTimeFormat('en-US',{timeZone:zone,weekday:'short',hour:'numeric',hour12:true})
-const stamps=new Map()
-function stampHour(h){
- if(!stamps.has(h))stamps.set(h,Object.fromEntries(formatter.formatToParts(h*hour).map(p=>[p.type,p.value])))
- return stamps.get(h)
-}
 let prices=new Map(),index=new Map(),results=new Map(),direction=-1,sort=6
 const stale=()=>!data||data.offline||Date.now()-data.t>=2*hour
 const hint=(title,body)=>' tabindex="0" data-heading="'+safe(title)+'" data-hint="'+safe(body)+'"'
@@ -34,12 +24,7 @@ function analyze(series,p,snapshot){
  week.sort((a,b)=>a-b)
  const n=week.length,base=n>=84?(week[(n-1)>>1]+week[n>>1])/2:null
  const signal=marketSignal(p,history,snapshot.t,houses.find(h=>h.key===snapshot.house.key).fee,Date.now(),snapshot.offline)
- const point=h=>{
-  const x=history.get(h)
-  return x&&{price:x.ask,sold:x.sold,stock:x.listed}
- }
- const best=buy=>marketHeat.summarize(end,zone,point,buy,false,stampHour).best
- return {base,signal,buy:best(true),sell:best(false)}
+ return {base,signal}
 }
 let queue=[],running=0,paint
 function pump(){
@@ -66,21 +51,6 @@ function change(d,inverse=false){
  const v=+d.toFixed(1),tone=inverse?-v:v
  return '<b class="'+(tone>0?'positive':tone<0?'negative':'')+'">'+(v>0?'+':'')+v.toFixed(1)+'%</b>'
 }
-function upcoming(){
- const slots=new Map(),start=Math.floor(Date.now()/hour)
- for(let h=start;h<=start+170;h++){
-  const t=stampHour(h),slot=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].indexOf(t.weekday)*24+Number(t.hour)
-  if(!slots.has(slot))slots.set(slot,h)
- }
- return slots
-}
-function next(best,slots,missing){
- let h=Infinity,rank=0
- best?.forEach((c,j)=>{const t=slots.get(c.i);if(t<h){h=t;rank=j+1}})
- if(!Number.isFinite(h))return [null,missing]
- const now=h===Math.floor(Date.now()/hour),label=clock.format(h*hour)
- return [h,'<span class="window'+(now?' current':'')+'"'+hint(label+' · '+zone.replaceAll('_',' '),'#'+rank+' on the 28-day heatmap\nBased on '+best[rank-1].n+' matching weeks')+'>'+(now?'Now':label)+'</span>']
-}
 const bell='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 3 6 3 8H3c0-2 3-2 3-8M10 21h4"/></svg>'
 function target(i,ask){
  const m=i.markets?.[market.value]||{}
@@ -88,8 +58,8 @@ function target(i,ask){
  const lines=[m.buy&&'Buy at or below '+money(m.buy),m.sell&&'Sell at or above '+money(m.sell)].filter(Boolean)
  return '<button data-target="'+i.id+'" aria-label="Price targets for '+safe(i.name)+'" class="target '+(hit?'hitTarget':lines.length?'set':'')+'"'+hint(hit?'Target reached':'Price targets',lines.join('\n')||'Set buy and sell prices')+'>'+bell+'</button>'
 }
-const labels=['Item','AH Price','','vs. 7D Median','Sell Speed','Est. Sold (24H)','Recommendation','Next Buy','Next Sell']
-const initial=k=>[0,4,7,8].includes(k)?1:-1
+const labels=['Item','AH Price','','vs. 7D Median','Sell Speed','Est. Sold (24H)','Recommendation']
+const initial=k=>[0,4].includes(k)?1:-1
 function controls(){
  labels[2]='Price Trend ('+period+'H)'
  for(const b of document.querySelectorAll('[data-hours]'))b.setAttribute('aria-pressed',+b.dataset.hours===period)
@@ -99,17 +69,15 @@ function controls(){
 }
 function render(){
  const list=watchItems.read()
- const slots=upcoming(),rows=[],old=stale()
+ const rows=[],old=stale()
  for(const i of list){
 
   const p=prices.get(i.id),ask=p?.ask,q=index.get(i.id)
   request(i.id,p)
   const result=results.get(i.id),base=result?.base,s=old?null:result?.signal
   const action=s?.confidence?s.action:null
-  const status=old?'Waiting for a fresh market update':result?.failed?'History unavailable':!result?'Loading history':'No qualifying heatmap window'
+  const status=old?'Waiting for a fresh market update':result?.failed?'History unavailable':!result?'Loading history':'Insufficient data for a recommendation'
   const missing=message=>'<span class="unavailable"'+hint('Market history',message)+'>'+(!result&&!old?'…':'—')+'</span>'
-  const [bt,buy]=next(!old?result?.buy:null,slots,missing(status))
-  const [st,sell]=next(!old?result?.sell:null,slots,missing(status))
   const speed=p&&turnover(p,1),band=speed?.band
   const icon=q?.icon?.startsWith('https://render.worldofwarcraft.com/')?safe(q.icon):'../assets/logo.webp'
   const trend=pct(ask,p?.previous?.[period]),delta=pct(ask,base)
@@ -119,8 +87,8 @@ function render(){
    ask?money(ask,true):data?'Unlisted':'—',change(trend),
    base?'<span'+hint('7-day median',money(Math.round(base))+' per item\nCurrent ask compared with hourly prices')+'>'+change(delta,true)+'</span>':missing(result&&!result.failed?'Too few hourly prices this week':status),
    '<span class="speed band'+(band??4)+'"'+hint('Sell speed',grHints.speed(speed))+'>'+(speed?speedBands[band][0]:'Unknown')+'</span>',
-   p?.observedSold?.toLocaleString()??'—',badge,buy,sell]
-  rows.push({cells,values:[i.name,ask,trend,delta,band,p?.observedSold,rank,bt,st]})
+   p?.observedSold?.toLocaleString()??'—',badge]
+  rows.push({cells,values:[i.name,ask,trend,delta,band,p?.observedSold,rank]})
  }
  pump()
  rows.sort((a,b)=>{
@@ -250,7 +218,7 @@ async function load(){
  try{
   const d=await marketArchive.market(key)
   if(token!==generation)return
-  if(data?.t!==d.t||data.offline){results=new Map();queue=[];stamps.clear()}
+  if(data?.t!==d.t||data.offline){results=new Map();queue=[]}
   else for(const [id,r] of results)if(r?.failed)results.delete(id)
   data=d;index=new Map(d.items.map(i=>[i.id,i]));refreshPrices();stamp()
   buildDirectory({})

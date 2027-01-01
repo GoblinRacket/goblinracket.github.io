@@ -168,7 +168,7 @@ const marketHeat=(()=>{
   const zone=displayZone()
   host.innerHTML='<div class="hmHead"><div><h3>'+heading+'<button type="button" class="hmHelp" aria-label="How Heatmaps Work" data-heading="Market heatmap" data-hint="Last 28 days in your selected time zone&#10;Open the ranking guide" aria-haspopup="dialog"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="8.5"/><path d="M10 9v5" stroke-linecap="round"/><circle cx="10" cy="6" r="1" fill="currentColor" stroke="none"/></svg></button></h3></div>'+
    (modes.length?'<div class="hmModes">'+modes.map(m=>'<button aria-pressed="'+(m===mode)+'">'+m+'</button>').join('')+'</div>':'')+
-   (catalog.standalone&&!host.closest('#wide')?'<button data-expand aria-label="Expand market heatmap">'+expandIcon+'</button>':'')+'</div>'
+   '</div>'
   host.querySelector('.hmHelp').onclick=guide
   host.querySelectorAll('.hmModes button').forEach((b,i)=>b.onclick=()=>{
    if(mode===modes[i])return

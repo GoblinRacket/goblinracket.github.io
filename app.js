@@ -21,32 +21,21 @@ const jobs=[
  ['First Aid','spell_holy_sealofsacrifice','Bandages & healing potions','Secondary',tradeRows('first-aid')]
 ]
 const $=s=>document.querySelector(s), grid=$('#grid'),q=$('#search'),modal=$('dialog'),inside=$('#inside')
-let favorites=new Set(),filter='All',favOnly=false
-try{favorites=new Set(JSON.parse(localStorage.getItem('goblinStars')||'[]'))}catch{}
+let filter='All'
 const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>'
 const pic=j=>'<img class="pic" alt="" src="assets/'+j[1]+'.jpg">'
-const favorite=j=>'<button class="fav '+(favorites.has(j[0])?'on':'')+'" aria-label="Favorite '+j[0]+'" aria-pressed="'+favorites.has(j[0])+'">'+icon('star')+'</button>'
-function toggle(j){
- if(!favorites.delete(j[0]))favorites.add(j[0])
- try{localStorage.setItem('goblinStars',JSON.stringify([...favorites]))}catch{}
- render()
-}
 const query=()=>q.value.toLowerCase().trim()
 const matches=r=>[r[0],r[3]||'',...Object.keys(r[1])].some(v=>v.toLowerCase().includes(query()))
 function render(){
  grid.replaceChildren()
- $('#saved').classList.toggle('on',favOnly)
- $('#saved').setAttribute('aria-pressed',favOnly)
- $('.heading h2').textContent=favOnly?'Favorites':'Professions'
  for(const b of $('#filters').children)b.setAttribute('aria-pressed',filter===b.textContent)
  for(const j of jobs){
-  if((favOnly&&!favorites.has(j[0]))||(filter!=='All'&&filter!==j[3]))continue
+  if(filter!=='All'&&filter!==j[3])continue
   const hit=j[4].find(matches)
   if(!hit&&!(j[0]+' '+j[2]).toLowerCase().includes(query()))continue
   const card=document.createElement('article')
   card.className='card'
-  card.innerHTML='<button class="open">'+pic(j)+'<span><strong>'+j[0]+'</strong><small>'+(query()&&hit?hit[0]:summaries.get(j[0])||j[2])+'</small></span>'+icon('arrow')+'</button>'+favorite(j)
-  card.querySelector('.fav').onclick=()=>toggle(j)
+  card.innerHTML='<button class="open">'+pic(j)+'<span><strong>'+j[0]+'</strong><small>'+(query()&&hit?hit[0]:summaries.get(j[0])||j[2])+'</small></span>'+icon('arrow')+'</button>'
   card.querySelector('.open').onclick=()=>{
    const path=j[0].toLowerCase().replace(' ','-')
    location.href=path+'/'+(query()&&hit?(hit[2]==='materials'?'materials.html':hit[2]?'recipes.html':path==='enchanting'?'enchants.html':''):'')+(query()&&hit?'?q='+encodeURIComponent(query()):'')
@@ -54,16 +43,15 @@ function render(){
   grid.append(card)
  }
  $('#empty').hidden=!!grid.children.length
- $('#empty p').textContent=favOnly&&!favorites.size?'Star a profession to save it here.':'No professions match these filters.'
+ $('#empty p').textContent='No professions match these filters.'
 }
 for(const section of ['All','Crafting','Gathering','Secondary']){
  const b=document.createElement('button')
  b.textContent=section;b.onclick=()=>{filter=section;render()};$('#filters').append(b)
 }
-function reset(){q.value='';filter='All';favOnly=false;render()}
+function reset(){q.value='';filter='All';render()}
 $('#empty button').onclick=reset
 $('nav a').onclick=reset
-$('#saved').onclick=()=>{favOnly=!favOnly;filter='All';q.value='';render();$('#professions').scrollIntoView({block:'nearest'})}
 q.oninput=render
 $('.clearSearch').onclick=()=>{q.value='';render();q.focus()}
 document.onkeydown=e=>{

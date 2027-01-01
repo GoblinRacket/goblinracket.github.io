@@ -34,14 +34,12 @@ body{background:#08110f;color:#e1e8e2;font-variant-numeric:tabular-nums}
 .wlPane .target:hover,.wlPane .target.set{color:var(--gold);background:#23332c}
 .wlPane .target.hitTarget{color:#82f3c5;background:#164737}
 .wlPane .target svg{width:16px;height:16px}
-.wlPane .window{font-weight:600;color:#f2cf89;cursor:help}
-.wlPane .current{color:#76e2b8}
 .wlPane .unavailable{color:#8ba49a}
 .wlPane td[data-hint],.wlPane [data-hint]{cursor:help}
 .wlPane button[data-hint]{cursor:pointer}
 .wlPane .positive{color:#75dfbc}.wlPane .negative{color:#f29886}
 @media(min-width:731px){
- .wlPane :is(th,td):nth-child(5),.wlPane :is(th,td):nth-child(n+7){text-align:center}
+ .wlPane :is(th,td):nth-child(5),.wlPane :is(th,td):last-child{text-align:center}
  .wlPane td:first-child{min-width:235px;max-width:345px}
  .wlPane td{padding-block:10px}
 }
@@ -69,7 +67,7 @@ body{background:#08110f;color:#e1e8e2;font-variant-numeric:tabular-nums}
 .wlPane th{padding-block:0;height:43px}
 .wlPane th button{justify-content:flex-end}
 .wlPane th:first-child button{justify-content:flex-start}
-.wlPane th:nth-child(5) button,.wlPane th:nth-child(n+7) button{justify-content:center}
+.wlPane th:nth-child(5) button,.wlPane th:last-child button{justify-content:center}
 .wlPane th button:hover{color:var(--gold)}
 .wlPane td{height:auto}
 .wlPane .watchRow a{overflow-wrap:anywhere}

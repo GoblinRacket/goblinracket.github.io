@@ -64,7 +64,7 @@ function chartStats(e,trends=''){
 }
 function activity(e,wide,separateStats=false){
  const table=wide||catalog.standalone
- const chart=`<div class="activityBar"><div class="chartHead"><h3>${wide?(e.r.alias||e.name):catalog.enchants?'Material Cost History':catalog.standalone?'Market Activity':'Recommendation <span class="activitySignal"></span>'}</h3>${catalog.standalone?zonePicker():''}<div class="periods">${Object.keys(windows).map(k=>`<button data-range="${k}" aria-pressed="${k===range}">${k}</button>`).join('')}</div>${wide||!catalog.standalone?'':'<button id="expand" aria-label="Expand chart" data-heading="Chart" data-hint="Open expanded view"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3H8 M12 3H17V8 M17 12V17H12 M8 17H3V12"/></svg></button>'}</div>
+ const chart=`<div class="activityBar"><div class="chartHead"><h3>${wide?(e.r.alias||e.name):catalog.enchants?'Material Cost History':catalog.standalone?'Market Activity':'Recommendation <span class="activitySignal"></span>'}</h3>${catalog.standalone?zonePicker():''}<div class="periods">${Object.keys(windows).map(k=>`<button data-range="${k}" aria-pressed="${k===range}">${k}</button>`).join('')}</div></div>
  ${catalog.enchants?'<div class="metrics">Current &nbsp;'+money(e.cost)+'</div>':''}
  </div>${table?'<div class="historyGrid"><div class="chartBody">':''}${catalog.standalone?'<div class="priceTitle">Lowest Buyout</div>':''}<div class="plot" tabindex="0" aria-label="Price history. Left and right select a snapshot.${catalog.enchants?'':' Down shows sales. Up shows prices.'}"></div>
  ${catalog.standalone?'':`<div class="legend"><span>● ${catalog.enchants?'Material cost':'Lowest buyout'}</span>${catalog.gathering||catalog.enchants?'':'<span tabindex="0" data-heading="Craft cost" data-hint="Estimated per unit from historical lowest asks and vendor prices">◆ Est. craft cost</span>'}${catalog.enchants?'':'<span>▥ Est. sales</span>'}<small>${zonePicker()} · <span>${windows[range][1]}h</span></small></div>`}${table?'</div><aside class="daily"></aside></div>':''}${separateStats?'':chartStats(e)}`
@@ -308,7 +308,7 @@ function syncCharts(){
 document.addEventListener('click',ev=>{
  const b=ev.target.closest('button')
  if(!b)return
- if(b.id==='expand'||b.hasAttribute('data-expand')){
+ if(b.hasAttribute('data-expand')){
   const heat=!!b.closest('.hm')||(!catalog.standalone&&marketHeat.showing())
   const dialog=$('large')
   dialog.showModal();syncCharts()

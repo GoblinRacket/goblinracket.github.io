@@ -1,5 +1,6 @@
 ;(()=>{
  const releases=[
+  ['1.21.2','Simpler market views','The Watchlist now ends with Recommendation. Item pages show charts and heatmaps inline. The marketplace keeps profession filters and removes profession favorites.'],
   ['1.21.1','Price colors and Risk alignment','Watchlist prices use gold, silver and copper colors. Risk ratings are centered under their heading on profession tables.'],
   ['1.21.0','Watchlist trading signals','Compare watched items with their weekly median, sort live recommendations and see upcoming buy and sell hours. The bell opens your saved price targets.'],
   ['1.20.3','Recipe spacing','Net profit now sits flush against the divider, with less empty space around short material lists.'],
