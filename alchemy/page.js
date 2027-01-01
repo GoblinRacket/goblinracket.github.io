@@ -1,4 +1,44 @@
 const columns=catalog.enchants?[['name','Enchantment'],['slot','Slot'],['cost','Material cost'],['trend','Cost Trend']]:catalog.gathering?[['name','Item'],['sale','AH price'],['trend','Price Trend'],['sell','Sell Speed'],['sold','Est. sold 24h'],['score','Racket Score'],['risk','Risk']]:[['name','Item'],['cost','Craft cost'],['sale','AH price'],['profit','Profit'],['trend','Profit Trend'],['sell','Sell Speed'],['sold','Est. sold 24h'],['score','Racket Score'],['risk','Risk']]
+columns.push(['action','Recommendation'])
+const actionChoices=catalog.enchants?['Buy Materials','Hold']:catalog.gathering?['Buy','Sell','Hold']:['Buy','Sell','Buy Materials','Hold']
+const actionFilter=new Set()
+const picker=document.createElement('details')
+picker.className='actionPicker'
+picker.innerHTML='<summary>Recommendation</summary><div>'+actionChoices.map(x=>'<label><input type="checkbox" value="'+x+'">'+x+'</label>').join('')+'<button type="button">Clear</button></div>'
+$('advanced').before(picker)
+function syncPicker(){
+ picker.querySelector('summary').textContent=actionFilter.size?'Recommendation ('+actionFilter.size+')':'Recommendation'
+ for(const box of picker.querySelectorAll('input'))box.checked=actionFilter.has(box.value)
+}
+picker.onchange=ev=>{
+ const b=ev.target
+ if(b.checked)actionFilter.add(b.value)
+ else actionFilter.delete(b.value)
+ syncPicker();filter()
+}
+picker.querySelector('button').onclick=()=>{actionFilter.clear();syncPicker();filter()}
+document.addEventListener('click',e=>{if(!picker.contains(e.target))picker.open=false})
+picker.onkeydown=e=>{if(e.key==='Escape'){picker.open=false;picker.querySelector('summary').focus()}}
+function actionHour(){
+ const age=Date.now()-state.time
+ return !state.signals||state.message||age>=7200000?-1:Math.max(0,Math.floor(Date.now()/3600000)-Math.floor(state.time/3600000))
+}
+let actionSlot=-1
+function tableSignal(r,blocked){
+ if(actionSlot<0)return []
+ const a=!catalog.enchants&&!r.bop&&state.signals.items[r.item]
+ const mats=!catalog.gathering&&!blocked&&state.signals.materials[(catalog.enchants?'e':'r')+r.id]?.[actionSlot]
+ return [a&&(!mats||a[0]!=='Hold')&&a,mats].filter(Boolean)
+}
+function actionRank(signals){
+ const key=signals[0]?.[0]
+ return key==='Sell'?(signals.length>1?6:5):key==='Buy'?(signals.length>1?4:3):key==='Buy Materials'?2:key==='Hold'?1:null
+}
+const attrText=v=>String(v).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')
+function badges(e){
+ if(!e.signals.length)return '<span class="noSignal" tabindex="0" data-heading="Recommendation" data-hint="Waiting for sufficient current market data">—</span>'
+ return '<span class="tableSignals">'+e.signals.map(([name,confidence,reason])=>'<span tabindex="0" class="tradeBadge" data-kind="'+attrText(name)+'" data-heading="'+attrText(name+(confidence?' · '+confidence+' confidence':''))+'" data-hint="'+attrText(reason)+'">'+(name==='Buy Materials'?'Buy Mats':attrText(name))+'</span>').join('')+'</span>'
+}
 const fallbackIcon='../assets/'+(catalog.icon||'trade_alchemy.jpg')
 const stars=new Set(saved(storagePrefix+'stars',[]))
 const outputs=new Map(catalog.recipes.filter(r=>r.item&&!r.bop&&!catalog.enchants).map(r=>[r.id,r]))
@@ -49,7 +89,8 @@ function trendLabel(e,expandedView=false){
  const points=d?Number(d.rank.toFixed(1)):null
  const change=d?(points>0?'+':'')+points.toFixed(1)+'%':missing
  const interval=a.approximate?'≈24h (23h available)':period+'h'
- if(expandedView)return `<div class="changes"><small>Trends per unit · ${interval}</small><span>Craft cost <b class="${cost===missing?'':tint(a.cost-e.cost)}">${cost}</b></span><span>AH price <b class="${sale===missing?'':tint(e.sale-a.sale)}">${sale}</b></span><span>Profit Trend <b class="${tint(points)}">${change}</b></span></div>`
+ const windowLabel=a.approximate?'≈24H':period+'H'
+ if(expandedView)return `<div class="changes" role="group" aria-label="Trends per unit · ${interval}" ${a.approximate?'tabindex="0" data-heading="24H estimate" data-hint="23 hours of history available"':''}><span>Craft Cost (${windowLabel}) <b class="${cost===missing?'':tint(a.cost-e.cost)}">${cost}</b></span><span>AH Price (${windowLabel}) <b class="${sale===missing?'':tint(e.sale-a.sale)}">${sale}</b></span><span>Profit (${windowLabel}) <b class="${tint(points)}">${change}</b></span></div>`
  if(!d)return missing
  const hint=['Previous profit '+money(a.profit/e.r.qty,false),'Current profit '+money(e.profit/e.r.qty,false),(d.delta>0?'+ ':d.delta<0?'− ':'')+(d.delta>0?'Up ':d.delta<0?'Down ':'Change ')+money(Math.abs(d.delta)/e.r.qty,false)].join('\n')
  return `<span class="profitTrend ${tint(points)}" tabindex="0" data-heading="Profit per unit · ${interval}" data-hint="${hint}">${a.approximate&&d.rank!=null?'≈ ':''}${change}</span>`
@@ -60,6 +101,7 @@ function riskLabel(e){
  return `<span class="risk risk${e.risk}" tabindex="0" data-heading="${riskNames[e.risk]} risk" data-hint="${hint}">${riskNames[e.risk]}</span>`
 }
 function headerHint(k){
+ if(k==='action')return catalog.enchants?'Sort by ingredient buying opportunity.':catalog.gathering?'Sort by opportunity, then Racket Score.':'Sort by opportunity, then Racket Score. Buy Mats refers to ingredients. Sell applies to existing stock.'
  if(catalog.enchants)return {name:'Select an enchantment for materials and cost history.',slot:'Equipment slot.',cost:'Lowest material prices for one enchant, excluding rods and tips.',trend:'Green means cheaper. ≈ uses the earliest price within 24 hours.'}[k]
  return {
   name:catalog.prof==='Enchanting materials'?'Select a material for related enchants, crafts and price history.':catalog.gathering?'Select an item for gathering zones, uses and price history.':'Select an item for ingredients and price history.',
@@ -75,6 +117,7 @@ function headerHint(k){
 }
 // The table compares individual items. Budgets and scores still use whole crafts.
 function tableValue(e,key){
+ if(key==='action')return actionRank(e.signals)
  if(key==='sell'&&e.speed)return e.speed.band*100+Math.min(99,e.speed.hours)
  const v=e[key]
  return v!=null&&!catalog.enchants&&(key==='cost'||key==='profit')?v/e.r.qty:v
@@ -86,13 +129,17 @@ function yieldText(r,n=1){
 // always read the current quantity and history.
 let tableInputs=[],tableModels=new Map()
 function tableModel(){
- const inputs=[state.key,state.time,state.prices,state.historyRevision,state.check,state.fee,period,goldBudget()]
+ const inputs=[state.key,state.time,state.prices,state.historyRevision,state.check,state.fee,period,goldBudget(),state.signals,state.message,actionSlot]
  if(inputs.some((value,i)=>value!==tableInputs[i])){
   tableInputs=inputs
   tableModels.clear()
  }
  return r=>{
-  if(!tableModels.has(r))tableModels.set(r,computeRow(r))
+  if(!tableModels.has(r)){
+   const e=computeRow(r)
+   e.signals=tableSignal(r,e.blocked)
+   tableModels.set(r,e)
+  }
   return tableModels.get(r)
  }
 }
@@ -105,6 +152,7 @@ function row(e){
  e.blocked?'Review':(e.estimate&&e.cost!=null?'≈ ':'')+money(tableValue(e,"cost")), 
  e.r.bop?`<span class="bound">${e.r.reload?'Reload':'Soulbound'}</span>`:money(e.sale),signed(tableValue(e,"profit")),trendLabel(e),e.r.bop?missing:speedLabel(e),num(e.sold),
  scoreBadge(e),riskLabel(e)]
+ values.push(badges(e))
  return '<tr class="recipe" data-id="'+e.id+'">'+values.map((v,i)=>'<td data-label="'+columns[i][1]+'">'+v+'</td>').join('')+'</tr>'
 }
 // Reuse the actual rows (including their loaded icons) when filtering,
@@ -181,9 +229,9 @@ function details(e){
  if(catalog.gathering)return herbDetails(e)
  const r=e.r,x=computeRow(r,batch),p=e.p
  return `<div class="details"><section class="craft"><h3>${r.bop?r.name:`<a href="../item/?id=${r.item}&amp;recipe=${r.id}">${r.name}</a>`}</h3>
- <p>${r.cat} · Skill ${r.skill||'unknown'} · ${r.review?'Yield under review':r.reload?'Reloads an empty mortar':'Makes '+yieldText(r)}${r.max?' · Priced at minimum yield':''}${r.spec?' · '+r.spec:''}${r.station?' · '+r.station:''}${r.tools?' · '+r.tools:''}</p>
+ ${[r.spec,r.station,r.tools,r.max?'Priced at minimum yield':''].filter(Boolean).join(' · ').replace(/.+/,'<p>$&</p>')}
  ${e.blocked?'<p class="bad">Recipe under review · pricing paused</p>':''}
- <div class="batch">Crafts <div class="step"><button data-step="-1" aria-label="Decrease crafts">−</button><input aria-label="Crafts" type="number" id="batch" value="${batch}" min="1" max="9999"><button data-step="1" aria-label="Increase crafts">+</button></div>${r.max?'→ '+yieldText(r,batch)+' units':r.qty>1?'→ '+fmt(batch*r.qty)+' units':''}${cooldowns.has(r.id)?'<span class="coolNote" tabindex="0" data-heading="Cooldown limited" data-hint="Check your cooldown before crafting">Cooldown limited</span>':''}</div>
+ <div class="batch">Crafts <div class="step"><button data-step="-1" aria-label="Decrease crafts">−</button><input aria-label="Crafts" type="number" id="batch" value="${batch}" min="1" max="9999"><button data-step="1" aria-label="Increase crafts">+</button></div><span class="craftMeta">Skill <b>${r.skill||'—'}</b> · ${r.review?'Yield under review':r.reload?'Reloads mortar':'Makes <b>'+yieldText(r,batch)+'</b>'}</span>${cooldowns.has(r.id)?'<span class="coolNote" tabindex="0" data-heading="Cooldown limited" data-hint="Check your cooldown before crafting">Cooldown limited</span>':''}</div>
  ${cooldowns.has(r.id)?'':recommendation(e)}
  ${catalog.materials?catalog.materials(x):`<div class="ingredients"><span>Material</span><span>Each</span><span>Total</span>
  ${x.parts.map(a=>`<span tabindex="0" data-heading="Material source" data-hint="${a.method}"><img alt="" src="${catalog.icons[a.id]?'https://render.worldofwarcraft.com/forever-us/icons/56/'+catalog.icons[a.id]:fallbackIcon}">${fmt(a.n)} × ${catalog.names[a.id]}</span><span tabindex="0" data-heading="Material source" data-hint="${a.method}">${money(a.total==null?null:a.total/a.n)}</span><span tabindex="0" data-heading="Material source" data-hint="${a.method}">${a.estimate?'≈ ':''}${money(a.total)}</span>`).join('')}</div>`}
@@ -193,9 +241,9 @@ function details(e){
  ${r.bop||e.blocked?'':`<div>AH fee (${state.fee}%) <b>${x.fee>0?'−':''}${money(x.fee)}</b></div>
  <div class="balance ${x.profit==null?'':x.profit<0?'loss':'positive'}">${batch>1?'Batch net profit':'Net profit'} ${signed(x.profit)}</div>`}
  </div>
- ${r.bop||e.blocked?'':trendLabel(e,true)}
  <a class="wowhead"  target="_blank" rel="noopener" data-heading="Wowhead" data-hint="Open this item in a new tab" href="https://www.wowhead.com/forever/item=${r.item}">View Item <img src="../assets/wowhead.png" alt="on Wowhead" width="18" height="18"></a></section>
- <section class="activity">${r.bop?marketHeat.wrap(e,catalog.personal(x)):activity(e,false)}</section></div>`
+ <section class="activity">${r.bop?marketHeat.wrap(e,catalog.personal(x)):activity(e,false,!e.blocked)}</section>
+ ${r.bop||e.blocked?'':chartStats(e,trendLabel(e,true))}</div>`
 }
 let lastTime=0
 function refresh(){
@@ -208,16 +256,20 @@ function refresh(){
  if(catalog.enchants)columns[3][1]='Cost Trend ('+period+'h)'
  else if(catalog.gathering)columns[2][1]='Price Trend ('+period+'h)'
  else columns[4][1]='Profit Trend ('+period+'h)'
+ actionSlot=actionHour()
  const maxRisk=$('riskFilter').value
  const spec=$('spec')?.value
  const list=catalog.recipes.filter(r=>(!$('tradeable')?.checked||!r.bop)&&(!spec||(r.spec||'General')===spec)&&(!$('cooldowns').checked||!cooldowns.has(r.id))&&(!category||category===r.cat)&&(!toggle('stars')||stars.has(r.id))&&
  (!$('skill').value||(r.skill&&r.skill<=+$('skill').value))&&
  (!text||(catalog.gathering&&[r.source,...r.zones].some(z=>z.toLowerCase().includes(text)))||r.alias?.toLowerCase().includes(text)||r.name.toLowerCase().includes(text)||r.r.some(([i])=>catalog.names[i].toLowerCase().includes(text))))
- .map(tableModel()).filter(e=>(maxRisk===''||e.risk!=null&&e.risk<=+maxRisk)&&(!toggle('profit')||e.profit>0)&&(!$('budget').value||(e.cost!=null&&e.cost<=Math.round(+$('budget').value*10000))))
+ .map(tableModel()).filter(e=>(!actionFilter.size||e.signals.some(a=>actionFilter.has(a[0])))&&(maxRisk===''||e.risk!=null&&e.risk<=+maxRisk)&&(!toggle('profit')||e.profit>0)&&(!$('budget').value||(e.cost!=null&&e.cost<=Math.round(+$('budget').value*10000))))
  list.sort((a,b)=>{
   for(const [key,dir] of order){
    const x=tableValue(a,key),y=tableValue(b,key)
-   if(x===y)continue
+   if(x===y){
+    if(key==='action'&&a.score!==b.score)return (b.score??-1)-(a.score??-1)
+    continue
+   }
    if(x==null)return 1
    if(y==null)return -1
    return dir*(typeof x==='string'?x.localeCompare(y):x-y)
@@ -354,6 +406,7 @@ $('advanced').onclick=()=>{
  $('advanced').setAttribute('aria-expanded',!$('more').hidden)
 }
 $('reset').onclick=$('clear').onclick=()=>{
+ actionFilter.clear();syncPicker()
  $('riskFilter').value=''
  $('cooldowns').checked=false
  save(hideKey,false)
@@ -447,9 +500,11 @@ document.addEventListener('click',ev=>{
   const el=$(id)
   if(el)fields[id]=el.type==='checkbox'?el.checked:el.value
  }
- history.replaceState({...history.state,recipeView:{expanded,batch,order,fields,period,stars:toggle('stars'),profit:toggle('profit'),top:box.scrollTop,left:box.scrollLeft,y:scrollY}},'')
+ history.replaceState({...history.state,recipeView:{expanded,batch,order,fields,actions:[...actionFilter],period,stars:toggle('stars'),profit:toggle('profit'),top:box.scrollTop,left:box.scrollLeft,y:scrollY}},'')
 },true)
 if(resume){
+ for(const a of resume.actions||[])actionFilter.add(a)
+ syncPicker()
  for(const [id,v] of Object.entries(resume.fields)){
   const el=$(id)
   if(el)el[el.type==='checkbox'?'checked':'value']=v
@@ -460,4 +515,4 @@ if(resume){
 let linked=resume?.expanded||Number(new URLSearchParams(location.search).get('recipe'))
 changeMarket()
 if(!catalog.gathering)checkRecipes()
-setInterval(()=>{if(state.time&&Date.now()-state.time>2*hour&&$('stamp').dataset.age!=='old')refresh();else stamp()},60000)
+setInterval(()=>{if(actionHour()!==actionSlot||state.time&&Date.now()-state.time>2*hour&&$('stamp').dataset.age!=='old')refresh();else stamp()},60000)

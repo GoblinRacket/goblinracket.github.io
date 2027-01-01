@@ -6,7 +6,7 @@ const cache=page.slice(page.indexOf('let tableInputs'),page.indexOf('function ro
 const state={time:1,key:'us',prices:new Map(),fee:5,historyRevision:0}
 const r={id:1}
 let budget=100,period=3
-const model=new Function('state','goldBudget','computeRow',cache+';return p=>{period=p;return tableModel()}')(state,()=>budget,recipe=>({recipe}))
+const model=new Function('state','goldBudget','computeRow','const actionSlot=0,tableSignal=()=>[];'+cache+';return p=>{period=p;return tableModel()}')(state,()=>budget,recipe=>({recipe}))
 const get=()=>model(period)(r)
 let previous=get()
 assert.equal(previous,get())

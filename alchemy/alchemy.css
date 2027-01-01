@@ -281,12 +281,7 @@ body.enchanting{--treasure:url('../assets/enchanting-treasure.webp')}
 .ledger .balance.positive{background:linear-gradient(90deg,transparent,#18382b 50%,#153427 95%,transparent)}
 .ledger .balance.loss{background:linear-gradient(90deg,transparent,#3d2422,transparent);border-color:#673d36}
 .ledger .gain{text-align:right}
-.craft .changes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 0;text-align:center}
-.craft .changes small{grid-column:1/-1;text-align:left}
-.craft .changes>span{display:grid;gap:4px;white-space:normal;align-content:space-between}
-.craft .changes>span+span{border-left:1px solid #34473e}
-.craft .changes b{font-size:15px}
-@media(max-width:480px){.craft .changes>span{font-size:12px}.ledger .balance{font-size:17px}.coolNote{font-size:12px}}
+@media(max-width:480px){.ledger .balance{font-size:17px}.coolNote{font-size:12px}}
 
 .coolFilter:not([hidden]){display:flex;width:fit-content;align-items:center;gap:7px;margin:12px 0 0;color:#c2d0c9;font-size:14px;cursor:pointer}
 .coolFilter input{margin:0;accent-color:var(--gold);width:16px;height:16px}
@@ -302,4 +297,67 @@ body.enchanting{--treasure:url('../assets/enchanting-treasure.webp')}
 @container(max-width:490px){
  .chartStats .metrics,.chartStats .extremes:not(:empty){font-size:12px}
  .chartStats>div>span>b{font-size:14px}
+}
+/* Keep the original table columns and give the new actions room. */
+body:has(.actionPicker) main.wrap{width:min(1480px,95%)}
+.actionPicker{position:relative;font-size:14px;color:#e3eee8}
+.actionPicker summary{display:flex;align-items:center;gap:10px;height:41px;border:1px solid #3a4a40;border-radius:7px;background:#101f1b;padding:0 13px;cursor:pointer}
+.actionPicker summary:after{content:"▾";margin-left:auto;color:#b7cfc3}
+.actionPicker[open] summary,.actionPicker:has(:checked) summary{color:#8deac5;background:#153c30;border-color:#548872}
+.actionPicker>div{position:absolute;right:0;top:calc(100% + 6px);z-index:10;min-width:194px;background:#0c1c17;border:1px solid #476458;box-shadow:0 12px 32px #0009;padding:8px;border-radius:8px}
+.actionPicker label{display:flex;align-items:center;gap:10px;padding:9px;cursor:pointer}
+.actionPicker label:hover{background:#18332a}
+.actionPicker input{accent-color:#ffd777;width:16px;height:16px;margin:0}
+.tools .actionPicker button{display:block;width:100%;height:32px;color:var(--gold)}
+.tableSignals{display:inline-flex;align-items:center;justify-content:flex-end;gap:5px}
+.tradeBadge{display:inline-block;white-space:nowrap;cursor:help;border-radius:5px;padding:4px 8px;font:600 12px/1.25 Arial;color:#ffda81;background:#342e1b}
+.tradeBadge[data-kind=Buy]{background:#133d31;color:#82ebbc}
+.tradeBadge[data-kind=Sell]{background:#15354c;color:#a5d5ff}
+.tradeBadge[data-kind="Buy Materials"]{background:#342448;color:#e0bcff}
+.noSignal{color:#95aa9f}
+.batch{flex-wrap:wrap}
+.craftMeta{margin-left:auto;color:#afc4bb;font-size:13px;white-space:nowrap}
+.craftMeta b{font-size:14px}
+.craft .batch .coolNote{margin-left:0}
+@media(min-width:601px){
+ .recipe td:last-child,#heads th:last-child{min-width:144px;padding-left:6px;padding-right:14px;text-align:center}
+ .recipe td,#heads th{padding-left:9px;padding-right:9px}
+}
+@media(max-width:600px){
+ .actionPicker{font-size:12px;flex:auto}
+ .actionPicker summary{height:35px;padding:0 8px}
+ .actionPicker>div{right:auto;left:0}
+ tr.recipe td[data-label="Recommendation"]{grid-column:1/-1;display:flex;align-items:center;gap:10px}
+ tr.recipe td[data-label="Recommendation"]:before{margin:0}
+}
+.chartStats{display:flex;align-items:stretch;flex-wrap:wrap;border-top:1px solid #31443b;padding:12px 0}
+.chartStats .metrics,.chartStats .extremes:not(:empty){flex:1 1 270px;min-width:0;padding:0;border:0;align-content:start}
+.chartStats>div>span+span{border:0}
+.chartStats .metrics+.extremes:not(:empty){border-left:1px solid #31443b}
+.chartStats>div>span>b{font-size:17px}
+@container(max-width:730px){
+ .chartStats>div>span{font-size:12px}
+ .chartStats>div>span>b{font-size:14px}
+}
+@container(max-width:540px){
+ .chartStats .metrics,.chartStats .extremes:not(:empty){flex-basis:100%}
+ .chartStats .metrics+.extremes:not(:empty){border-left:0;margin-top:12px}
+}
+
+.statName>span+span{display:none}
+@container(max-width:730px){
+ .statName>span:first-child{display:none}
+ .statName>span+span{display:inline}
+}
+.details>.chartStats{grid-column:1/-1;margin:0 18px;padding:14px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.details>.chartStats .changes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;gap:0;align-items:stretch;align-content:start}
+.details>.chartStats>div>span{font:13px/1.3 Arial;color:#bbcbc4;text-align:center;gap:4px}
+.details>.chartStats>div>span>b{font-size:15px}
+.details>.chartStats>div+div{border-left:1px solid #31443b}
+.details>.chartStats .changes+.metrics{border-color:#547063}
+@media(max-width:1080px){
+ .details>.chartStats{grid-template-columns:1fr;gap:12px;margin:0 10px}
+ .details>.chartStats>div+div,.details>.chartStats .metrics+.extremes:not(:empty){border:0;border-top:1px solid #31443b;margin:0;padding-top:12px}
+ .details>.chartStats>div>span{font-size:12px;white-space:normal}
+ .details>.chartStats>div>span>b{font-size:14px}
 }

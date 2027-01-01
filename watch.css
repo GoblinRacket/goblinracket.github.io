@@ -47,3 +47,5 @@
 .scoreHint li.amberDot:before{background:#f1bf65}
 .scoreHint .deduction{color:#ffab98;font-size:13px}
 .scoreHint li:not(.deduction)+.deduction{border-top:1px solid #395247;padding-top:7px;margin-top:8px}
+
+.marketHint li.warningDot:before{background:#edaf55}

@@ -59,12 +59,15 @@ function snapshotLabel(){
  return 'Snapshot · '+dateLabel(state.time,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})
 }
 
-function activity(e,wide){
+function chartStats(e,trends=''){
+ return `<div class="chartStats">${trends}${catalog.enchants?'':`<div class="metrics"><span><span class="statName"><span>Currently listed</span><span>Listed</span></span> <b>${num(e.p.listed)}</b></span><span><span class="statName"><span>Est. sold (3h)</span><span>Est. sold 3h</span></span> <b>${num(e.p.partialRecent?null:e.p.recent)}</b></span><span><span class="statName"><span>Est. sold (24h)</span><span>Est. sold 24h</span></span> <b>${num(e.sold)}</b></span></div>`}<div class="extremes"></div></div>`
+}
+function activity(e,wide,separateStats=false){
  const table=wide||catalog.standalone
  const chart=`<div class="activityBar"><div class="chartHead"><h3>${wide?(e.r.alias||e.name):catalog.enchants?'Material Cost History':catalog.standalone?'Market Activity':'Recommendation <span class="activitySignal"></span>'}</h3>${catalog.standalone?zonePicker():''}<div class="periods">${Object.keys(windows).map(k=>`<button data-range="${k}" aria-pressed="${k===range}">${k}</button>`).join('')}</div>${wide||!catalog.standalone?'':'<button id="expand" aria-label="Expand chart" data-heading="Chart" data-hint="Open expanded view"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3H8 M12 3H17V8 M17 12V17H12 M8 17H3V12"/></svg></button>'}</div>
  ${catalog.enchants?'<div class="metrics">Current &nbsp;'+money(e.cost)+'</div>':''}
  </div>${table?'<div class="historyGrid"><div class="chartBody">':''}${catalog.standalone?'<div class="priceTitle">Lowest Buyout</div>':''}<div class="plot" tabindex="0" aria-label="Price history. Left and right select a snapshot.${catalog.enchants?'':' Down shows sales. Up shows prices.'}"></div>
- ${catalog.standalone?'':`<div class="legend"><span>● ${catalog.enchants?'Material cost':'Lowest buyout'}</span>${catalog.gathering||catalog.enchants?'':'<span tabindex="0" data-heading="Craft cost" data-hint="Estimated per unit from historical lowest asks and vendor prices">◆ Est. craft cost</span>'}${catalog.enchants?'':'<span>▥ Est. sales</span>'}<small>${zonePicker()} · <span>${windows[range][1]}h</span></small></div>`}<div class="chartStats">${catalog.enchants?'':`<div class="metrics"><span>Currently listed <b>${num(e.p.listed)}</b></span><span>Est. sold (3h) <b>${num(e.p.partialRecent?null:e.p.recent)}</b></span><span>Est. sold (24h) <b>${num(e.sold)}</b></span></div>`}<div class="extremes"></div></div>${table?'</div><aside class="daily"></aside></div>':''}`
+ ${catalog.standalone?'':`<div class="legend"><span>● ${catalog.enchants?'Material cost':'Lowest buyout'}</span>${catalog.gathering||catalog.enchants?'':'<span tabindex="0" data-heading="Craft cost" data-hint="Estimated per unit from historical lowest asks and vendor prices">◆ Est. craft cost</span>'}${catalog.enchants?'':'<span>▥ Est. sales</span>'}<small>${zonePicker()} · <span>${windows[range][1]}h</span></small></div>`}${table?'</div><aside class="daily"></aside></div>':''}${separateStats?'':chartStats(e)}`
  return wide?chart+'<div class="hm standalone"></div>'+auctionDepth(e):marketHeat.wrap(e,chart)+(table?auctionDepth(e):'')
 }
 const gold='#ffce58',mint='#68e5b0'
@@ -185,7 +188,7 @@ function draw(el){
  const view=range
  const span=windows[view][1]
  const data=samples(e,view),asks=data.map(d=>d.ask).filter(Number.isFinite)
- const stats=el.parentNode.querySelector('.extremes')
+ const stats=(el.closest('.historyGrid')?.nextElementSibling||el.closest('.details')||el.parentNode).querySelector('.extremes')
  if(!asks.length){
   el.textContent=catalog.enchants?(e.blocked?'Recipe under review':r.r.some(([id])=>pending.has(id))?'Loading material prices…':'No complete material prices for this period'):histories.has(r.item)||!state.time?'No price history for this period':'Loading price history…'
   stats.textContent=''

@@ -29,6 +29,7 @@ function use(data){
   if(before>0){p.previous[24]=before;p.windowStart=false}
  }
  if(data.t!==state.time){state.books.clear();clearHistory()}
+ state.signals=data.signals||null
  state.prices=prices;state.time=data.t;state.hours=data.house.hours??prices.values().next().value?.coverage
  for(const k of saved('recentBooks',[])){
   if(!k.startsWith('history4:'))continue
@@ -44,7 +45,7 @@ async function update(){
   const data=await marketArchive.profession(key,document.body.classList[0],Object.keys(catalog.names).filter(id=>/^\d+$/.test(id)),state.time)
   if(gen!==generation)return
   if(data.t<state.time)throw Error('Older snapshot')
-  if(data.t!==state.time||!state.fetched)use(data)
+  if(data.t!==state.time||!state.fetched||(!state.signals&&data.signals))use(data)
   state.fetched=true
   if(historyErrors.size)lastTime=0
   const items=data.items.filter(i=>catalog.names[i.id]).map(({id,s,v,o,levels,partial})=>({id,s,v,o,levels,partial,prior:state.prices.get(id)?.windowStart?null:state.prices.get(id)?.previous[24]}))
@@ -66,7 +67,7 @@ async function update(){
 function switchMarket(house){
  const {key,fee}=house
  generation++;clearHistory();clearTimeout(timer);lastTime=0
- Object.assign(state,{key,fee,fetched:false,prices:new Map(),books:new Map(),time:0,hours:null,message:'',loading:false})
+ Object.assign(state,{key,fee,signals:null,fetched:false,prices:new Map(),books:new Map(),time:0,hours:null,message:'',loading:false})
  save('market',key)
  const cache=saved(snapshotKey,null)
  if(key===baseline.house.key)use(baseline)

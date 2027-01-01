@@ -247,7 +247,7 @@ if __name__=='__main__':
     from partitions import sync
     sync(ROOT)
     try:
-        from professions import publish
+        from professions import publish  # Includes per-snapshot recommendation badges.
         publish(ROOT)
     except Exception as exc:
         # A derived file must never block the hourly market or history publication.

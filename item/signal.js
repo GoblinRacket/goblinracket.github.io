@@ -56,9 +56,10 @@ function marketSignal(p,series,time,fee,now=Date.now(),offline=false){
   const strong=liquid&&p.recent>=expected&&active>=84&&p.coverage===24
   const medium=strong&&(!spike||confirmed)&&!quiet&&(!crowded||confirmed)
   const lines=['+ Price '+pct.toLocaleString('en-US')+'% above 7-day median',
-   (strong?'+ ':'• ')+p.recent.toLocaleString('en-US')+' est. sales in 3h · List existing stock',
-   quiet?'− No estimated sales since the spike':spike&&!confirmed?(crowded?'− Supply rising. Demand here unconfirmed':'− Demand at this price is unconfirmed'):
-   crowded?'− More listings are competing':!strong?'− Recent demand is uneven':'• Recent demand supports listing']
+   (strong?'+ Strong sales volume':'• '+p.recent.toLocaleString('en-US')+' est. sales in 3h'),
+   ...(crowded?['! Rising competition']:[]),
+   quiet?'− No estimated sales since the spike':spike&&!confirmed?'− New price remains untested':
+   !strong?'− Recent demand is uneven':'• List existing stock']
   return {action:'Sell',tone:'sell',confidence:medium?'Medium':'Low',reason:lines.join('\n'),forecast,spike,
    sellPoints:{weekly,daily,volume,consistency,outlook,score}}
  }

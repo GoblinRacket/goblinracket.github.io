@@ -111,7 +111,6 @@ header .back:hover{background:#322b1b}
  #chart .periods{grid-area:1/4}
  #chart #expand{grid-area:1/5}
 }
-.historyGrid .extremes{padding:12px 0}
 .historyGrid .extremes:empty{display:none}
 #chart .hm.standalone,#wide .hm.standalone{margin-top:0}
 .historyGrid{padding-bottom:0}

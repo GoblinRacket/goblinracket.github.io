@@ -19,7 +19,7 @@ const marketHeat=(()=>{
   }
   return price>0?{price,stock:Number.isFinite(stock)?stock:null}:null
  }
- function summarize(end,zone,point,buy,materials=false){
+ function summarize(end,zone,point,buy,materials=false,stampHour){
   const formatter=new Intl.DateTimeFormat('en-US',{timeZone:zone,weekday:'short',day:'numeric',hour:'numeric',hourCycle:'h23'})
   const weeks=[[],[],[],[]]
   const groups=Array.from({length:168},()=>new Map())
@@ -28,7 +28,7 @@ const marketHeat=(()=>{
    if(!(x?.price>0))continue
    const week=Math.floor((end-h)/168)
    if(Number.isFinite(buy?x.stock:x.sold))weeks[week].push(x.price)
-   const parts=Object.fromEntries(formatter.formatToParts(h*3600000).map(p=>[p.type,p.value]))
+   const parts=stampHour?stampHour(h):Object.fromEntries(formatter.formatToParts(h*3600000).map(p=>[p.type,p.value]))
    // A repeated local hour at the fall clock change counts only once.
    groups[days.indexOf(parts.weekday)*24+Number(parts.hour)].set(parts.day,{...x,week})
   }

@@ -44,10 +44,10 @@ const grHints=(()=>{
   const list=document.createElement('ul')
   box.classList.toggle('scoreHint',!!el.dataset.points)
   if(el.dataset.points)breakdown(list,el.dataset.points)
-  else for(const text of el.dataset.hint.split('\n').filter(Boolean).slice(0,3)){
+  else for(const text of el.dataset.hint.split('\n').filter(Boolean).slice(0,4)){
    const li=document.createElement('li')
-   li.className=text.startsWith('+ ')?'positiveDot':text.startsWith('− ')?'negativeDot':''
-   li.textContent=text.replace(/^[+−•] /,'')
+   li.className=text.startsWith('+ ')?'positiveDot':text.startsWith('− ')?'negativeDot':text.startsWith('! ')?'warningDot':''
+   li.textContent=text.replace(/^[+−•!] /,'')
    list.append(li)
   }
   box.replaceChildren(header,list)
