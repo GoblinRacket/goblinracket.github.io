@@ -21,7 +21,7 @@ const marketHeat=(()=>{
   return price>0?{price,stock:Number.isFinite(stock)?stock:null}:null
  }
  function summarize(end,zone,point,buy,materials=false,stampHour){
-  const formatter=new Intl.DateTimeFormat('en-US',{timeZone:zone,weekday:'short',day:'numeric',hour:'numeric',hourCycle:'h23'})
+  const formatter=stampHour?null:new Intl.DateTimeFormat('en-US',{timeZone:zone,weekday:'short',day:'numeric',hour:'numeric',hourCycle:'h23'})
   const weeks=[[],[],[],[]]
   const groups=Array.from({length:168},()=>new Map())
   for(let h=end-671;h<=end;h++){
@@ -47,8 +47,19 @@ const marketHeat=(()=>{
    return {i,n:rows.length,price,historical,stock:mid('stock'),sold:mid('sold'),ok:rows.length>=3}
   })
   const eligible=cells.filter(c=>c.ok)
+  // Rank once per metric. Ties share the midpoint of their sorted run.
+  const ranks=new Map()
   function percentile(c,k){
-   return eligible.reduce((s,r)=>s+(r[k]<c[k]?1:r[k]===c[k] ? 0.5 : 0),0)/eligible.length
+   if(!ranks.has(k)){
+    const sorted=eligible.map(r=>r[k]).sort((a,b)=>a-b),rank=new Map()
+    for(let i=0,j;i<sorted.length;i=j){
+     j=i+1
+     while(j<sorted.length&&sorted[j]===sorted[i])j++
+     rank.set(sorted[i],(i+j)/(2*sorted.length))
+    }
+    ranks.set(k,rank)
+   }
+   return ranks.get(k).get(c[k])
   }
   for(const c of eligible){
    // Keep the independent live materials badge on its frozen timing inputs.

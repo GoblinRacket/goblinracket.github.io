@@ -115,10 +115,11 @@ function materialSignal(current,prior,slot){
  const w=1-price/weekly,d=1-price/daily
  const clamp=n=>Math.min(1,Math.max(0,n))
  // Neutral at the median, full price credit at 20% and 10% discounts.
- const supply=clamp(current.stock/(2*mid(week.map(q=>q.stock))))
+ const typicalStock=mid(week.map(q=>q.stock))
+ const supply=clamp(current.stock/(2*typicalStock))
  const score=40*clamp(.5+w/.4)+25*clamp(.5+d/.2)+20*slot.score+15*supply
  const abnormal=price<daily*.5||price>daily*2
- const thin=current.stock<Math.min(3,mid(week.map(q=>q.stock)))
+ const thin=current.stock<Math.min(3,typicalStock)
  const buy=score>=65&&w>=.05-1e-9&&d>=.02-1e-9&&!thin&&!abnormal
  const line=(n,span)=>{
   const pct=Math.round(Math.abs(n)*100)

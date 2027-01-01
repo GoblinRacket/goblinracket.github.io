@@ -1,0 +1,26 @@
+const assert=require('node:assert/strict'),fs=require('node:fs')
+const src=p=>fs.readFileSync(__dirname+'/../'+p,'utf8')
+const c=new Function('document',src('engineering/catalog.js')+'\n;'+src('trades.js')+'\n;return catalog')({body:{className:'engineering'}})
+const model=new Function('catalog',src('alchemy/model.js')+';return createMarketModel')(c)
+const r=c.recipes.find(x=>x.item===10588)
+const index=new Function(src('item/recipes.js')+';return itemCrafts')()
+const book=index.books.Engineering
+const chart={...book,prof:'Engineering',useComponents:true,recipes:book.components}
+model(chart)
+const market=new Map([3860,3864,7068,9061,10560,10543].map(id=>[id,{ask:10,listed:120}]))
+const depth=new Map([[3860,[[10,8],[20,4]]]])
+const m=model(c)
+assert.equal(m.materialOrder(r,1,market,depth).cost,260)
+assert.equal(m.materialOrder(r,2,market,new Map()).cost,440)
+for(const b of [c,chart]){
+ assert(!b.dependencies(r).includes(10543))
+ assert(b.dependencies(r).includes(3864))
+ assert.equal(b.pastCost(r,id=>market.get(id)?.ask),220)
+ assert.deepEqual(b.materialBasket(r.r,id=>market.get(id)),{price:220,stock:10})
+ b.pending.add(6943)
+ assert.equal(b.pastCost(r,id=>market.get(id)?.ask),null)
+ assert.equal(b.materialBasket(r.r,id=>market.get(id)),null)
+ b.pending.clear()
+}
+market.delete(3864)
+assert.equal(m.materialOrder(r,1,market,new Map()).cost,null)

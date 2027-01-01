@@ -61,7 +61,7 @@ function materials(c,r){
  const basket=at=>c.materialBasket?c.materialBasket(r.r,at):heat.basket(r.r,at,c.vendor,c.isFarmed)
  const current=basket(id=>prices.get(id))
  if(!(current?.price>0&&current.stock>=1))return
- const rows=[],at=j=>rows[j]??(rows[j]=basket(id=>history.get(id)?.[j]))
+ const rows=[],at=j=>j in rows?rows[j]:(rows[j]=basket(id=>history.get(id)?.[j]))
  const prior=Array.from({length:168},(_,i)=>at(168-i))
  // Even a perfect timing score cannot make an overpriced basket a Buy.
  if(!c.enchants&&!r.bop&&materialSignal(current,prior,{ok:true,n:4,score:1}).action!=='Buy Materials')return

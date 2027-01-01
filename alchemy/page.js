@@ -63,10 +63,10 @@ function star(id){return '<button class="star" data-star="'+id+'" aria-label="Fa
 function goldBudget(){
  return $('budget').value===''?Infinity:Math.round(+$('budget').value*10000)
 }
-function computeRow(r,n=1){
+function computeRow(r,n=1,budget=goldBudget()){
  if(catalog.enchants)return enchantRow(r)
  if(catalog.gathering)return herbRow(r)
- return compute(r,state.prices,state.books,state.fee,state.check?.pending.includes(r.id),n,period,goldBudget())
+ return compute(r,state.prices,state.books,state.fee,state.check?.pending.includes(r.id),n,period,budget)
 }
 function scoreBadge(e){
  const score=e.score
@@ -125,14 +125,15 @@ function yieldText(r,n=1){
 // always read the current quantity and history.
 let tableInputs=[],tableModels=new Map()
 function tableModel(){
- const inputs=[state.key,state.time,state.prices,state.historyRevision,state.check,state.fee,period,goldBudget(),state.signals,state.message,actionSlot]
+ const budget=goldBudget()
+ const inputs=[state.key,state.time,state.prices,state.historyRevision,state.check,state.fee,period,budget,state.signals,state.message,actionSlot]
  if(inputs.some((value,i)=>value!==tableInputs[i])){
   tableInputs=inputs
   tableModels.clear()
  }
  return r=>{
   if(!tableModels.has(r)){
-   const e=computeRow(r)
+   const e=computeRow(r,1,budget)
    e.signals=tableSignal(r,e.blocked)
    tableModels.set(r,e)
   }
@@ -254,11 +255,14 @@ function refresh(){
  else columns[4][1]='Profit Trend ('+period+'h)'
  actionSlot=actionHour()
  const maxRisk=$('riskFilter').value
+ const tradeable=$('tradeable')?.checked,hideCooldowns=$('cooldowns').checked
+ const favorites=toggle('stars'),profitable=toggle('profit'),skill=$('skill').value
+ const budgetValue=$('budget').value,budgetLimit=Math.round(+budgetValue*10000)
  const spec=$('spec')?.value
- const list=catalog.recipes.filter(r=>(!$('tradeable')?.checked||!r.bop)&&(!spec||(r.spec||'General')===spec)&&(!$('cooldowns').checked||!cooldowns.has(r.id))&&(!category||category===r.cat)&&(!toggle('stars')||stars.has(r.id))&&
- (!$('skill').value||(r.skill&&r.skill<=+$('skill').value))&&
+ const list=catalog.recipes.filter(r=>(!tradeable||!r.bop)&&(!spec||(r.spec||'General')===spec)&&(!hideCooldowns||!cooldowns.has(r.id))&&(!category||category===r.cat)&&(!favorites||stars.has(r.id))&&
+ (!skill||(r.skill&&r.skill<=+skill))&&
  (!text||(catalog.gathering&&[r.source,...r.zones].some(z=>z.toLowerCase().includes(text)))||r.alias?.toLowerCase().includes(text)||r.name.toLowerCase().includes(text)||r.r.some(([i])=>catalog.names[i].toLowerCase().includes(text))))
- .map(tableModel()).filter(e=>(!actionFilter.size||e.signals.some(a=>actionFilter.has(a[0])))&&(maxRisk===''||e.risk!=null&&e.risk<=+maxRisk)&&(!toggle('profit')||e.profit>0)&&(!$('budget').value||(e.cost!=null&&e.cost<=Math.round(+$('budget').value*10000))))
+ .map(tableModel()).filter(e=>(!actionFilter.size||e.signals.some(a=>actionFilter.has(a[0])))&&(maxRisk===''||e.risk!=null&&e.risk<=+maxRisk)&&(!profitable||e.profit>0)&&(!budgetValue||(e.cost!=null&&e.cost<=budgetLimit)))
  list.sort((a,b)=>{
   for(const [key,dir] of order){
    const x=tableValue(a,key),y=tableValue(b,key)

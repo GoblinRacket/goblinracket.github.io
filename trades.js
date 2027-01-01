@@ -17,7 +17,7 @@ function materialTree(a){
  <div class="subparts"><div class="compare"><span>Buy ${displayCost(purchase)}</span><span>Craft ${parts.some(p=>p.estimate)&&make!=null?'≈ ':''}${money(make)}</span></div>
  ${extra?'<small>'+fmt(extra)+' left over</small>':''}
  ${parts.map(materialTree).join('')}
- ${use&&purchase.total!=null?'<p class="saving">Save '+money(purchase.total-make)+' by crafting</p>':make!=null&&purchase.total<make?'<p class="saving">Save '+money(make-purchase.total)+' by buying</p>':''}</div></details>`
+ ${use&&purchase.total!=null?'<p class="saving">Save '+money(purchase.total-make)+' by crafting</p>':make!=null&&purchase.total!=null&&purchase.total<make?'<p class="saving">Save '+money(make-purchase.total)+' by buying</p>':''}</div></details>`
 }
 catalog.materials=x=>`<div class="material headingLW"><span>Material</span><span>Source</span><span>Total</span></div>${x.parts.map(materialTree).join('')}`
 catalog.personal=x=>{

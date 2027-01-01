@@ -8,7 +8,10 @@ catalog.isFarmed=id=>farmed.has(id)
 const cooldowns=new Set(catalog.cooldowns||[12216,6020,6021,9943,9944,9945,9946,9947,9948,9949,9950,13146,9840,59405])
 if(catalog.useComponents){
 const excluded=cooldowns
-const intermediates=new Map(catalog.recipes.filter(r=>!excluded.has(r.id)&&!r.cd&&!r.review&&!r.bop&&!r.extra&&r.r.length&&(catalog.prof==='Leatherworking'||!r.spec)).map(r=>[r.item,r]))
+// Goblin engineers must make the soulbound helmet themselves.
+const mustMake=id=>catalog.prof==='Engineering'&&id===10543
+const intermediates=new Map(catalog.recipes.filter(r=>!excluded.has(r.id)&&!r.cd&&!r.review&&!r.extra&&r.r.length&&
+ (mustMake(r.item)?r.id===6943:!r.bop&&(catalog.prof==='Leatherworking'||!r.spec))).map(r=>[r.item,r]))
 
 // Never recursively price a conversion through itself.
 function reaches(id,target,seen){
@@ -28,7 +31,7 @@ function component(id){
 // Compare complete purchases against whole crafts at every level.
 // Surplus is kept and has no sale credit. Cooldown and specialized subcrafts are excluded.
 function chooseMaterial(id,n,buy){
- const purchase=buy(id,n),r=component(id)
+ const purchase=mustMake(id)?{id,n,total:null,method:'No price'}:buy(id,n),r=component(id)
  if(!r)return purchase
  const runs=Math.ceil(n/r.qty)
  const parts=r.r.map(([sub,q])=>chooseMaterial(sub,q*runs,buy))
@@ -71,8 +74,8 @@ catalog.price=(id,n,market,books)=>chooseMaterial(id,n,(i,q)=>quote(i,q,market,b
 // vendor prices using the same recipe yields and full-batch rounding.
 function historicalMaterial(id,n,price){
  if(farmed.has(id))return 0
- const ask=price(id)
- let best=n*Math.min(ask>0?ask:Infinity,catalog.vendor[id]??Infinity)
+ const ask=mustMake(id)?null:price(id)
+ let best=mustMake(id)?Infinity:n*Math.min(ask>0?ask:Infinity,catalog.vendor[id]??Infinity)
  const r=component(id)
  if(r){
   const runs=Math.ceil(n/r.qty)
@@ -93,7 +96,7 @@ catalog.pastCost=(r,price)=>{
 catalog.dependencies=r=>{
  const ids=new Set(r.r.map(([id])=>id))
  for(const id of ids)for(const [sub] of component(id)?.r||[])ids.add(sub)
- return [...ids].filter(id=>!farmed.has(id))
+ return [...ids].filter(id=>!farmed.has(id)&&!mustMake(id))
 }
 }else if(catalog.enchants){
  catalog.dependencies=r=>r.r.map(([id])=>id).filter(id=>!farmed.has(id))
@@ -188,7 +191,7 @@ function turnover(p,qty){
 // Use a single historical horizon for the output and all material routes.
 // The bulk snapshot includes now and 23 previous hours.
 function comparison(r,market,cut,h){
- const ids=[r.item,...(catalog.dependencies?.(r)||r.r.map(([id])=>id))]
+ const ids=h===24&&[r.item,...(catalog.dependencies?.(r)||r.r.map(([id])=>id))]
  const approximate=h===24&&ids.some(id=>market.get(id)?.windowStart)
  const price=id=>{
   const p=market.get(id)

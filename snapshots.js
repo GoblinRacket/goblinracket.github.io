@@ -105,11 +105,16 @@ const marketArchive=(()=>{
  function hasSignals(d){
   return !!d?.signals?.items&&!!d.signals.materials
  }
+ // Share concurrent manifest checks across watched professions only while in flight.
+ let checking
+ function versions(){
+  return checking??=fetch(root+'versions.json?check='+Math.floor(Date.now()/600000),
+   {signal:AbortSignal.timeout(1800)}).then(r=>r.json()).catch(()=>null).finally(()=>{checking=null})
+ }
  async function profession(key,name,ids,minimum=0){
   const path=key+'/professions/'+name,prior=latest.get(path)
   const valid=d=>complete(d,key,name,ids)&&d.t>=minimum&&(!prior||d.t>=prior.t)
-  const version=fetch(root+'versions.json?check='+Math.floor(Date.now()/600000),
-   {signal:AbortSignal.timeout(1800)}).then(r=>r.json()).then(v=>v[key]).catch(()=>null)
+  const version=versions().then(v=>v?.[key])
   if(hasSignals(prior)&&!prior.offline&&prior.t===await version&&valid(prior))return prior
   let small
   try{

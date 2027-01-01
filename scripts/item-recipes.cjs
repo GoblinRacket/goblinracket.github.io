@@ -15,7 +15,8 @@ function build(){
   const book=vm.runInNewContext(fs.readFileSync(file,'utf8')+';'+key)
   const prof=book.prof||'Alchemy'
   const used=new Set(book.recipes.flatMap(r=>r.r.map(pair=>pair[0])))
-  const components=book.recipes.filter(r=>used.has(r.item)&&!r.cd&&!r.bop&&!r.extra&&!r.review&&(prof==='Leatherworking'||!r.spec))
+  const components=book.recipes.filter(r=>used.has(r.item)&&!r.cd&&!r.extra&&!r.review&&
+   ((prof==='Engineering'&&r.id===6943&&r.item===10543)||(!r.bop&&(prof==='Leatherworking'||!r.spec))))
    .map(({id,item,qty,r,feed})=>({id,item,qty,r,feed}))
   books[prof]={vendor:book.vendor,ignored:book.ignored,components,cooldowns:dir==='alchemy'?undefined:book.recipes.filter(r=>r.cd).map(r=>r.id)}
   for(const {item,id,qty,r,feed,extra,review,bop,name} of book.recipes){

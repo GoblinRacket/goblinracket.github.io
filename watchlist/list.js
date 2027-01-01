@@ -27,6 +27,9 @@ function analyze(series,p,snapshot){
  return {base,signal}
 }
 let queue=[],running=0,paint
+function scheduleRender(){
+ if(!paint)paint=setTimeout(()=>{paint=null;render()},120)
+}
 function pump(){
  while(running<4&&queue.length){
   const {id,snapshot,cache,p}=queue.shift()
@@ -36,7 +39,7 @@ function pump(){
    if(cache===results)cache.set(id,analyze(series,p,snapshot))
   }).catch(()=>cache.set(id,{failed:true})).finally(()=>{
    running--;pump()
-   if(cache===results&&!paint)paint=setTimeout(()=>{paint=null;render()},120)
+   if(cache===results)scheduleRender()
   })
  }
 }
@@ -74,7 +77,7 @@ function render(){
 
   const p=prices.get(i.id),ask=p?.ask,q=index.get(i.id)
   request(i.id,p)
-  const signals=old?{}:recipeRecommendations.read(data.house.key,data.t,i.id,itemCrafts.byItem[i.id]?.[0],render)
+  const signals=old?{}:recipeRecommendations.read(data.house.key,data.t,i.id,itemCrafts.byItem[i.id]?.[0],scheduleRender)
   const result=results.get(i.id),base=result?.base,s=old?null:signals.item||result?.signal
   const action=s?.confidence?s.action:null
   const status=old?'Waiting for a fresh market update':result?.failed?'History unavailable':!result?'Loading history':'Insufficient data for a recommendation'
