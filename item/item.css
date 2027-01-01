@@ -115,3 +115,10 @@ header .back:hover{background:#322b1b}
 #chart .hm.standalone,#wide .hm.standalone{margin-top:0}
 .historyGrid{padding-bottom:0}
 .historyGrid .chartBody{align-self:start}
+
+#summary .recommendations{gap:6px;flex-wrap:wrap;padding-inline:4px}
+#summary .recommendations button[hidden]{display:none}
+#summary .recommendations button{white-space:nowrap}
+#summary #materialBadge{border:0;font:600 14px/1.35 var(--ui-font);padding:5px 10px;border-radius:6px;background:#342448;color:#e0bcff;cursor:help}
+#summary .recommendations:has(#materialBadge:not([hidden])) #signal{font-size:14px;padding:5px 10px}
+@media(max-width:550px){#summary>div:has(.recommendations){flex-wrap:wrap;row-gap:5px}}

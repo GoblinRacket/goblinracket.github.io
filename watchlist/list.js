@@ -74,15 +74,17 @@ function render(){
 
   const p=prices.get(i.id),ask=p?.ask,q=index.get(i.id)
   request(i.id,p)
-  const result=results.get(i.id),base=result?.base,s=old?null:result?.signal
+  const signals=old?{}:recipeRecommendations.read(data.house.key,data.t,i.id,itemCrafts.byItem[i.id]?.[0],render)
+  const result=results.get(i.id),base=result?.base,s=old?null:signals.item||result?.signal
   const action=s?.confidence?s.action:null
   const status=old?'Waiting for a fresh market update':result?.failed?'History unavailable':!result?'Loading history':'Insufficient data for a recommendation'
   const missing=message=>'<span class="unavailable"'+hint('Market history',message)+'>'+(!result&&!old?'…':'—')+'</span>'
   const speed=p&&turnover(p,1),band=speed?.band
   const icon=q?.icon?.startsWith('https://render.worldofwarcraft.com/')?safe(q.icon):'../assets/logo.webp'
   const trend=pct(ask,p?.previous?.[period]),delta=pct(ask,base)
-  const badge=action?'<span class="tradeBadge" data-kind="'+action+'"'+hint(action+' · '+s.confidence+' confidence',s.reason)+'>'+action+'</span>':missing(s?.reason||status)
-  const rank=action?(action==='Hold'?0:10)+({High:3,Medium:2,Low:1}[s.confidence]||0):null
+  const badges=[action&&s,signals.materials].filter(Boolean)
+  const badge=badges.length?'<span class="tableSignals">'+badges.map(a=>'<span class="tradeBadge" data-kind="'+safe(a.action)+'"'+hint(a.action+' · '+a.confidence+' confidence',a.reason)+'>'+safe(a.action)+'</span>').join('')+'</span>':missing(s?.reason||status)
+  const rank=badges.length?((action&&action!=='Hold'?10:0)+(signals.materials?5:0)+({High:3,Medium:2,Low:1}[badges[0].confidence]||0)):null
   const cells=['<div class="watchRow">'+watchItems.button(i.id,i.name,market.value,ask)+'<a href="../item/?id='+i.id+'"><img alt="" src="'+icon+'">'+safe(i.name)+'</a>'+target(i,ask)+'</div>',
    ask?money(ask,true):data?'Unlisted':'—',change(trend),
    base?'<span'+hint('7-day median',money(Math.round(base))+' per item\nCurrent ask compared with hourly prices')+'>'+change(delta)+'</span>':missing(result&&!result.failed?'Too few hourly prices this week':status),

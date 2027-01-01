@@ -78,6 +78,7 @@ function prepareCraft(entry,choice=selectedCraft){
  catalog.dependencies=routes.dependencies
  catalog.materialBasket=routes.materialBasket
  entry.checking=true
+ showSignal()
  marketArchive.recipes().then(feed=>{
   if(entry!==current||entry.craft!==choice)return
   routes.pending=model.audit(feed).pending
@@ -90,6 +91,7 @@ function prepareCraft(entry,choice=selectedCraft){
  }).finally(()=>{
   if(entry!==current||entry.craft!==choice)return
   entry.checking=false
+  showSignal()
   if(!entry.blocked)inspect(recipe)
   refresh()
  })
@@ -112,8 +114,16 @@ $('watch').onclick=()=>{
 window.addEventListener('watchchange',showWatch)
 function showSignal(){
  if(!current)return
- const el=$('signal'),fee=houses.find(h=>h.key===state.key).fee
- const a=marketSignal(current.p,histories.get(expanded),state.time,fee,Date.now(),current.offline)
+ const fee=houses.find(h=>h.key===state.key).fee
+ const signals=current.offline?{}:recipeRecommendations.read(state.key,state.time,expanded,selectedCraft,showSignal)
+ const item=signals.item||marketSignal(current.p,histories.get(expanded),state.time,fee,Date.now(),current.offline)
+ const mats=!current.blocked&&signals.materials
+ displaySignal($('signal'),item.confidence||!mats?item:null)
+ displaySignal($('materialBadge'),mats)
+}
+function displaySignal(el,a){
+ el.hidden=!a
+ if(!a)return
  el.textContent=a.action
  el.dataset.tone=a.tone
  el.setAttribute('aria-label','Recommendation: '+a.action)

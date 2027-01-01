@@ -121,3 +121,5 @@
 }
 
 .hm .hmHead h3,#wide .hmHead h3{margin-bottom:0}
+
+:is(.hm,.activitySignal) .hmSignal[data-tone=materials]{background:#342448;color:#e0bcff}

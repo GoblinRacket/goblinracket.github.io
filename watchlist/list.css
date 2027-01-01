@@ -76,3 +76,8 @@ body{background:#08110f;color:#e1e8e2;font-variant-numeric:tabular-nums}
 .wlTools{margin-top:4px}
 @media(max-width:960px){.wlTools .search{flex:1 1 300px}}
 @media(max-width:730px){.wlTools .search{flex-basis:100%}.wlPane td{min-height:32px}}
+
+@media(max-width:730px){
+ .wlPane td:last-child{gap:8px}
+ .wlPane .tableSignals{flex-wrap:wrap;justify-content:flex-end}
+}

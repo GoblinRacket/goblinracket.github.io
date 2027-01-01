@@ -125,7 +125,7 @@ const marketHeat=(()=>{
  function signalBadge(a,mode){
   const badge=document.createElement('button')
   badge.type='button';badge.className='hmSignal';badge.textContent=a.action
-  badge.dataset.tone=a.tone
+  badge.dataset.tone=a.action==='Buy Materials'?'materials':a.tone
   badge.dataset.heading=a.action+(a.confidence?' · '+a.confidence+' confidence':'')
   badge.dataset.hint=a.reason
   badge.setAttribute('aria-label',mode+' recommendation now: '+a.action)

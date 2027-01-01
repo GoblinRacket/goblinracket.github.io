@@ -428,7 +428,8 @@ body:has(.actionPicker) main.wrap{width:min(1480px,95%)}
 .recipeDetail :is(.batch,.craftMeta,.recTotals,.ledger,.step input,.coolNote),
 .details.recipeDetail>.chartStats>div>span{font-size:14px}
 .recipeDetail :is(.rec,.material:not(.headingLW)),.craft .ingredients>span:nth-child(n+4){font-size:15px;line-height:1.35}
-.recipeDetail :is(.headingLW,.method),.craft .ingredients>span:nth-child(-n+3){font-size:13px;color:#c1d2c9}
+.recipeDetail .headingLW,.craft .ingredients>span:nth-child(-n+3){font-size:14px;font-weight:600;color:#dce6e0}
+.recipeDetail .method{font-size:14px;font-weight:400;color:#c1d2c9}
 .recipeDetail .method.up{color:#78e8b3}
 .recipeDetail :is(.recTotals,.craftMeta,.ledger),.details.recipeDetail>.chartStats>div>span{color:#cbdad2}
 .recipeDetail .material{grid-template-columns:minmax(0,1fr) 64px minmax(100px,max-content);gap:6px}

@@ -3,11 +3,11 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Item Market · Goblin Racket</title>
 <link rel="icon" href="../assets/logo.webp">
-<link rel="stylesheet" href="../style.css?v=6bc8280b31"><link rel="stylesheet" href="../alchemy/alchemy.css?v=a2b0a9898b"><link rel="stylesheet" href="item.css?v=5b74ab2c59">
+<link rel="stylesheet" href="../style.css?v=6bc8280b31"><link rel="stylesheet" href="../alchemy/alchemy.css?v=fb190b62ba"><link rel="stylesheet" href="item.css?v=38f6b7b7f4">
 <script defer src="../hints.js?v=148bf8548b"></script><script defer src="../watch.js?v=312158e0ce"></script><script defer src="../houses.js?v=74f65b4152"></script><script defer src="../snapshots.js?v=8ce066e65a"></script><script defer src="catalog.js?v=91d037e19a"></script>
 <script defer src="../alchemy/model.js?v=fb6fc9cac7"></script><script defer src="../alchemy/market.js?v=b658fd4e84"></script>
-<link rel="stylesheet" href="../heatmap.css?v=bd466ce744"><script defer src="../heatmap.js?v=0b24cb0fe3"></script><script defer src="../alchemy/depth.js?v=fcffbcc773"></script><script defer src="../alchemy/history.js?v=1e64a78484"></script><script defer src="../release.js?v=070da92888"></script>
-<script defer src="recipes.js?v=597bcd453f"></script><script defer src="signal.js?v=91de3e095d"></script><script defer src="item.js?v=69aa0a6df8"></script><link rel="stylesheet" href="../watch.css?v=c3553bf239"></head><body>
+<link rel="stylesheet" href="../heatmap.css?v=d301964cdd"><script defer src="../heatmap.js?v=f9318b3b9d"></script><script defer src="../alchemy/depth.js?v=fcffbcc773"></script><script defer src="../alchemy/history.js?v=1e64a78484"></script><script defer src="../release.js?v=a6bd0866b6"></script>
+<script defer src="recipes.js?v=597bcd453f"></script><script defer src="signal.js?v=91de3e095d"></script><script defer src="recommendations.js?v=811d9a08ee"></script><script defer src="item.js?v=19c26b28e0"></script><link rel="stylesheet" href="../watch.css?v=c3553bf239"></head><body>
 <header><div class="wrap bar"><a href="../" class="brand"><img src="../assets/logo.webp" alt="">Goblin Racket</a>
 <nav class="siteNav" aria-label="Market navigation"><a href="../#professions">Professions</a><a href="../watchlist/">Watchlist</a></nav>
 <div class="itemSearch"><input id="lookup" type="search" placeholder="Search any item…" aria-label="Search any item" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions"><div id="suggestions" role="listbox" hidden></div></div>
@@ -21,7 +21,7 @@
  <div>AH price<strong id="price"></strong></div>
  <div>Price Trends<div class="trends" id="trends"></div></div>
  <div>Sell Speed<strong id="speed"></strong></div>
- <div>Recommendation<strong><button type="button" id="signal" aria-label="Recommendation"></button></strong></div>
+ <div>Recommendation<strong class="recommendations"><button type="button" id="signal" aria-label="Recommendation"></button><button type="button" id="materialBadge" hidden></button></strong></div>
  </div>
  <section class="activity" id="chart"></section>
  <a class="wowhead" id="reference" target="_blank" rel="noopener">View Item <img src="../assets/wowhead.png" alt="on Wowhead" width="18" height="18"></a>
