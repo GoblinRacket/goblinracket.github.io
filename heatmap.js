@@ -11,6 +11,7 @@ const marketHeat=(()=>{
  function basket(parts,at,vendor){
   let price=0,stock=Infinity
   for(const [id,n] of parts){
+   if(catalog.isFarmed?.(id))continue
    const q=at(id),cap=vendor[id]??Infinity
    const ask=q?.ask>0?q.ask:Infinity
    if(!Number.isFinite(Math.min(cap,ask)))return null

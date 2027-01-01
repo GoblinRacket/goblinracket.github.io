@@ -3,6 +3,7 @@ catalog.sources=`<h2>Enchantment costs</h2><p>Each cost covers one cast at the l
 function enchantCost(r,price){
  let total=0
  for(const [id,n] of r.r){
+  if(catalog.isFarmed(id))continue
   const ask=price(id)
   const unit=Math.min(ask>0?ask:Infinity,catalog.vendor[id]??Infinity)
   if(!Number.isFinite(unit))return null
@@ -28,6 +29,7 @@ function enchantCells(e,first){
 function enchantDetails(e){
  const r=e.r
  const rows=r.r.map(([id,n])=>{
+  if(catalog.isFarmed(id))return `<span>${watchItems.material(id,n,catalog,state)}</span><span>Farm</span><span>—</span>`
   const unit=enchantCost({r:[[id,1]]},i=>state.prices.get(i)?.ask)
   const src=catalog.icons[id]?'https://render.worldofwarcraft.com/forever-us/icons/56/'+catalog.icons[id]:fallbackIcon
   return `<span>${watchItems.material(id,n,catalog,state)}</span><span>${money(unit)}</span><span>${money(unit==null?null:n*unit)}</span>`

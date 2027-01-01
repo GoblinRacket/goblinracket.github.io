@@ -1,5 +1,4 @@
-.watchNav{color:#e6c787!important;text-decoration:none;white-space:nowrap;font:600 13px var(--ui-font)}
-.watchNav:hover,.materialLink:hover,.materialLink:focus-visible{color:#ffd878;text-decoration:underline}
+.materialLink:hover,.materialLink:focus-visible{color:#ffd878;text-decoration:underline}
 .watchStar{padding:0!important;border:0!important;background:none!important;color:#a5b9af;font:18px/1 var(--ui-font);cursor:pointer;width:21px;min-width:21px;min-height:26px;box-shadow:none!important}
 .watchStar:hover,.watchStar[aria-pressed=true]{color:#f6d17b}
 .watchRow{display:flex;align-items:center;gap:5px}
@@ -20,7 +19,7 @@
 #profNav details div{position:absolute;right:0;background:#10251f;border:1px solid #53634f;border-radius:8px;padding:6px;box-shadow:0 8px 30px #0009}
 #profNav a:hover,#profNav summary:hover{background:#1b3a31}
 @media(max-width:980px){header .bar{flex-wrap:wrap;height:auto;gap:10px;padding-block:9px}.intro:has(#profNav){flex-wrap:wrap;gap:9px}#profNav{margin-left:0}#profNav details div{left:0;right:auto}#profNav a{white-space:normal;min-width:122px;max-width:240px}}
-@media(max-width:600px){.watchNav{font-size:12px}.material .watchStar{font-size:16px;min-width:16px;width:16px}.material>span:last-child{min-width:0}header .bar .watchNav{display:inline-block}.watchRow{gap:2px}}
+@media(max-width:600px){.material .watchStar{font-size:16px;min-width:16px;width:16px}.material>span:last-child{min-width:0}.watchRow{gap:2px}}
 
 .marketHint,.plot .tip:not([hidden]){
  box-sizing:border-box;font:14px/1.4 var(--ui-font);letter-spacing:normal;
@@ -49,3 +48,20 @@
 .scoreHint li:not(.deduction)+.deduction{border-top:1px solid #395247;padding-top:7px;margin-top:8px}
 
 .marketHint li.warningDot:before{background:#edaf55}
+
+/* Shared page navigation and content edges */
+header .siteNav{align-self:stretch;gap:clamp(16px,2vw,28px);margin:0}
+header .siteNav a{display:inline-flex;align-items:center;height:100%;min-height:38px;border-bottom:2px solid transparent;color:#cad5cd;font:600 15px/1.3 var(--ui-font);white-space:nowrap;text-decoration:none}
+header .siteNav a:is(:hover,:focus-visible){color:#ffe1a4;border-color:#876e45}
+header .siteNav a[aria-current]{color:var(--gold);border-color:currentColor}
+body:has(.actionPicker,.wlPane) :is(header .wrap.bar,footer.wrap){width:min(1480px,95%)}
+body:has(.itemSearch) footer.wrap{width:min(1500px,95%)}
+body footer.wrap{margin-top:24px}
+@media(max-width:1120px){
+ header .wrap.bar{flex-wrap:wrap;height:auto;gap:10px 18px;padding-block:9px}
+}
+@media(max-width:740px){
+ header .siteNav{order:5;width:100%;justify-content:center;gap:32px}
+ header .wrap.bar{padding-bottom:0;row-gap:5px;column-gap:6px}
+ header .siteNav a{min-height:40px}
+}

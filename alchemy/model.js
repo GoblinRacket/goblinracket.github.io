@@ -1,4 +1,10 @@
 function createMarketModel(catalog){
+// Only confirmed farmed BoP inputs have zero AH expenditure. Do not infer
+// binding from missing prices, or waive the cost of crafted BoP components.
+// WoW Forever item IDs: Demonic Rune, Stitching, Skin, Blood, Holy Water,
+// Ogre Tannin, then the five dungeon reagents for crafting stations.
+const farmed=new Set([12662,12735,12753,12938,13180,18240,266139,266140,266141,266142,266143])
+catalog.isFarmed=id=>farmed.has(id)
 const cooldowns=new Set(catalog.cooldowns||[12216,6020,6021,9943,9944,9945,9946,9947,9948,9949,9950,13146,9840,59405])
 if(catalog.useComponents){
 const excluded=cooldowns
@@ -35,6 +41,7 @@ function chooseMaterial(id,n,buy){
 catalog.materialBasket=(parts,at)=>{
  const used=new Map()
  const buy=(id,n)=>{
+  if(farmed.has(id))return {id,n,total:0,method:'Farm'}
   const q=at(id),vendor=catalog.vendor[id]??Infinity
   const ask=q?.ask>0&&(q.listed==null||q.listed>=n)?q.ask:Infinity
   const unit=Math.min(ask,vendor)
@@ -42,7 +49,7 @@ catalog.materialBasket=(parts,at)=>{
  }
  const collect=a=>{
   if(a.plan?.use)return a.plan.parts.forEach(collect)
-  if(!a.vendor)used.set(a.id,(used.get(a.id)||0)+a.n)
+  if(!a.vendor&&a.method!=='Farm')used.set(a.id,(used.get(a.id)||0)+a.n)
  }
  let price=0,stock=Infinity
  for(const [id,n] of parts){
@@ -63,6 +70,7 @@ catalog.price=(id,n,market,books)=>chooseMaterial(id,n,(i,q)=>quote(i,q,market,b
 // Historical prices have no order books, so compare historic unit asks and
 // vendor prices using the same recipe yields and full-batch rounding.
 function historicalMaterial(id,n,price){
+ if(farmed.has(id))return 0
  const ask=price(id)
  let best=n*Math.min(ask>0?ask:Infinity,catalog.vendor[id]??Infinity)
  const r=component(id)
@@ -85,8 +93,10 @@ catalog.pastCost=(r,price)=>{
 catalog.dependencies=r=>{
  const ids=new Set(r.r.map(([id])=>id))
  for(const id of ids)for(const [sub] of component(id)?.r||[])ids.add(sub)
- return [...ids]
+ return [...ids].filter(id=>!farmed.has(id))
 }
+}else if(catalog.enchants){
+ catalog.dependencies=r=>r.r.map(([id])=>id).filter(id=>!farmed.has(id))
 }
 // Prices in copper. Compare complete, order-independent material lists and output.
 const signature=r=>JSON.stringify([r.item,r.qty,r.r.map(x=>x.slice()).sort((a,b)=>a[0]-b[0])])
@@ -139,6 +149,7 @@ function parseMarket(data){
  return prices
 }
 function quote(id,n,market,books){
+ if(farmed.has(id))return {id,n,total:0,method:'Farm'}
  const vendor=catalog.vendor[id],p=market.get(id),book=books.get(id)
  const result={id,n,total:null,method:'No price'}
  if(book){
@@ -187,6 +198,7 @@ function comparison(r,market,cut,h){
  let cost=0
  if(catalog.pastCost)cost=catalog.pastCost(r,price)
  else for(const [id,n] of r.r){
+  if(farmed.has(id))continue
   const ask=price(id),unit=Math.min(ask>0?ask:Infinity,catalog.vendor[id]??Infinity)
   if(!Number.isFinite(unit)){cost=null;break}
   cost+=unit*n
@@ -379,6 +391,7 @@ function materialOrder(r,n,market,books){
    a.plan.make=a.total
    return
   }
+  if(a.method==='Farm')return
   if(!books.has(a.id)&&a.method!=='Vendor')verified=false
   const prior=used.get(a.id)
   if(prior){

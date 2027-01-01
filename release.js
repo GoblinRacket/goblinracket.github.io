@@ -1,5 +1,6 @@
 ;(()=>{
  const releases=[
+  ['1.21.3','Recipe costs and table readability','Farmed soulbound reagents no longer block craft estimates. Watchlist percentages follow the same color convention. Larger recipe text, aligned columns and shared navigation make comparisons easier.'],
   ['1.21.2','Simpler market views','The Watchlist now ends with Recommendation. Item pages show charts and heatmaps inline. The marketplace keeps profession filters and removes profession favorites.'],
   ['1.21.1','Price colors and Risk alignment','Watchlist prices use gold, silver and copper colors. Risk ratings are centered under their heading on profession tables.'],
   ['1.21.0','Watchlist trading signals','Compare watched items with their weekly median, sort live recommendations and see upcoming buy and sell hours. The bell opens your saved price targets.'],

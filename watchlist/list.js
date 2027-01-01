@@ -46,10 +46,10 @@ function request(id,p){
  queue.push({id,p,snapshot:data,cache:results})
 }
 const pct=(v,b)=>v>0&&b>0?100*(v/b-1):null
-function change(d,inverse=false){
+function change(d){
  if(d==null)return '—'
- const v=+d.toFixed(1),tone=inverse?-v:v
- return '<b class="'+(tone>0?'positive':tone<0?'negative':'')+'">'+(v>0?'+':'')+v.toFixed(1)+'%</b>'
+ const v=+d.toFixed(1)
+ return '<b class="'+(v>0?'positive':v<0?'negative':'')+'">'+(v>0?'+':'')+v.toFixed(1)+'%</b>'
 }
 const bell='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 3 6 3 8H3c0-2 3-2 3-8M10 21h4"/></svg>'
 function target(i,ask){
@@ -85,7 +85,7 @@ function render(){
   const rank=action?(action==='Hold'?0:10)+({High:3,Medium:2,Low:1}[s.confidence]||0):null
   const cells=['<div class="watchRow">'+watchItems.button(i.id,i.name,market.value,ask)+'<a href="../item/?id='+i.id+'"><img alt="" src="'+icon+'">'+safe(i.name)+'</a>'+target(i,ask)+'</div>',
    ask?money(ask,true):data?'Unlisted':'—',change(trend),
-   base?'<span'+hint('7-day median',money(Math.round(base))+' per item\nCurrent ask compared with hourly prices')+'>'+change(delta,true)+'</span>':missing(result&&!result.failed?'Too few hourly prices this week':status),
+   base?'<span'+hint('7-day median',money(Math.round(base))+' per item\nCurrent ask compared with hourly prices')+'>'+change(delta)+'</span>':missing(result&&!result.failed?'Too few hourly prices this week':status),
    '<span class="speed band'+(band??4)+'"'+hint('Sell speed',grHints.speed(speed))+'>'+(speed?speedBands[band][0]:'Unknown')+'</span>',
    p?.observedSold?.toLocaleString()??'—',badge]
   rows.push({cells,values:[i.name,ask,trend,delta,band,p?.observedSold,rank]})

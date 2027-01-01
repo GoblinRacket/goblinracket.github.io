@@ -320,7 +320,12 @@ body:has(.actionPicker) main.wrap{width:min(1480px,95%)}
 .craftMeta b{font-size:14px}
 .craft .batch .coolNote{margin-left:0}
 @media(min-width:601px){
- .recipe td[data-label="Risk"],#heads th:has(button[data-key="risk"]){text-align:center}
+ :is(.recipe,#heads) [data-col]:not([data-col="name"]){
+  padding-inline:clamp(9px,.85vw,14px);text-align:center;min-width:clamp(85px,7.3vw,112px)
+ }
+ :is(.recipe,#heads) [data-col]:is([data-col="cost"],[data-col="sale"],[data-col="profit"]){text-align:right}
+ :is(.recipe,#heads) [data-col="action"]:last-child{min-width:144px}
+ :is(.recipe,#heads) [data-col="slot"]:nth-child(2){text-align:left}
  .recipe td:last-child,#heads th:last-child{min-width:144px;padding-inline:8px;text-align:center}
  .recipe td,#heads th{padding-left:9px;padding-right:9px}
 }
@@ -418,3 +423,21 @@ body:has(.actionPicker) main.wrap{width:min(1480px,95%)}
 
 .speed,.tradeBadge{display:inline-flex;align-items:center;justify-content:center;line-height:16px;padding:4px 8px;border-radius:5px;vertical-align:middle}
 .tableSignals{vertical-align:middle;justify-content:center}
+
+/* Keep the recipe title and net profit as the strongest type. */
+.recipeDetail :is(.batch,.craftMeta,.recTotals,.ledger,.step input,.coolNote),
+.details.recipeDetail>.chartStats>div>span{font-size:14px}
+.recipeDetail :is(.rec,.material:not(.headingLW)),.craft .ingredients>span:nth-child(n+4){font-size:15px;line-height:1.35}
+.recipeDetail :is(.headingLW,.method),.craft .ingredients>span:nth-child(-n+3){font-size:13px;color:#c1d2c9}
+.recipeDetail .method.up{color:#78e8b3}
+.recipeDetail :is(.recTotals,.craftMeta,.ledger),.details.recipeDetail>.chartStats>div>span{color:#cbdad2}
+.recipeDetail .material{grid-template-columns:minmax(0,1fr) 64px minmax(100px,max-content);gap:6px}
+.recipeDetail .material>span:nth-child(2){text-align:center;white-space:normal}
+.recipeDetail .material>span:last-child{white-space:nowrap}
+.recipeDetail .materialLink{white-space:normal}
+@media(max-width:480px){
+ .recipeDetail .material{grid-template-columns:minmax(0,1fr) 48px minmax(76px,max-content);gap:4px}
+ .recipeDetail .material>span:last-child{white-space:normal;max-width:105px}
+ .recipeDetail .material:not(.headingLW){font-size:14px}
+ .recipeDetail .material:not(.headingLW,.route *)>span:first-child::before{display:none}
+}

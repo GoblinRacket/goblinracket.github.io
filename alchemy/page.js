@@ -153,7 +153,7 @@ function row(e){
  e.r.bop?`<span class="bound">${e.r.reload?'Reload':'Soulbound'}</span>`:money(e.sale),signed(tableValue(e,"profit")),trendLabel(e),e.r.bop?missing:speedLabel(e),num(e.sold),
  scoreBadge(e),riskLabel(e)]
  values.push(badges(e))
- return '<tr class="recipe" data-id="'+e.id+'">'+values.map((v,i)=>'<td data-label="'+columns[i][1]+'">'+v+'</td>').join('')+'</tr>'
+ return '<tr class="recipe" data-id="'+e.id+'">'+values.map((v,i)=>'<td data-col="'+columns[i][0]+'" data-label="'+columns[i][1]+'">'+v+'</td>').join('')+'</tr>'
 }
 // Reuse the actual rows (including their loaded icons) when filtering,
 // sorting or updating history. Only the selected detail is always dynamic.
@@ -229,7 +229,7 @@ function details(e){
  if(catalog.gathering)return herbDetails(e)
  const r=e.r,x=computeRow(r,batch),p=e.p
  return `<div class="details recipeDetail"><section class="craft"><div class="recipeTitle"><h3>${r.bop?r.name:`<a href="../item/?id=${r.item}&amp;recipe=${r.id}">${r.name}</a>`}<a class="wowhead" target="_blank" rel="noopener" aria-label="View on Wowhead" data-heading="View on Wowhead" data-hint="Opens in a new tab" href="https://www.wowhead.com/forever/item=${r.item}"><img src="../assets/wowhead.png" alt="" width="19" height="19"></a></h3></div>
- ${[r.spec,r.max?'Priced at minimum yield':''].filter(Boolean).join(' · ').replace(/.+/,'<p>$&</p>')}
+ ${r.max?'<p>Priced at minimum yield</p>':''}
  ${e.blocked?'<p class="bad">Recipe under review · pricing paused</p>':''}
  <div class="batch">Crafts <div class="step"><button data-step="-1" aria-label="Decrease crafts">−</button><input aria-label="Crafts" type="number" id="batch" value="${batch}" min="1" max="9999"><button data-step="1" aria-label="Increase crafts">+</button></div><span class="craftMeta">Skill <b>${r.skill||'—'}</b> · ${r.review?'Yield under review':r.reload?'Reloads mortar':'Makes <b>'+yieldText(r,batch)+'</b>'}</span>${cooldowns.has(r.id)?'<span class="coolNote" tabindex="0" data-heading="Cooldown limited" data-hint="Check your cooldown before crafting">Cooldown limited</span>':''}</div>
  ${cooldowns.has(r.id)?'':recommendation(e)}
@@ -278,7 +278,7 @@ function refresh(){
  })
  $('heads').innerHTML=columns.map(([k,name])=>{
   const idx=order.findIndex(o=>o[0]===k)
-  return '<th class="'+(idx>=0?'active':'')+'"><button data-heading="'+name+'" data-hint="'+headerHint(k).replaceAll('. ','.\n')+'" data-key="'+k+'">'+name+(idx<0?'':(order[idx][1]===1?' ↑':' ↓')+(order.length>1?idx+1:''))+'</button></th>'
+  return '<th data-col="'+k+'" class="'+(idx>=0?'active':'')+'"><button data-heading="'+name+'" data-hint="'+headerHint(k).replaceAll('. ','.\n')+'" data-key="'+k+'">'+name+(idx<0?'':(order[idx][1]===1?' ↑':' ↓')+(order.length>1?idx+1:''))+'</button></th>'
  }).join('')
  $('count').textContent=list.length+' of '+catalog.recipes.length+(catalog.enchants?' enchantments':catalog.gathering?' items':' recipes · '+list.filter(e=>e.profit>0).length+' profitable')
  document.querySelectorAll('[data-hours]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.hours===period))

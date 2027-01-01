@@ -1,9 +1,10 @@
 catalog.useComponents=true
 function displayCost(a){
+ if(a.method==='Farm')return '—'
  return (a.estimate&&a.total!=null?'≈ ':'')+money(a.total)
 }
 function materialLine(a){
- const label=a.plan?.use?'Craft':a.method==='Vendor'?'Vendor':a.method==='AH + vendor'?'AH + vendor':a.total==null?'No price':'Buy'
+ const label=a.method==='Farm'?'Farm':a.plan?.use?'Craft':a.method==='Vendor'?'Vendor':a.method==='AH + vendor'?'AH + vendor':a.total==null?'No price':'Buy'
  return `<div class="material"><span>${watchItems.material(a.id,a.n,catalog,state)}</span><span class="method ${a.plan?.use?'up':''}">${label}</span><span>${displayCost(a)}</span></div>`
 }
 function materialTree(a){

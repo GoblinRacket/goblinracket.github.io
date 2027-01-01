@@ -39,7 +39,9 @@ body{background:#08110f;color:#e1e8e2;font-variant-numeric:tabular-nums}
 .wlPane button[data-hint]{cursor:pointer}
 .wlPane .positive{color:#75dfbc}.wlPane .negative{color:#f29886}
 @media(min-width:731px){
- .wlPane :is(th,td):nth-child(5),.wlPane :is(th,td):last-child{text-align:center}
+ .wlPane :is(th,td):nth-child(n+3){text-align:center}
+ .wlPane :is(th,td):not(:first-child){padding-inline:clamp(9px,1vw,16px);min-width:clamp(106px,10vw,150px)}
+ .wlPane th{font-size:13px}
  .wlPane td:first-child{min-width:235px;max-width:345px}
  .wlPane td{padding-block:10px}
 }
@@ -67,7 +69,7 @@ body{background:#08110f;color:#e1e8e2;font-variant-numeric:tabular-nums}
 .wlPane th{padding-block:0;height:43px}
 .wlPane th button{justify-content:flex-end}
 .wlPane th:first-child button{justify-content:flex-start}
-.wlPane th:nth-child(5) button,.wlPane th:last-child button{justify-content:center}
+.wlPane th:nth-child(n+3) button{justify-content:center}
 .wlPane th button:hover{color:var(--gold)}
 .wlPane td{height:auto}
 .wlPane .watchRow a{overflow-wrap:anywhere}
