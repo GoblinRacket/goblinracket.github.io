@@ -1,5 +1,6 @@
 ;(()=>{
  const releases=[
+  ['1.21.6','Profession recommendations restored','Fixed recommendation generation for farmed reagents. Profession pages retry missing badges even when market prices have not changed.'],
   ['1.21.5','Craft costs on item charts','Compare buyout and estimated craft cost per unit on craftable item pages. Hover over a price point to see net profit after the auction fee.'],
 
   ['1.21.4','Material recommendations','Item pages and Watchlist now show Buy Materials alongside the item recommendation. Purple identifies material opportunities across views. Recipe headers and sources are easier to read.'],

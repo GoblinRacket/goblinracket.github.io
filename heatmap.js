@@ -8,10 +8,10 @@ const marketHeat=(()=>{
   return a.length?(a[a.length>>1]+a[(a.length-1)>>1])/2:null
  }
  // Price direct purchases only. Inventory is measured in complete ingredient sets.
- function basket(parts,at,vendor){
+ function basket(parts,at,vendor,isFarmed){
   let price=0,stock=Infinity
   for(const [id,n] of parts){
-   if(catalog.isFarmed?.(id))continue
+   if(isFarmed?.(id))continue
    const q=at(id),cap=vendor[id]??Infinity
    const ask=q?.ask>0?q.ask:Infinity
    if(!Number.isFinite(Math.min(cap,ask)))return null
@@ -196,7 +196,7 @@ const marketHeat=(()=>{
   const end=Math.floor(state.time/hour)
   if(!pass.result){
    const prior=[]
-   const cost=at=>catalog.materialBasket?catalog.materialBasket(r.r,at):basket(r.r,at,catalog.vendor)
+   const cost=at=>catalog.materialBasket?catalog.materialBasket(r.r,at):basket(r.r,at,catalog.vendor,catalog.isFarmed)
    pass.result=summarize(end,zone,h=>{
     const at=id=>histories.get(id)?.get(h)
     if(materials){

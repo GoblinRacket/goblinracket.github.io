@@ -58,7 +58,7 @@ function stamp(h){
  return stamps.get(h)
 }
 function materials(c,r){
- const basket=at=>c.materialBasket?c.materialBasket(r.r,at):heat.basket(r.r,at,c.vendor)
+ const basket=at=>c.materialBasket?c.materialBasket(r.r,at):heat.basket(r.r,at,c.vendor,c.isFarmed)
  const current=basket(id=>prices.get(id))
  if(!(current?.price>0&&current.stock>=1))return
  const rows=[],at=j=>rows[j]??(rows[j]=basket(id=>history.get(id)?.[j]))

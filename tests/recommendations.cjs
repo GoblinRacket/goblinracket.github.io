@@ -24,3 +24,11 @@ assert.deepEqual(row(1),[null,[]])
 state.message=''
 t+=3600000
 assert.deepEqual(row(2),[null,[]])
+
+// The offline generator evaluates heatmap.js without a browser catalog.
+const heat=new Function(fs.readFileSync(__dirname+'/../heatmap.js','utf8')+';return marketHeat')()
+const parts=[[12753,2],[12360,3]]
+const price=id=>id===12360?{ask:100,listed:12}:null
+assert.deepEqual(heat.basket(parts,price,{},id=>id===12753),{price:300,stock:4})
+assert.equal(heat.basket(parts,price,{}),null)
+assert.equal(heat.basket(parts,price,{},()=>false),null)

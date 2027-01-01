@@ -247,8 +247,8 @@ if __name__=='__main__':
     from partitions import sync
     sync(ROOT)
     try:
-        from professions import publish  # Includes per-snapshot recommendation badges.
+        from professions import publish  # freshness.py verifies the published badges separately.
         publish(ROOT)
     except Exception as exc:
         # A derived file must never block the hourly market or history publication.
-        print('::warning::Profession snapshots unavailable, using full market:', exc)
+        print('::error::Profession snapshots unavailable, using full market:', exc)

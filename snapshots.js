@@ -10,7 +10,7 @@ const marketArchive=(()=>{
   if(!valid(data))throw Error('Invalid archive')
   return data
  }
- async function load(path,valid,history,timeout){
+ async function load(path,valid,history,timeout,query=''){
   const url=root+path+'.gz'
   let cache
   try{cache=await caches.open('gr-snapshots-v1')}catch{}
@@ -24,7 +24,7 @@ const marketArchive=(()=>{
    }catch{}
   }
   try{
-   const response=await fetch(url,{signal:AbortSignal.timeout(timeout??(history?4500:15000))})
+   const response=await fetch(url+query,{signal:AbortSignal.timeout(timeout??(history?4500:15000))})
    const copy=response.clone(),d=await decode(response,valid)
    if(cache){
     const entry=history?new Response(copy.body,{headers:{'x-gr-saved':String(Date.now())}}):copy
@@ -102,16 +102,30 @@ const marketArchive=(()=>{
   }
   return ids.every(id=>covered.has(Number(id)))
  }
+ function hasSignals(d){
+  return !!d?.signals?.items&&!!d.signals.materials
+ }
  async function profession(key,name,ids,minimum=0){
   const path=key+'/professions/'+name,prior=latest.get(path)
   const valid=d=>complete(d,key,name,ids)&&d.t>=minimum&&(!prior||d.t>=prior.t)
   const version=fetch(root+'versions.json?check='+Math.floor(Date.now()/600000),
    {signal:AbortSignal.timeout(1800)}).then(r=>r.json()).then(v=>v[key]).catch(()=>null)
-  if(prior&&!prior.offline&&prior.t===await version&&valid(prior))return prior
+  if(hasSignals(prior)&&!prior.offline&&prior.t===await version&&valid(prior))return prior
   let small
   try{
    small=await load(path,valid,false,8000)
-   if(!small.offline&&small.t>=(await version||0)){
+   // A repaired profession file can have the same timestamp as the prices.
+   // Bypass a cached price-only response once, without mixing snapshots.
+   const expected=await version||0
+   if(!small.offline&&(!hasSignals(small)||small.t<expected)){
+    const floor=small.t
+    try{
+     small=await load(path,d=>valid(d)&&d.t>=floor&&hasSignals(d),false,4500,
+      '?signals='+Math.max(floor,expected))
+    }catch{} // Keep prices available when the retry fails.
+   }
+   if(!small.offline&&small.t>=expected){
+    if(!hasSignals(small))return small
     if(latest.size>=6)latest.delete(latest.keys().next().value)
     latest.set(path,small)
     return small
@@ -119,7 +133,7 @@ const marketArchive=(()=>{
   }catch{} // The full market stays available during deployments and outages.
   try{
    const full=await market(key)
-   return small&&small.t>full.t?small:full
+   return small&&(small.t>full.t||small.t===full.t&&!small.offline&&hasSignals(small))?small:full
   }catch(err){
    if(small)return small
    throw err

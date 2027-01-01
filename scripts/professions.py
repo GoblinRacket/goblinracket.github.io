@@ -8,6 +8,12 @@ from tempfile import TemporaryDirectory
 from collect import checked, read, save
 
 
+def valid_signals(value):
+    # Empty sets are legitimate in thin markets. Missing fields are not.
+    return isinstance(value, dict) and all(isinstance(value.get(k), dict)
+                                           for k in ('items', 'materials'))
+
+
 def publish(root):
     spec = subprocess.check_output(['node', str(Path(__file__).with_suffix('.cjs'))], timeout=20)
     groups = json.loads(spec)
@@ -32,7 +38,10 @@ def publish(root):
         badges = {}
         if (house / '0.gz').exists():
             try:
-                badges = json.loads(subprocess.check_output(['node', str(engine), str(house)], timeout=45))
+                result = json.loads(subprocess.check_output(['node', str(engine), str(house)], timeout=45))
+                if not all(valid_signals(result.get(name)) for name in groups):
+                    raise ValueError("Incomplete profession recommendations")
+                badges = result
             except (ValueError, subprocess.SubprocessError) as exc:
                 print(f'::warning::Skipping badges for {house.name}: {exc}')
         rows = {row['id']: row for row in data['items']}
@@ -53,6 +62,8 @@ def publish(root):
             for file in Path(folder).iterdir():
                 file.replace(target / file.name)
                 built += 1
-        if badges or not (house / '0.gz').exists():
+        if badges:
             marker.write_text(signature)
+        else:
+            marker.unlink(missing_ok=True)
     print('Profession snapshots rebuilt:', built)
