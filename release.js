@@ -1,5 +1,6 @@
 ;(()=>{
  const releases=[
+  ['1.22.1','Buy heatmap rankings','Price still counts for 80%. Supply earns its full 20% once listings cover three hours of typical sales. Extra stock no longer pushes a more expensive hour ahead.'],
   ['1.22.0','Buying for personal use','Buy can now flag a discount of at least 10% against the seven-day median even when resale is uncertain. Look for Low confidence and the personal-use explanation in the tooltip.'],
   ['1.21.7','Engineering and performance','Goblin Rocket Helmet now includes the cost of crafting its soulbound component. Faster profession filters, shared Watchlist update checks and more efficient heatmaps.'],
   ['1.21.6','Profession recommendations restored','Fixed recommendation generation for farmed reagents. Profession pages retry missing badges even when market prices have not changed.'],

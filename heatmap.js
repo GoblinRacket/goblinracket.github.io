@@ -47,6 +47,11 @@ const marketHeat=(()=>{
    return {i,n:rows.length,price,historical,stock:mid('stock'),sold:mid('sold'),ok:rows.length>=3}
   })
   const eligible=cells.filter(c=>c.ok)
+  // Item Buy rewards enough stock for three typical hours of demand.
+  // The offline materials calculation also calls summarize with buy=true,
+  // but its ingredient baskets have no sales series. Keep their stock rank.
+  const hourlySales=buy&&!materials?median(eligible.map(c=>c.sold)):null
+  const stockCap=hourlySales==null?null:Math.max(1,Math.ceil(3*hourlySales))
   // Rank once per metric. Ties share the midpoint of their sorted run.
   const ranks=new Map()
   function percentile(c,k){
@@ -65,7 +70,10 @@ const marketHeat=(()=>{
    // Keep the independent live materials badge on its frozen timing inputs.
    if(normalize)c.originalScore=.8*(1-percentile(c,'historical'))+.2*percentile(c,'stock')
    const rank=percentile(c,'price')
-   c.score=buy ? 0.8*(1-rank)+.2*percentile(c,'stock'):.6*rank+.4*percentile(c,'sold')
+   if(buy){
+    const supply=stockCap==null?percentile(c,'stock'):Math.min(1,c.stock/stockCap)
+    c.score=.8*(1-rank)+.2*supply
+   }else c.score=.6*rank+.4*percentile(c,'sold')
   }
   eligible.sort((a,b)=>b.score-a.score||(buy?a.price-b.price:b.price-a.price)||b.n-a.n)
   const best=eligible.filter(c=>buy?c.stock>=1:c.sold>0).filter(c=>c.score>.5).slice(0,3)
@@ -112,7 +120,7 @@ const marketHeat=(()=>{
     <p>Each square compares the same weekday and hour over the last <strong>28 days</strong> in your selected time zone.</p>
     <h3>How opportunities are ranked</h3>
     <table><thead><tr><th>Mode</th><th>Price</th><th>Supply or sales</th></tr></thead><tbody>
-    <tr><th scope="row">Buy</th><td><strong>80%</strong> Lower asking prices</td><td><strong>20%</strong> More units listed</td></tr>
+    <tr><th scope="row">Buy</th><td><strong>80%</strong> Lower asking prices</td><td><strong>20%</strong> Enough stock for three hours of typical sales</td></tr>
     <tr><th scope="row">Buy Materials</th><td><strong>80%</strong> Lower cost per craft</td><td><strong>20%</strong> More complete sets</td></tr>
     <tr><th scope="row">Sell</th><td><strong>60%</strong> Higher asking prices</td><td><strong>40%</strong> More estimated sales</td></tr>
     </tbody></table>
