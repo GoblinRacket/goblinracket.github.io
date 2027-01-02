@@ -1,5 +1,6 @@
 ;(()=>{
  const releases=[
+  ['1.23.0','Watchlist profiles','Organize favorites into profiles and switch between them on the Watchlist. Share a code or link, optionally with price targets. Imports open for review and always create a new profile.'],
   ['1.22.1','Buy heatmap rankings','Price still counts for 80%. Supply earns its full 20% once listings cover three hours of typical sales. Extra stock no longer pushes a more expensive hour ahead.'],
   ['1.22.0','Buying for personal use','Buy can now flag a discount of at least 10% against the seven-day median even when resale is uncertain. Look for Low confidence and the personal-use explanation in the tooltip.'],
   ['1.21.7','Engineering and performance','Goblin Rocket Helmet now includes the cost of crafting its soulbound component. Faster profession filters, shared Watchlist update checks and more efficient heatmaps.'],

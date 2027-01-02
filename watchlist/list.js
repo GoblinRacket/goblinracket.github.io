@@ -73,7 +73,8 @@ function controls(){
 function render(){
  const list=watchItems.read()
  const rows=[],old=stale()
- for(const i of list){
+ for(const savedItem of list){
+  const i=savedItem.name?savedItem:{...savedItem,name:lookup.get(savedItem.id)?.name||'Item '+savedItem.id}
 
   const p=prices.get(i.id),ask=p?.ask,q=index.get(i.id)
   request(i.id,p)
@@ -135,7 +136,7 @@ el('rows').onclick=e=>{
  const i=watchItems.read().find(i=>i.id===+b.dataset.target)
  if(!i)return
  editing={id:i.id,key:market.value}
- el('title').textContent=i.name
+ el('title').textContent=i.name||lookup.get(i.id)?.name||'Item '+i.id
  el('realmName').textContent=market.selectedOptions[0].text
  for(const k of ['buy','sell'])el(k).value=(i.markets?.[market.value]?.[k]||0)/10000||''
  el('targets').showModal();el('buy').focus()
@@ -158,12 +159,15 @@ function stamp(){
  el('stamp').textContent=(data.offline||mins>=120?'Stale · ':'')+'Market updated '+mins+'m ago'
 }
 const search=el('search'),menu=el('matches')
-let directory=[],active=-1
+let directory=[],active=-1,lookup=new Map()
 const normalize=s=>s.toLowerCase().replace(/[’']/g,'').trim()
 function buildDirectory(items){
  const byId=new Map(Object.values(items).map(i=>[i.id,i]))
  for(const [id,item] of index)byId.set(id,item)
+ lookup=byId
  directory=[...byId.values()].filter(i=>i.name).map(i=>({id:i.id,name:i.name,term:normalize(i.name),icon:i.icon,sub:i.sub||i.cls,ask:index.get(i.id)?.o[data.f.indexOf('ask')]}))
+ profileUI.directoryReady()
+ if(watchItems.read().some(i=>!i.name&&lookup.has(i.id)))render()
  suggest()
 }
 function hide(){
@@ -219,7 +223,7 @@ document.addEventListener('error',e=>{
 async function load(){
  const token=++generation,key=market.value
  clearTimeout(timer)
- if(data?.house.key!==key){data=null;prices.clear();index.clear();directory=[];hide();results=new Map();queue=[];el('stamp').textContent='Loading market…';render()}
+ if(data?.house.key!==key){data=null;prices.clear();index.clear();lookup.clear();directory=[];hide();results=new Map();queue=[];el('stamp').textContent='Loading market…';render()}
  try{
   const d=await marketArchive.market(key)
   if(token!==generation)return
@@ -235,8 +239,12 @@ async function load(){
  }finally{if(token===generation)timer=setTimeout(load,marketArchive.delay())}
 }
 market.onchange=()=>{try{localStorage.setItem('gr:market',JSON.stringify(market.value))}catch{}load()}
-function refreshPrices(){catalog.names=Object.fromEntries(watchItems.read().map(i=>[i.id,i.name]));if(data)prices=parseMarket(data);render()}
-window.addEventListener('watchchange',()=>{refreshPrices();suggest()})
+function refreshPrices(){catalog.names=Object.fromEntries(watchItems.read().map(i=>[i.id,i.name||true]));if(data)prices=parseMarket(data);render()}
+const profileUI=setupProfiles(id=>lookup.get(id)?.name,market)
+window.addEventListener('watchchange',()=>{
+ if(el('targets').open)el('targets').close()
+ profileUI.sync();refreshPrices();suggest()
+})
 setInterval(()=>{stamp();render()},60000)
 load()
 })()

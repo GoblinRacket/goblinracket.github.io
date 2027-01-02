@@ -1,13 +1,15 @@
 <!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Watchlist · Goblin Racket</title><link rel="icon" href="../assets/logo.webp">
-<link rel="stylesheet" href="../style.css?v=6bc8280b31"><link rel="stylesheet" href="../alchemy/alchemy.css?v=fb190b62ba"><link rel="stylesheet" href="list.css?v=8a3be45e7f">
-<script defer src="../hints.js?v=148bf8548b"></script><script defer src="../watch.js?v=312158e0ce"></script><script defer src="../houses.js?v=74f65b4152"></script><script defer src="../snapshots.js?v=e9d6174c11"></script>
-<script defer src="../item/catalog.js?v=91d037e19a"></script><script defer src="../alchemy/model.js?v=c0923c3970"></script><script defer src="../item/signal.js?v=f699b71495"></script><script defer src="../item/recipes.js?v=c2c640bd58"></script><script defer src="../item/recommendations.js?v=811d9a08ee"></script><script defer src="list.js?v=12d56f98cf"></script><script defer src="../release.js?v=6b723d175b"></script><link rel="stylesheet" href="../watch.css?v=c3553bf239"></head>
+<link rel="stylesheet" href="../style.css?v=6bc8280b31"><link rel="stylesheet" href="../alchemy/alchemy.css?v=fb190b62ba"><link rel="stylesheet" href="list.css?v=aef56b11e4">
+<script defer src="../hints.js?v=148bf8548b"></script><script defer src="../watch.js?v=58f861faa8"></script><script defer src="../houses.js?v=74f65b4152"></script><script defer src="../snapshots.js?v=e9d6174c11"></script>
+<script defer src="../item/catalog.js?v=91d037e19a"></script><script defer src="../alchemy/model.js?v=c0923c3970"></script><script defer src="../item/signal.js?v=f699b71495"></script><script defer src="../item/recipes.js?v=c2c640bd58"></script><script defer src="../item/recommendations.js?v=811d9a08ee"></script><script defer src="profiles.js?v=c89df98aed"></script><script defer src="list.js?v=5d5e47a803"></script><script defer src="../release.js?v=6cf3c86d5a"></script><link rel="stylesheet" href="../watch.css?v=c3553bf239"></head>
 <body><header><div class="wrap bar"><a class="brand" href="../"><img src="../assets/logo.webp" alt="">Goblin Racket</a>
 <nav class="siteNav" aria-label="Market navigation"><a href="../#professions">Professions</a><a href="../watchlist/" aria-current="page">Watchlist</a></nav>
 <div class="market"><select id="market" aria-label="Auction house"></select><span id="stamp" role="status">Loading market…</span></div></div></header>
-<main class="wrap"><div class="intro"><div><div class="eyebrow">Auction House</div><h1>Watchlist</h1></div></div>
+<main class="wrap"><div class="intro"><div><div class="eyebrow">Auction House</div><h1>Watchlist</h1></div>
+<div class="profileBar"><select id="profileSelect" aria-label="Active profile"></select>
+<button id="profileManage" type="button" aria-label="Manage profiles" title="Manage profiles" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 3 10 1.8h4L14.6 4l2.1 1.2 2.4-.5 2 3.5-1.6 1.8v3.7l1.6 2-2 3.5-2.4-.5-2.1 1.2-.6 2.3h-4L9.4 20l-2.1-1.3-2.4.5-2-3.5 1.6-2V10L3 8.2l2-3.5 2.3.5L9.4 4Z"/><circle cx="12" cy="12" r="3.6"/></svg></button></div></div>
 <div class="wlTools"><div class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
 <input id="search" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="matches" inputmode="search" enterkeyhint="search" spellcheck="false" aria-label="Search items to favorite" placeholder="Search items to favorite…" autocomplete="off"><button type="button" class="clearSearch" aria-label="Clear search" data-heading="Search" data-hint="Clear the current search"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5L15 15M15 5L5 15"/></svg></button><div id="matches" role="listbox" aria-label="Search results" hidden></div></div>
 <label class="wlSort">Sort <select id="sort"></select></label>
@@ -17,6 +19,10 @@
 
 </main><footer class="wrap"><span>Market data · Auction House via Battle.net</span></footer>
 <dialog id="about"><button id="close" aria-label="Close">×</button><div id="help"></div></dialog>
+<dialog id="profileDialog" aria-labelledby="profileTitle">
+<button type="button" id="profileClose" aria-label="Close profiles">×</button>
+<div class="eyebrow">Watchlist</div><h2 id="profileTitle">Manage profiles</h2>
+<form id="profileForm"></form><div id="profileStatus" role="status"></div></dialog>
 <dialog id="targets"><form id="editor"><div class="eyebrow">Price targets</div><h2 id="title"></h2><p id="realmName"></p>
 <label>Buy at or below (gold)<input type="number" id="buy" step="0.0001" min="0.0001" placeholder="No target"></label>
 <label>Sell at or above (gold)<input type="number" id="sell" step="0.0001" min="0.0001" placeholder="No target"></label>

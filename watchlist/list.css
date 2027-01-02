@@ -81,3 +81,43 @@ body{background:#08110f;color:#e1e8e2;font-variant-numeric:tabular-nums}
  .wlPane td:last-child{gap:8px}
  .wlPane .tableSignals{flex-wrap:wrap;justify-content:flex-end}
 }
+
+/* The profile controls share the title row without crowding search or trends. */
+.profileBar{margin-left:auto;display:flex;align-items:center;gap:8px;min-width:0}
+.profileBar select,.intro #profileManage{margin:0;height:40px;background:#0d1e19;border:1px solid #465d50;border-radius:7px;color:#f1d7a2;font:600 14px var(--ui-font)}
+.profileBar select{width:clamp(155px,18vw,230px);min-width:0;padding:0 32px 0 13px;cursor:pointer;text-overflow:ellipsis;appearance:none;background:#0d1e19 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23eac27e' stroke-width='1.7' d='M4 6l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 11px center/16px}
+.intro #profileManage{display:grid;place-items:center;flex:0 0 40px;padding:0}
+.profileBar svg,.profileGrid svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;color:var(--gold)}
+.profileBar select:hover,.intro #profileManage:hover,#profileDialog button:hover{border-color:#b39760;color:#ffe3a1;background-color:#19382c}
+#profileDialog{width:min(420px,94vw);max-height:92dvh;padding:24px;border-radius:12px;border:1px solid #796445;background:linear-gradient(140deg,#112a22,#0a1915 75%);color:#e1ebe4;overflow-wrap:anywhere}
+#profileDialog h2{margin:5px 26px 20px 0;font:700 24px var(--heading-font);color:#f2d395}
+#profileClose{position:absolute;top:14px;right:14px;width:34px;height:34px;border-radius:6px;font-size:24px;line-height:1;color:#bad0c5}
+.profileSummary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:14px;margin:16px 0;border-bottom:1px solid #30483f;font-size:15px}
+.profileSummary span{flex:none;font-size:13px;color:#b0c7bc}
+.profileGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.profileGrid button{display:flex;align-items:center;gap:10px;border:1px solid #375446;background:#122b23;border-radius:7px;padding:12px;font-size:14px}
+.profileGrid button[data-action=delete],.profileGrid button[data-action=delete] svg{color:#efa996}
+.profileGrid button:only-child,.profileGrid button:last-child:nth-child(odd){grid-column:1/-1}
+#profileDialog label{font-size:14px;color:#c6d8ce}
+#profileDialog input:not([type=checkbox]),#profileDialog textarea{display:block;width:100%;max-width:none;margin-top:7px;padding:11px 12px;border-radius:6px;border:1px solid #405b4b;background:#071411;color:#f1ead7;font:15px var(--ui-font)}
+#profileDialog textarea{resize:vertical;line-height:1.5;font:13px/1.5 monospace;overflow-wrap:anywhere}
+#profileDialog .profileCheck{display:flex;align-items:center;justify-content:flex-start;gap:8px;margin-top:14px;font-size:13px}
+.profileCheck input{accent-color:#f3cd79;width:16px;height:16px;margin:0}
+#profileDialog .actions{gap:8px;font-size:14px}
+#profileDialog .actions button{min-height:38px}
+#profileDialog .actions button:first-child{margin-right:auto}
+#profileDialog .actions .primary:hover{color:#111e17;background:#ffdf97}
+#profileDialog .danger{background:#773c33;border-color:#b36450;color:#fff}
+#profileDialog .danger:hover{background:#914a3c;color:#fff}
+#profileStatus:not(:empty){margin-top:12px;color:var(--gold);font-size:13px}
+#profileItems{max-height:28dvh;overflow:auto;margin:0;padding:0;list-style:none;color:#f1d7a2;font-size:14px}
+#profileItems li{padding:5px 2px}
+#profileDialog:focus-visible,.profileBar :focus-visible,#profileDialog :focus-visible{outline:2px solid #f3cd79;outline-offset:2px}
+@media(max-width:600px){
+ .intro:has(.profileBar){gap:8px;flex-wrap:wrap}
+ .profileBar{flex:1 1 154px;justify-content:flex-end;gap:6px}
+ .profileBar select{width:100%;max-width:218px;font-size:14px;padding-left:9px}
+ #profileDialog{padding:18px}
+ #profileDialog input:not([type=checkbox]),#profileDialog textarea{font-size:16px}
+ #profileDialog .actions button{padding-inline:8px}
+}
