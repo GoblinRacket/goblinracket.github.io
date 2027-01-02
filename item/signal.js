@@ -87,6 +87,16 @@ function marketSignal(p,series,time,fee,now=Date.now(),offline=false){
  const confidence=!buy&&(sell||Math.abs(delta)<.05)&&week.length>=150&&reported>=150&&active>=84&&p.coverage===24&&supply!=null&&trend!=null&&Math.abs(trend)<.15?'High':
   active>=20&&p.coverage>=18?'Medium':'Low'
  const price=pct?'Price '+pct.toLocaleString('en-US')+'% '+(delta<0?'below':'above')+' the 7-day median.':'Price is near the 7-day median.'
+ // Only upgrade a Hold. Discounts for use do not require a resale margin.
+ // Count distinct hours with estimated sales, not just units in one burst.
+ if(action==='Hold'&&p.ask<=base*.90&&p.ask<=recent*1.03&&
+    series.get(end-3)?.ask>0&&p.ask>=series.get(end-3).ask*.85&&
+    p.recent>0&&active>=24&&p.listed>=3){
+  const daily=Math.round(100*(1-p.ask/recent))
+  const comparison=daily>3?'Price '+daily+'% below the 24-hour median.':'Near the 24-hour median.'
+  return {action:'Buy',tone:'buy',confidence:'Low',forecast,
+   reason:'+ '+price+'\n• '+comparison+'\n• Favorable for personal use. Resale potential is uncertain.'}
+ }
  const why=buy?'A rebound to the 24-hour median would cover the '+fee+'% fee.':
   sell?'Recent demand supports selling at a premium.':
   !liquid?'Recent demand is weak or uneven.':

@@ -16,6 +16,6 @@ if __name__=='__main__':
     encoded=json.dumps(feed,separators=(",",":"))
     prior.with_name("observed.json").write_text(encoded)
     if updates or os.getenv('GITHUB_EVENT_NAME')=='push':
-        print('New data:',', '.join(updates))
+        print('New data: '+', '.join(updates) if updates else 'Checking for updated profession recommendations with current market data.')
         Path(sys.argv[2]).write_text(encoded)
     else:print('All markets current. Skipping cache checkout and snapshot downloads.')

@@ -1,5 +1,6 @@
 ;(()=>{
  const releases=[
+  ['1.22.0','Buying for personal use','Buy can now flag a discount of at least 10% against the seven-day median even when resale is uncertain. Look for Low confidence and the personal-use explanation in the tooltip.'],
   ['1.21.7','Engineering and performance','Goblin Rocket Helmet now includes the cost of crafting its soulbound component. Faster profession filters, shared Watchlist update checks and more efficient heatmaps.'],
   ['1.21.6','Profession recommendations restored','Fixed recommendation generation for farmed reagents. Profession pages retry missing badges even when market prices have not changed.'],
   ['1.21.5','Craft costs on item charts','Compare buyout and estimated craft cost per unit on craftable item pages. Hover over a price point to see net profit after the auction fee.'],
